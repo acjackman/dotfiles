@@ -49,5 +49,6 @@ homebrew:
       - redpanda-data/tap
       - spacelift-io/spacelift
       - withgraphite/tap
-    personal: []
+    personal:
+      - acjackman/lab
     odin: []
