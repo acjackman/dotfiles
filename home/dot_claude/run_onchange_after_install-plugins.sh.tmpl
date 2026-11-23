@@ -99,7 +99,10 @@ reconcile() {
     # prints the Source repo, so a basename match works even when the registered
     # name differs from the repo (honeycombio/agent-skill → "honeycomb-plugins").
     mkt_list="$(claude plugin marketplace list 2>/dev/null)"
-    needed_marketplaces="$(sed 's/.*@//' <<<"$desired" | sort -u)"
+    # "@inline" plugins are mods loaded from CLAUDE_CODE_PLUGIN_DIRS
+    # (home/dot_claude/mods/); declaring them keeps them enabled, but they have
+    # no marketplace to add.
+    needed_marketplaces="$(sed 's/.*@//' <<<"$desired" | grep -vx inline | sort -u)"
     while IFS= read -r name; do
         [ -z "$name" ] && continue
         slug="$(marketplace_slug "$name")"

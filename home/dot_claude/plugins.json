@@ -10,7 +10,8 @@
     "pyright-lsp@claude-plugins-official",
     "gopls-lsp@claude-plugins-official",
     "worktrunk@worktrunk",
-    "code-review@claude-plugins-official"
+    "code-review@claude-plugins-official",
+    "bye@inline"
   ],
   "extras": {
     "base": [
