@@ -16,6 +16,18 @@ vim.api.nvim_create_autocmd("InsertLeave", {
   end,
 })
 
+-- Soft-wrap org files at word boundaries, like LazyVim's wrap_spell does for
+-- markdown (no spell here). breakindent keeps wrapped list items indented.
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("user_org_wrap", { clear = true }),
+  pattern = "org",
+  callback = function()
+    vim.opt_local.wrap = true
+    vim.opt_local.linebreak = true
+    vim.opt_local.breakindent = true
+  end,
+})
+
 -- Disable autoformat for lua files
 -- vim.api.nvim_create_autocmd({ "FileType" }, {
 --   -- pattern = { "lua" },
@@ -100,5 +112,12 @@ vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
 for _, buf in ipairs(vim.api.nvim_list_bufs()) do
   if vim.api.nvim_buf_is_loaded(buf) then
     watch(buf)
+  end
+end
+
+-- org wrap: FileType already fired for buffers opened before VeryLazy
+for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+  if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].filetype == "org" then
+    vim.api.nvim_exec_autocmds("FileType", { group = "user_org_wrap", buffer = buf })
   end
 end
