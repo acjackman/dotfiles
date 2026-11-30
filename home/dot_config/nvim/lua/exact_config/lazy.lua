@@ -38,6 +38,9 @@ require("lazy").setup({
     version = false, -- always use the latest git commit
     -- version = "*", -- try installing the latest stable version for plugins that support semver
   },
+  -- Plugins marked dev = true load from a local checkout when one exists;
+  -- otherwise lazy installs them from GitHub as usual.
+  dev = { path = "~/dev/jackman", fallback = true },
   install = { colorscheme = { "tokyonight", "habamax" } },
   checker = {
     enabled = false, -- disable automatically checking plugin updates
