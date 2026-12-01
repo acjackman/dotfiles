@@ -1,5 +1,7 @@
 .config/karabiner/karabiner.edn
 finicky.js
+# HazeOver removed (2026-12)
+.local/state/dotfiles/defaults/hazeover.toml
 # Leader Key + Alfred → Tuna migration
 .config/leader-key
 .config/alfred

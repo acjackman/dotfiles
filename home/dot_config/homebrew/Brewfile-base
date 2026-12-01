@@ -196,7 +196,6 @@ cask "linearmouse"                         # Trackpad natural, mouseweel normal 
 cask "espanso"                             # Text expansion
 cask "homerow"                             # keyboard driven clicks
 cask "mikker/tap/tuna"                     # Tuna – hotkey launcher (replaces Leader Key)
-cask "hazeover"                            # Dim inactive windows
 cask "contexts"                            # Window switcher
 
 # Style
