@@ -158,6 +158,18 @@ apply_honeycomb_env() {
     ' "$settings_file" > "$settings_file.tmp" && mv "$settings_file.tmp" "$settings_file"
     echo "Merged Honeycomb OTEL env: $settings_file"
 }
+
+# Bash sandbox off for work profiles: from 2026-11-19 to 2026-12-01, 23-36% of
+# their Bash calls set dangerouslyDisableSandbox anyway (gh, gcloud, spacectl,
+# mvctl and git all need network, sockets or writes outside the worktree), so
+# it cost prompts and retries without containing the commands that matter.
+# The rest of sandbox.json stays, so re-enabling is one flag.
+disable_sandbox() {
+    local settings_file="$1"
+    jq '.sandbox.enabled = false' \
+        "$settings_file" > "$settings_file.tmp" && mv "$settings_file.tmp" "$settings_file"
+    echo "Disabled Bash sandbox: $settings_file"
+}
 {{ end }}
 # Pin how a config dir may sign in: "console" (API usage billing) or "claudeai"
 # (subscription). Keeps a dir from drifting onto the other billing on re-login.
@@ -190,7 +202,10 @@ for profile_dir in "$HOME/.config/claude/profiles"/*/; do
     apply_settings "${profile_dir}settings.json"
 {{- if has "moov" .extras }}
     case "$(basename "$profile_dir")" in
-        moov-*) apply_honeycomb_env "${profile_dir}settings.json" ;;
+        moov-*)
+            apply_honeycomb_env "${profile_dir}settings.json"
+            disable_sandbox "${profile_dir}settings.json"
+            ;;
     esac
 {{- end }}
     case "$(basename "$profile_dir")" in

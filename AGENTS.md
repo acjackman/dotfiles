@@ -67,7 +67,7 @@ A profile is a config dir under `~/.config/claude/profiles/<name>/`, selected wi
 
 `claude-team` and `claude-api` wrap `claude-profile <name> [claude args]`, which starts claude on the profile and, inside a git repo, writes `CLAUDE_CONFIG_DIR` to the worktree root's local mise config (whichever file already sets it, else the existing local file mise ranks highest, else a new `.mise.local.toml`), so plain `claude` there stays on that profile.
 
-Plugins come from `home/dot_claude/plugins.json` `.extras` for the profile's name, and for its prefix before a dash (`moov-team` and `moov-api` get `moov`). `moov-*` profiles also get the Honeycomb OTEL env and `auto` permission mode in `claude-yolo`. Hand-edited settings such as `autoMode` aren't generated, so a new profile starts with a copy of them from `~/.claude/settings.json`.
+Plugins come from `home/dot_claude/plugins.json` `.extras` for the profile's name, and for its prefix before a dash (`moov-team` and `moov-api` get `moov`). `moov-*` profiles also get the Honeycomb OTEL env, `auto` permission mode in `claude-yolo`, and the Bash sandbox switched off (`sandbox.enabled = false` over `home/dot_claude/sandbox.json`; their work needs network, sockets and writes outside the worktree, so a quarter to a third of their Bash calls bypassed it anyway). Hand-edited settings such as `autoMode` aren't generated, so a new profile starts with a copy of them from `~/.claude/settings.json`.
 
 ## Doctor Scripts
 
