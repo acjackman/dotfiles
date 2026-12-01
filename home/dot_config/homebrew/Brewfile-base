@@ -19,6 +19,7 @@ tap "tonisives/tap"
 tap "umputun/apps"
 tap "xykong/tap"
 tap "yakitrak/yakitrak"
+tap "boringbar/chest", "https://github.com/boringbar/chest"
 
 ######################################
 # Installers
@@ -200,7 +201,7 @@ cask "contexts"                            # Window switcher
 
 # Style
 brew "FelixKratz/formulae/sketchybar"      # Custom Menu bar
-cask "jordanbaird-ice"                     # Hide menubar items
+cask "boringbar/chest/chest"               # Hide menubar items (replaces Ice, broken on macOS 27)
 cask "stats"                               # Menubar stats
 cask "steipete/tap/codexbar"               # AI coding assistant menubar
 # cask "hpedrorodrigues/tools/dockutil"    # Control dock positions

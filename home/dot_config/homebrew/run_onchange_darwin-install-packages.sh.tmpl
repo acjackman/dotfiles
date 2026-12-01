@@ -55,7 +55,7 @@ ALLOWLIST
 function taps-in() {
   local file="$1"
   grep -E '^[[:space:]]*tap[[:space:]]+"' "$file" |
-    sed -E 's/.*"([^"]+)".*/\1/'
+    sed -E 's/^[[:space:]]*tap[[:space:]]+"([^"]+)".*/\1/'
   grep -E '^[[:space:]]*(brew|cask)[[:space:]]+"[^"]+/[^"]+/[^"]+"' "$file" |
     sed -E 's|.*"([^/]+/[^/]+)/[^"]+".*|\1|'
 }
@@ -94,7 +94,12 @@ while read -r tap; do
   repo_path="$(brew --repo "$tap" 2>/dev/null)"
   if [ -n "$repo_path" ] && [ -d "$repo_path/.git" ]; then
     remote="$(git -C "$repo_path" remote get-url origin 2>/dev/null | lc)"
-    canonical="https://github.com/${tap%%/*}/homebrew-${tap##*/}"
+    case "$tap" in
+{{- range $tap, $url := .homebrew.tap_urls }}
+      {{ $tap | lower }}) canonical="{{ $url | lower }}" ;;
+{{- end }}
+      *) canonical="https://github.com/${tap%%/*}/homebrew-${tap##*/}" ;;
+    esac
     if [ "${remote%.git}" != "$canonical" ]; then
       echo "Warning: tap '$tap' remote is '${remote:-<none>}', expected '${canonical}'."
       echo "         Possible ownership change; NOT auto-trusting. Run 'brew trust $tap' manually if this is expected."

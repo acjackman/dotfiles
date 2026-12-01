@@ -21,3 +21,7 @@ it is vouched for — this is intentional (catches typosquats / unintended taps)
 The script auto-trusts a brand-new tap but refuses to trust one whose local
 remote no longer matches its canonical `github.com/<user>/homebrew-<repo>` URL
 (ownership-change guard) — trust it manually with `brew trust <tap>` if expected.
+
+A tap whose repo isn't named `homebrew-<repo>` (e.g. `boringbar/chest`, added
+with `tap "boringbar/chest", "https://github.com/boringbar/chest"`) also needs
+its URL in `homebrew.tap_urls`, or the guard flags it as an ownership change.

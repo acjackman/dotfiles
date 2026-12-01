@@ -13,9 +13,15 @@
 #
 # Consumed by dot_config/homebrew/run_onchange_darwin-install-packages.sh.tmpl.
 homebrew:
+  # Taps whose repo isn't the canonical github.com/<owner>/homebrew-<repo>.
+  # The ownership-change guard compares the local remote against this URL
+  # instead. Keep it in step with the URL on the Brewfile's `tap` line.
+  tap_urls:
+    boringbar/chest: https://github.com/boringbar/chest
   trusted_taps:
     base:
       - alienxp03/tap
+      - boringbar/chest
       - caarlos0/tap
       - derailed/k9s
       - felixkratz/formulae
