@@ -1,0 +1,52 @@
+{{ if and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "arm64") -}}
+#!/usr/bin/env bash
+#
+# Install Rex.app from Superlogical's direct DMG when it's missing. Runs on
+# every apply and exits at once when the app exists: Rex updates itself through
+# Sparkle (stable-arm64 appcast) after that, so this never upgrades or pins a
+# version, and topgrade has no Rex step.
+#
+# Direct DMG, not Homebrew (there's no cask) or the App Store build (App Store
+# apps must be sandboxed, a poor fit for an app that runs your shells, and
+# update through the store instead of Rex's own updater). `before_` so the
+# run_after_ scripts beside this one find the bundled CLI on a fresh machine.
+#
+# curl sets no quarantine flag, so Gatekeeper never checks the download: the
+# signature, team and notarization checks below stand in for it.
+set -euo pipefail
+
+app="/Applications/Rex.app"
+[[ -d "$app" ]] && exit 0
+
+url="https://blob.superlogical.com/download/rex-app/stable/latest.dmg"
+team="AG92C3PT77" # Superlogical, Inc.
+
+tmp="$(mktemp -d)"
+mnt="$tmp/mnt"
+mounted=""
+cleanup() {
+  [[ -n "$mounted" ]] && diskutil eject "$mnt" >/dev/null 2>&1
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+
+echo "rex: installing Rex.app from $url"
+curl -fsSL --retry 3 -o "$tmp/Rex.dmg" "$url"
+
+# `hdiutil attach` is deprecated from macOS 27; older releases lack `diskutil image`.
+diskutil image attach --mountOptions nobrowse --readOnly --mountPoint "$mnt" "$tmp/Rex.dmg" >/dev/null 2>&1 ||
+  hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$mnt" "$tmp/Rex.dmg" >/dev/null
+mounted=1
+
+src="$mnt/Rex.app"
+codesign --verify --deep --strict "$src"
+got="$(codesign -dv "$src" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
+if [[ "$got" != "$team" ]]; then
+  echo "error: Rex.app is signed by team '$got', expected $team; not installing" >&2
+  exit 1
+fi
+spctl --assess --type execute "$src"
+
+ditto "$src" "$app"
+echo "rex: installed $(defaults read "$app/Contents/Info.plist" CFBundleShortVersionString) at $app"
+{{ end -}}
