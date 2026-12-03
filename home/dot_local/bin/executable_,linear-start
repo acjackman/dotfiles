@@ -139,8 +139,14 @@ mux_run() {
   fi
 }
 
+# mux_reveal WS [PANE]: show the workspace, with PANE focused when given.
 mux_reveal() {
-  if [[ "$mux" == rex ]]; then rex-open "$1"; else herdr-reveal "$1"; fi
+  if [[ "$mux" == rex ]]; then
+    [[ -z "${2:-}" ]] || rex focus -s "$1" "$2" >/dev/null 2>&1 || true
+    rex-open "$1"
+  else
+    herdr-reveal "$1" # one pane per workspace here, so nothing to focus
+  fi
 }
 
 mux_close() {
@@ -333,8 +339,9 @@ fi
 mux_create "$label" "$worktree"
 workspace="$ws"
 
+# Build the session in the background; reveal it only once Claude has its
+# prompt, with the Claude pane focused.
 mux_run "$ws" "$pane" "$launch"
-mux_reveal "$ws"
 
 if wait_for_agent "$ws" "$pane"; then
   if [[ "$mode" == ship ]]; then
@@ -347,4 +354,5 @@ else
   noti -t ",linear-start $issue" -m "Claude not ready (blocked or slow); prompt not sent. Brief: $brief_rel" &>/dev/null || true
 fi
 
+mux_reveal "$ws" "$pane"
 finish

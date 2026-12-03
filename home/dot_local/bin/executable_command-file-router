@@ -2,7 +2,8 @@
 # Router for .command files — a "Finicky for .command files"
 # Parses .command files (e.g. from Linear's "open in coding tools") for their
 # working directory and runs them in a new Rex session, else a herdr
-# workspace, else a tmux window (see preferred-mux).
+# workspace, else a tmux window (see preferred-mux). A wrapper around
+# ,linear-start (Linear's "Custom script") runs in a hidden Rex session instead.
 #
 # Usage: command-file-router <path-to-.command-file>
 
@@ -45,10 +46,22 @@ while IFS= read -r line; do
 done < "$command_file"
 
 work_dir="${work_dir:-$HOME}"
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/command-router"
 
 mux=$(preferred-mux || echo tmux)
 
-if [[ "$mux" == rex ]]; then
+# Linear's "Custom script" wraps ,linear-start in a linear-terminal-*.command.
+# ,linear-start opens and reveals its own session, so run the wrapper out of
+# sight: in a Rex session nobody shows, killed when the script ends (an exited
+# command leaves an empty session behind). Not a detached child of this
+# script: CommandRouter.app's exit takes those down.
+if [[ "$mux" == rex ]] && grep -q '/,linear-start' "$command_file"; then
+  mkdir -p "$log_dir"
+  out=$(rex new "linear-start launcher" -c "$work_dir" --json -- \
+    /bin/sh -c '"$1" >>"$2" 2>&1; "$3" kill "$REX_BLOCK" >/dev/null' \
+    sh "$command_file" "$log_dir/linear-start.log" "$(command -v rex)")
+  target="rex-background:$(jq -r '.session_id' <<<"$out")"
+elif [[ "$mux" == rex ]]; then
   out=$(rex new "linear $(basename "$work_dir")" -c "$work_dir" --json)
   session=$(jq -r '.session_id' <<<"$out")
   block=$(jq -r '.initial_windows[0].block_ids[0]' <<<"$out")
@@ -85,7 +98,6 @@ fi
 
 # --- Log routing event (background, non-blocking) ---
 {
-  log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/command-router"
   mkdir -p "$log_dir"
 
   ts=$(date +%Y-%m-%dT%H:%M:%S%z)
