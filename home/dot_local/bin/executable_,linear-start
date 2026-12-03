@@ -255,14 +255,33 @@ handoff_to_picker() {
   mux_reveal "$ws"
 }
 
-# A workspace already working on this worktree. herdr: any pane inside it.
-# Rex: a session labelled for this issue (labels start with the issue ID).
-existing_workspace_for() {
+# The branch's worktree, if it exists yet. Same lookup as spawn-setup-worktree.
+worktree_path_for() {
+  local listing
+  listing=$(git -C "$repo" worktree list --porcelain 2>/dev/null) || return 0
+  awk -v ref="refs/heads/$branch" '/^worktree / { p = substr($0, 10) } $0 == "branch " ref { print p; exit }' <<<"$listing"
+}
+
+# A workspace already working on this issue, found before the worktree is
+# made. Rex: a session labelled for this issue (labels start with the issue
+# ID). herdr: any pane inside the branch's worktree, if there is one yet.
+# Closing a session's last tab leaves the session behind with no windows: kill
+# those rather than focusing an empty session.
+existing_workspace() {
+  local wt_path sid
   if [[ "$mux" == rex ]]; then
-    rex ls --json | jq -r --arg i "$issue" \
-      'first(.sessions[] | select(.label == $i or (.label | startswith($i + " "))) | .session_id) // empty'
+    for sid in $(rex ls --json | jq -r --arg i "$issue" \
+      '.sessions[] | select(.label == $i or (.label | startswith($i + " "))) | .session_id'); do
+      if rex window ls -s "$sid" --json | jq -e '.windows | length > 0' >/dev/null; then
+        echo "$sid"
+        return 0
+      fi
+      rex kill "$sid" >/dev/null
+    done
   else
-    herdr pane list | jq -r --arg p "$1" \
+    wt_path=$(worktree_path_for)
+    [[ -n "$wt_path" ]] || return 0
+    herdr pane list | jq -r --arg p "$wt_path" \
       '[.result.panes[] | select(.cwd == $p or (.cwd | startswith($p + "/")))][0].workspace_id // empty'
   fi
 }
@@ -277,9 +296,11 @@ workspace_label() {
   printf '%s\n' "${label:0:40}"
 }
 
+# Up to 3 minutes: the wait covers the fetch, worktree creation and its hooks
+# as well as Claude's start.
 wait_for_agent() {
   local status i
-  for ((i = 0; i < 60; i++)); do
+  for ((i = 0; i < 180; i++)); do
     status=$(mux_agent_status "$1" "$2") || status=""
     case "$status" in
       idle|done) return 0 ;;
@@ -310,7 +331,7 @@ case "$mode" in
   refine) line="Refine $issue (brief: $brief_rel): grill me on the design before writing code." ;;
   ship)   line="Ship $issue (brief: $brief_rel): implement, test, open a draft PR." ;;
 esac
-launch="unset TMUX TMUX_PANE; claude --permission-mode=auto --name $(sq "$branch")"
+launch="unset TMUX TMUX_PANE && claude --permission-mode=auto --name $(sq "$branch")"
 launch+=" --settings '{\"enableAllProjectMcpServers\":true}'"
 [[ -n "$model" ]] && launch+=" --model $(sq "$model")"
 
@@ -320,10 +341,7 @@ if $dry_run; then
   exit 0
 fi
 
-worktree=$(spawn-setup-worktree "$branch" --repo "$repo" | jq -r .path)
-[[ -d "$worktree" ]] || die "spawn-setup-worktree returned no directory"
-
-existing=$(existing_workspace_for "$worktree")
+existing=$(existing_workspace)
 if [[ -n "$existing" ]]; then
   workspace="$existing"
   outcome="focused-existing"
@@ -331,17 +349,23 @@ if [[ -n "$existing" ]]; then
   finish
 fi
 
+# The worktree doesn't exist yet: park the brief and let the pane move it in.
+brief_tmp=$(mktemp "${TMPDIR:-/tmp}/linear-$issue.XXXXXX")
 {
   prompt_text
   printf '\n\n---\nLinear issue: %s (branch `%s`). Use the Linear MCP for anything missing above.\n' "$issue" "$branch"
-} >"$worktree/$brief_rel"
+} >"$brief_tmp"
 
-mux_create "$label" "$worktree"
+# Show the session straight away and build the worktree inside it, so the
+# fetch, worktree hooks and Claude's start happen in view. A failure stays on
+# screen in the pane's shell.
+mux_create "$label" "$repo"
 workspace="$ws"
+mux_reveal "$ws" "$pane"
 
-# Build the session in the background; reveal it only once Claude has its
-# prompt, with the Claude pane focused.
-mux_run "$ws" "$pane" "$launch"
+setup="dir=\$(spawn-setup-worktree $(sq "$branch") --repo $(sq "$repo") | jq -er .path)"
+setup+=" && cd \"\$dir\" && mv $(sq "$brief_tmp") $(sq "$brief_rel")"
+mux_run "$ws" "$pane" "$setup && $launch"
 
 if wait_for_agent "$ws" "$pane"; then
   if [[ "$mode" == ship ]]; then
@@ -354,5 +378,5 @@ else
   noti -t ",linear-start $issue" -m "Claude not ready (blocked or slow); prompt not sent. Brief: $brief_rel" &>/dev/null || true
 fi
 
-mux_reveal "$ws" "$pane"
+worktree=$(worktree_path_for)
 finish
