@@ -33,7 +33,7 @@ Every skill that tracks work starts by resolving where *this* repo tracks:
    which may be `~`-abbreviated to match a note's `local_path`) and the **remote key**
    — `git remote get-url origin` normalised: strip the protocol, any trailing `.git`, and a
    trailing slash, and rewrite `git@host:owner/repo` → `host/owner/repo`
-   (e.g. `github.com/moovfinancial/infra`).
+   (e.g. `github.com/acme/widgets`).
 2. **Look it up** in the vault, matching on either key:
    `query_typed_notes({ type: "repo", where: 'local_path == "<root>" || remote == "<remote key>"',
    fields: ["frontmatter.*"] })`. Repo notes double as human-readable guides, so also read the body
