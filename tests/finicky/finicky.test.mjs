@@ -37,72 +37,82 @@ const fixtures = readdirSync(fixturesDir)
   }));
 
 // ---------------------------------------------------------------------------
-// Helpers: replicate Finicky's URL matching against a built config.
+// Helpers: replicate Finicky v4's URL pipeline against a built config.
+//
+// Ported from the JS bundled in Finicky 4.2.2 (see Finicky.app's binary for
+// matchWildcard, rewriteUrl, isLegacyURLObject). Matchers and rewriters get a
+// real URL instance, and a rewriter must return a string, a URL, or a legacy
+// object with a string `host` (and numeric-or-undefined `port`); anything else
+// is silently ignored and the url passes through unchanged. Keep this faithful:
+// a looser harness once let broken rewrites pass for months.
 // ---------------------------------------------------------------------------
 
-function parseUrl(urlString) {
-  const u = new URL(urlString);
-  return {
-    protocol: u.protocol.replace(/:$/, ""),
-    username: u.username,
-    password: u.password,
-    host: u.hostname,
-    port: u.port ? Number(u.port) : null,
-    pathname: u.pathname,
-    search: u.search.replace(/^\?/, ""),
-    hash: u.hash.replace(/^#/, ""),
-    href: u.href,
-  };
+function matchWildcard(pattern, str) {
+  if (!pattern.includes("*")) return pattern === str;
+  const PLACEHOLDER = "\0";
+  let escaped = pattern.replace(/\\\*/g, PLACEHOLDER).replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+  if (!/^\w+:/.test(pattern)) {
+    if (!pattern.startsWith("*")) {
+      escaped = `(?:https?:|ftp:|mailto:|file:|tel:|sms:|data:)?(?://)?${escaped}`;
+    }
+  } else {
+    escaped = escaped.replace(/\//g, "\\/");
+    if (escaped.endsWith("\\/\\/")) escaped += ".*";
+  }
+  const final = escaped.replace(/\*/g, ".*?").replace(new RegExp(PLACEHOLDER, "g"), "\\*");
+  return new RegExp(`^${final}$`).test(str);
 }
 
-function globToRegex(glob) {
-  const escaped = glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
-  return new RegExp(`^${escaped}$`);
-}
-
-function matchGlob(pattern, url) {
-  const re = globToRegex(pattern);
-  return re.test(url.href) || re.test(url.host + url.pathname + (url.search ? "?" + url.search : ""));
-}
-
-function matchOne(matcher, url) {
-  if (typeof matcher === "function") return matcher(url);
-  if (matcher instanceof RegExp) return matcher.test(url.href);
-  if (typeof matcher === "string") return matchGlob(matcher, url);
+function isMatch(match, url) {
+  if (Array.isArray(match)) return match.some((m) => isMatch(m, url));
+  if (typeof match === "string") return match !== "" && matchWildcard(match, url.href);
+  if (match instanceof RegExp) return match.test(url.href);
+  if (typeof match === "function") return match(url, { opener: null });
   return false;
 }
 
-function matches(handler, url) {
-  const m = handler.match;
-  if (Array.isArray(m)) return m.some((sub) => matchOne(sub, url));
-  return matchOne(m, url);
+function isLegacyURLObject(o) {
+  if (!o || typeof o !== "object") return false;
+  const strOrUndef = (v) => typeof v === "string" || v === undefined;
+  return (
+    strOrUndef(o.username) &&
+    typeof o.host === "string" &&
+    strOrUndef(o.protocol) &&
+    strOrUndef(o.pathname) &&
+    strOrUndef(o.search) &&
+    strOrUndef(o.password) &&
+    (typeof o.port === "number" || o.port === undefined) &&
+    strOrUndef(o.hash)
+  );
+}
+
+function legacyURLObjectToString(o) {
+  return `${o.protocol ? o.protocol.replace(":", "") : "https"}://${o.username}${o.password ? ":" + o.password : ""}${o.username || o.password ? "@" : ""}${o.host}${o.port ? ":" + o.port : ""}${o.pathname}${o.search ? "?" + o.search : ""}${o.hash ? "#" + o.hash : ""}`;
+}
+
+function rewriteUrl(rewrite, url) {
+  if (typeof rewrite === "string") return new URL(rewrite);
+  if (typeof rewrite === "function") return rewriteUrl(rewrite(url, { opener: null }), url);
+  if (rewrite instanceof URL) return new URL(rewrite.href);
+  if (isLegacyURLObject(rewrite)) return new URL(legacyURLObjectToString(rewrite));
+  return url;
+}
+
+function applyRewrites(config, urlString) {
+  let url = new URL(urlString);
+  for (const r of config.rewrite ?? []) {
+    if (isMatch(r.match, url)) url = rewriteUrl(r.url, url);
+  }
+  return url;
 }
 
 function resolveHandlerForUrl(config, url) {
-  return config.handlers.find((h) => matches(h, url)) ?? null;
+  return config.handlers.find((h) => isMatch(h.match, url)) ?? null;
 }
 
+// Full pipeline, as Finicky runs it: rewrites first, then the first handler.
 function resolveHandler(config, urlString) {
-  return resolveHandlerForUrl(config, parseUrl(urlString));
-}
-
-function rebuildHref(url) {
-  if (url.protocol === "slack") return `slack://${url.host}?${url.search}`;
-  const q = url.search ? `?${url.search}` : "";
-  const h = url.hash ? `#${url.hash}` : "";
-  return `${url.protocol}://${url.host}${url.pathname}${q}${h}`;
-}
-
-// Replicate Finicky's rewrite pass: each matching rewrite's url() result is
-// merged onto the url, and href is rebuilt so later matchers see the change.
-function applyRewrites(config, urlString) {
-  let url = parseUrl(urlString);
-  for (const r of config.rewrite) {
-    if (!matches(r, url)) continue;
-    url = { ...url, ...r.url(url) };
-    url.href = rebuildHref(url);
-  }
-  return url;
+  return resolveHandlerForUrl(config, applyRewrites(config, urlString));
 }
 
 function browserName(handler) {
@@ -243,6 +253,37 @@ for (const { name, data } of fixtures) {
       it("routes zoom join links", () => {
         assert.equal(routesTo(config, "https://zoom.us/join"), "us.zoom.xos");
       });
+
+      const meetingUrl = "https://honeycomb.zoom.us/j/94708598983?pwd=bfPHZN0CAk3igZg9i1yXyf1KHb8vaG#success";
+
+      it("rewrites /j/ meeting links to a zoommtg:// join link", () => {
+        assert.equal(
+          applyRewrites(config, meetingUrl).href,
+          "zoommtg://honeycomb.zoom.us/join?confno=94708598983&pwd=bfPHZN0CAk3igZg9i1yXyf1KHb8vaG",
+        );
+      });
+
+      it("rewrites /j/ links without a password", () => {
+        assert.equal(
+          applyRewrites(config, "https://zoom.us/j/123456789").href,
+          "zoommtg://zoom.us/join?confno=123456789",
+        );
+      });
+
+      it("opens /j/ meeting links in the Zoom app", () => {
+        assert.equal(routesTo(config, meetingUrl), "us.zoom.xos");
+      });
+    });
+
+    describe("Tracking parameters", () => {
+      it("strips utm_*, uta_*, fbclid and gclid, keeping the rest", () => {
+        const out = applyRewrites(config, "https://example.com/a?utm_source=x&id=7&fbclid=y&uta_z=1&gclid=q#frag");
+        assert.equal(out.href, "https://example.com/a?id=7#frag");
+      });
+
+      it("leaves urls without a query alone", () => {
+        assert.equal(applyRewrites(config, "https://example.com/a#frag").href, "https://example.com/a#frag");
+      });
     });
 
     describe("Discord", () => {
@@ -271,24 +312,45 @@ for (const { name, data } of fixtures) {
     });
 
     describe("Slack deep links", () => {
-      const archiveUrl =
-        "https://moovfinancial.slack.com/archives/C037430LC69/p1781120745904239";
+      const archiveUrl = "https://moovfinancial.slack.com/archives/C0C87GFP7FB/p1793928544213189";
 
-      it("rewrites a moovfinancial archive link to a slack:// deep link", () => {
-        const out = applyRewrites(config, archiveUrl);
-        assert.equal(out.protocol, "slack");
-        assert.equal(out.host, "channel");
-        assert.equal(out.search, "team=T07A1C5N35M&id=C037430LC69&message=1781120745.904239");
+      it("rewrites a moovfinancial message link to a slack:// deep link", () => {
+        assert.equal(
+          applyRewrites(config, archiveUrl).href,
+          "slack://channel?team=T01725HETGV&id=C0C87GFP7FB&message=1793928544.213189",
+        );
       });
 
       it("routes the rewritten deep link to the Slack app", () => {
-        const out = applyRewrites(config, archiveUrl);
-        assert.equal(browserName(resolveHandlerForUrl(config, out)), "/Applications/Slack.app");
+        assert.equal(routesTo(config, archiveUrl), "/Applications/Slack.app");
+      });
+
+      it("carries thread_ts for links to thread replies", () => {
+        const out = applyRewrites(config, `${archiveUrl}?thread_ts=1793928000.000100&cid=C0C87GFP7FB`);
+        assert.equal(
+          out.href,
+          "slack://channel?team=T01725HETGV&id=C0C87GFP7FB&message=1793928544.213189&thread_ts=1793928000.000100",
+        );
+      });
+
+      it("rewrites a channel link without a message", () => {
+        const out = applyRewrites(config, "https://moovfinancial.slack.com/archives/C037430LC69");
+        assert.equal(out.href, "slack://channel?team=T01725HETGV&id=C037430LC69");
+      });
+
+      it("rewrites app.slack.com client links with their team and message", () => {
+        const out = applyRewrites(config, "https://app.slack.com/client/T01725HETGV/C037430LC69/1781120745.904239");
+        assert.equal(out.href, "slack://channel?team=T01725HETGV&id=C037430LC69&message=1781120745.904239");
+      });
+
+      it("rewrites app.slack.com file links", () => {
+        const out = applyRewrites(config, "https://app.slack.com/client/T01725HETGV/C1/files/F123");
+        assert.equal(out.href, "slack://file?team=T01725HETGV&id=F123");
       });
 
       it("leaves unknown workspaces for the browser", () => {
         const out = applyRewrites(config, "https://nope.slack.com/archives/C1/p1700000000000000");
-        assert.equal(out.protocol, "https");
+        assert.equal(out.protocol, "https:");
       });
     });
 
@@ -299,6 +361,22 @@ for (const { name, data } of fixtures) {
     });
   });
 }
+
+// ---------------------------------------------------------------------------
+// Finicky runs the config in goja, not V8. Node can't catch goja's gaps, so
+// guard the known ones at the source level.
+// ---------------------------------------------------------------------------
+
+describe("goja compatibility", () => {
+  const source = readFileSync(
+    fileURLToPath(new URL("../../home/dot_config/finicky/buildConfig.js", import.meta.url)),
+    "utf8",
+  );
+
+  it("uses no named capture groups (goja leaves match.groups undefined)", () => {
+    assert.doesNotMatch(source, /\(\?<[A-Za-z_$]/);
+  });
+});
 
 // ---------------------------------------------------------------------------
 // Plannotator Inbox: machine-derived (present only where the Safari web app is

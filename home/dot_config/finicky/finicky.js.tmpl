@@ -1,6 +1,9 @@
 // Entry point for Finicky. Templated only to inject absolute import paths
 // (Finicky's bundler can't resolve relative or tilde paths). All routing
 // logic lives in the static buildConfig.js, fed by the rendered extras.json.
+//
+// Finicky doesn't reload after chezmoi writes these files (see
+// run_onchange_after_restart-finicky.sh.tmpl, which restarts it instead).
 
 import extras from "{{ .chezmoi.homeDir }}/.config/finicky/extras.json";
 import { buildConfig } from "{{ .chezmoi.homeDir }}/.config/finicky/buildConfig.js";

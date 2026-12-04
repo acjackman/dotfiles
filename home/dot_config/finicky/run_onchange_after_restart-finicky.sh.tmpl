@@ -1,0 +1,46 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+
+# Checksums (re-run when any Finicky file changes):
+# - finicky.js:     {{ includeTemplate "dot_config/finicky/finicky.js.tmpl" . | sha256sum }}
+# - buildConfig.js: {{ include "dot_config/finicky/buildConfig.js" | sha256sum }}
+# - extras.json:    {{ includeTemplate "dot_config/finicky/extras.json.tmpl" . | sha256sum }}
+
+# Finicky watches only its entry file, not the files it imports, and it loses
+# even that watch when chezmoi replaces the file (chezmoi writes a temp file and
+# renames it over the target). Touching the file afterwards doesn't help, so
+# the only reliable reload is quit + relaunch.
+
+function show-header() {
+  if command -v gum &>/dev/null; then
+    gum style --border=double --align=left --padding "0 2" --width=75 "$@"
+  else
+    echo "$@"
+  fi
+}
+
+is_running() { [ "$(osascript -e 'application "Finicky" is running' 2>/dev/null)" = "true" ]; }
+
+show-header "Finicky"
+
+if ! is_running; then
+  echo "Finicky is not running (skipped restart)"
+  exit 0
+fi
+
+echo "Restarting Finicky to load config changes"
+osascript -e 'tell application "Finicky" to quit' || true
+for _ in $(seq 1 40); do
+  is_running || break
+  sleep 0.25
+done
+
+# Relaunching while the old instance is still exiting fails with -600.
+for _ in $(seq 1 10); do
+  open -g -a Finicky 2>/dev/null && exit 0
+  sleep 0.5
+done
+
+echo "✗ Could not relaunch Finicky; open it by hand"
+exit 1
+{{ end -}}

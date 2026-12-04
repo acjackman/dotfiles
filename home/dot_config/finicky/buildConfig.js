@@ -3,11 +3,16 @@
 
 // Slack workspace subdomain → team ID, used to rewrite web links into
 // slack:// deep links so they open in the desktop app. Subdomains not listed
-// here fall through to the browser. Find a team ID in any existing
-// slack://...?team=T... deep link, or in the Slack desktop app's local
-// storage (`grep -ro 'T[0-9A-Z]\{8,\}' ~/Library/Application\ Support/Slack/storage`).
+// here fall through to the browser.
+//
+// The ID must be one the desktop app knows, or it brings Slack forward and
+// silently drops the link. Take it from a link Slack itself handed off (open
+// a permalink in the browser and let it bounce to the app), then:
+//   rg -o 'Parsed arguments from deep link .*' ~/Library/Application\ Support/Slack/logs/default/webapp-console*.log
+// Use the workspace's T... ID; the org's E... ID also works, but a T with the
+// E's digits does not (that typo cost a day).
 const SLACK_TEAM_IDS = {
-  moovfinancial: "T07A1C5N35M",
+  moovfinancial: "T01725HETGV",
   "moov-io": "TAG0V15PC",
 };
 
@@ -89,7 +94,7 @@ export function buildConfig(extras) {
   }
 
   handlers.push({
-    match: (url) => url.protocol === "slack",
+    match: (url) => url.protocol === "slack:",
     browser: "/Applications/Slack.app",
   });
 
@@ -101,39 +106,37 @@ export function buildConfig(extras) {
   return {
     defaultBrowser,
     handlers,
+    // Finicky v4 hands rewriters a URL instance and only accepts a string, a
+    // URL, or a legacy object with a string `host` back; anything else is
+    // silently dropped. Return strings (or the url untouched).
     rewrite: [
       {
-        match: () => true,
+        match: (url) => url.search !== "",
         url: (url) => {
           const removeKeysStartingWith = ["utm_", "uta_"];
           const removeKeys = ["fbclid", "gclid"];
 
-          const search = url.search
-            .split("&")
-            .map((parameter) => parameter.split("="))
-            .filter(([key]) => !removeKeysStartingWith.some((startingWith) => key.startsWith(startingWith)))
-            .filter(([key]) => !removeKeys.some((removeKey) => key === removeKey));
+          const query = url.search.slice(1);
+          const kept = query.split("&").filter((parameter) => {
+            const key = parameter.split("=")[0];
+            return !removeKeysStartingWith.some((prefix) => key.startsWith(prefix)) && !removeKeys.includes(key);
+          });
+          if (kept.length === query.split("&").length) return url;
 
-          return {
-            ...url,
-            search: search.map((parameter) => parameter.join("=")).join("&"),
-          };
+          // Edit the string rather than searchParams, which would re-encode
+          // the parameters we keep (and break signed URLs).
+          const base = url.href.slice(0, url.href.indexOf("?"));
+          return base + (kept.length ? "?" + kept.join("&") : "") + url.hash;
         },
       },
       {
-        match: (url) => url.host.includes("zoom.us") && url.pathname.includes("/j/"),
-        url(url) {
-          try {
-            var pass = "&pwd=" + url.search.match(/pwd=(\w*)/)[1];
-          } catch {
-            var pass = "";
-          }
-          var conf = "confno=" + url.pathname.match(/\/j\/(\d+)/)[1];
-          return {
-            search: conf + pass,
-            pathname: "/join",
-            protocol: "zoommtg",
-          };
+        // https://<sub>.zoom.us/j/<id>?pwd=<pwd> → zoommtg://<sub>.zoom.us/join?confno=<id>&pwd=<pwd>,
+        // which the handler above sends straight to the Zoom app.
+        match: (url) => /(^|\.)zoom\.us$/.test(url.hostname) && /^\/j\/\d+/.test(url.pathname),
+        url: (url) => {
+          const id = url.pathname.match(/^\/j\/(\d+)/)[1];
+          const pwd = url.search.match(/[?&]pwd=([^&]*)/);
+          return `zoommtg://${url.host}/join?confno=${id}` + (pwd ? `&pwd=${pwd[1]}` : "");
         },
       },
       {
@@ -142,7 +145,6 @@ export function buildConfig(extras) {
         url: function (url) {
           const urlString = url.href;
           const subdomain = url.host.slice(0, -10);
-          const pathParts = url.pathname.split("/");
 
           let team,
             patterns = {};
@@ -156,59 +158,63 @@ export function buildConfig(extras) {
               return url;
             }
 
+            // Numbered groups only: Finicky's JS engine (goja) leaves
+            // match.groups undefined, so named groups throw at runtime.
+            // Each pattern lists the deep-link field each group fills.
             if (subdomain.slice(-11) == ".enterprise") {
               patterns = {
-                file: [/\/files\/\w+\/(?<id>\w+)/],
+                file: [[/\/files\/\w+\/(\w+)/, ["id"]]],
               };
             } else {
               patterns = {
-                file: [/\/messages\/\w+\/files\/(?<id>\w+)/],
-                team: [/(?:\/messages\/\w+)?\/team\/(?<id>\w+)/],
-                channel: [/\/(?:messages|archives)\/(?<id>\w+)(?:\/(?<message>p\d+))?/],
+                file: [[/\/messages\/\w+\/files\/(\w+)/, ["id"]]],
+                team: [[/(?:\/messages\/\w+)?\/team\/(\w+)/, ["id"]]],
+                channel: [[/\/(?:messages|archives)\/(\w+)(?:\/(p\d+))?/, ["id", "message"]]],
               };
             }
           } else {
             patterns = {
               file: [
-                /\/client\/(?<team>\w+)\/\w+\/files\/(?<id>\w+)/,
-                /\/docs\/(?<team>\w+)\/(?<id>\w+)/,
+                [/\/client\/(\w+)\/\w+\/files\/(\w+)/, ["team", "id"]],
+                [/\/docs\/(\w+)\/(\w+)/, ["team", "id"]],
               ],
-              team: [/\/client\/(?<team>\w+)\/\w+\/user_profile\/(?<id>\w+)/],
-              channel: [/\/client\/(?<team>\w+)\/(?<id>\w+)(?:\/(?<message>[\d.]+))?/],
+              team: [[/\/client\/(\w+)\/\w+\/user_profile\/(\w+)/, ["team", "id"]]],
+              channel: [[/\/client\/(\w+)\/(\w+)(?:\/([\d.]+))?/, ["team", "id", "message"]]],
             };
           }
 
           for (let [host, host_patterns] of Object.entries(patterns)) {
-            for (let pattern of host_patterns) {
+            for (let [pattern, keys] of host_patterns) {
               let match = pattern.exec(url.pathname);
               if (match) {
-                let search = `team=${team || match.groups.team}`;
+                const groups = {};
+                keys.forEach((key, i) => (groups[key] = match[i + 1]));
 
-                if (match.groups.id) {
-                  search += `&id=${match.groups.id}`;
+                let search = `team=${team || groups.team}`;
+
+                if (groups.id) {
+                  search += `&id=${groups.id}`;
                 }
 
-                if (match.groups.message) {
-                  let message = match.groups.message;
+                // Undocumented, but the web client's handleParsedDeepLink
+                // takes message (p-prefixed or dotted ts) and thread_ts.
+                if (groups.message) {
+                  let message = groups.message;
                   if (message.charAt(0) == "p") {
                     message = message.slice(1, 11) + "." + message.slice(11);
                   }
                   search += `&message=${message}`;
                 }
 
-                let output = {
-                  protocol: "slack",
-                  username: "",
-                  password: "",
-                  host: host,
-                  port: null,
-                  pathname: "",
-                  search: search,
-                  hash: "",
-                };
-                let outputStr = `${output.protocol}://${output.host}?${output.search}`;
-                console.log(`Rewrote Slack URL ${urlString} to deep link ${outputStr}`);
-                return output;
+                // Copied links to thread replies carry the parent's ts.
+                const threadTs = url.search.match(/[?&]thread_ts=([\d.]+)/);
+                if (groups.message && threadTs) {
+                  search += `&thread_ts=${threadTs[1]}`;
+                }
+
+                const deepLink = `slack://${host}?${search}`;
+                console.log(`Rewrote Slack URL ${urlString} to deep link ${deepLink}`);
+                return deepLink;
               }
             }
           }
