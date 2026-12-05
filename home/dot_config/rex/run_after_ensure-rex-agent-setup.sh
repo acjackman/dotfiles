@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
 # Keep Rex's agent skill and SessionStart hook installed (`rex skill setup`).
-# Runs on EVERY apply, like herdr's run_after_ensure-herdr-integrations.sh:
-# a Rex upgrade or a regenerated settings file can drop them without anything
-# in this repo changing. Silent unless it acts.
+# Runs on EVERY apply (run_after_, not run_onchange_): a Rex upgrade or a
+# regenerated settings file can drop them without anything in this repo
+# changing. Silent unless it acts.
 #
 # Where setup writes, and why chezmoi doesn't fight it:
 #   claude — skills/rex/SKILL.md plus a SessionStart hook in settings.json, for

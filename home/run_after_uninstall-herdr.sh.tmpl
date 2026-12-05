@@ -1,0 +1,136 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+#
+# Uninstall herdr, retired 2026-12-05 for Rex + T3 Code. Removes, in order:
+# its LaunchAgents, the agent integrations it wrote into claude/codex/pi/omp/
+# opencode/cursor, the binary (and any Homebrew copy), its config, plugins,
+# state and logs, and herdr-radar's icon font. .chezmoiremove drops the files
+# chezmoi deployed.
+#
+# Running servers (the default and any --session ones) are inspected first: a
+# server whose panes are all idle shells is stopped; one with anything else in
+# a pane (an agent, an editor, a build) is listed and left alone, since a stop
+# kills every pane process. Runs on EVERY apply (run_after_, not run_onchange_)
+# so that case is retried; exits after a few file tests once herdr is gone.
+#
+# MIGRATION ONLY — delete once every machine has applied it.
+set -euo pipefail
+
+herdr_bin="$HOME/.local/bin/herdr"
+brew_herdr=""
+for p in /opt/homebrew/bin/herdr /usr/local/bin/herdr; do
+  [[ -L "$p" && "$(readlink "$p")" == *Cellar/herdr/* ]] && brew_herdr="$p" && break
+done
+domain="gui/$(id -u)"
+labels=(com.acjackman.herdr-freshen com.acjackman.herdr-update)
+
+loaded=false
+for l in "${labels[@]}"; do
+  launchctl print "$domain/$l" >/dev/null 2>&1 && loaded=true
+done
+
+herdr=""
+[[ -x "$herdr_bin" ]] && herdr="$herdr_bin"
+[[ -z "$herdr" && -n "$brew_herdr" ]] && herdr="$brew_herdr"
+
+[[ -z "$herdr" && ! -e "$HOME/.config/herdr" ]] && ! $loaded && exit 0
+
+# Running servers, one line each: "default" or the --session name. A server is
+# `<exe> server …` or `<exe> --session <name> server …`.
+running_sessions() {
+  ps -eo args= | awk '$1 ~ /(^|\/)herdr$/ && $2 == "server" { print "default" }
+                      $1 ~ /(^|\/)herdr$/ && $2 == "--session" && $4 == "server" { print $3 }' |
+    sort -u
+}
+
+# herdr CLI against one session.
+h() {
+  local session="$1"; shift
+  if [[ "$session" == default ]]; then "$herdr" "$@"; else "$herdr" --session "$session" "$@"; fi
+}
+
+# Print one line per pane running something other than its idle shell, as
+# "<session> <workspace label> <pane_id>: <cmdline>". An idle shell owns the
+# terminal's foreground process group (its prompt hooks run inside it); any
+# command it starts (an agent, an editor, a build) gets its own group, which is
+# work a server stop would kill. Returns 2 if the server can't be inspected
+# (e.g. a protocol mismatch with this binary), which also means "don't stop".
+busy_panes() {
+  local session="$1" panes labels pane ws info
+  panes="$(h "$session" pane list 2>/dev/null)" || return 2
+  labels="$(h "$session" workspace list 2>/dev/null)" || return 2
+  while IFS=$'\t' read -r pane ws; do
+    [[ -n "$pane" ]] || continue
+    info="$(h "$session" pane process-info --pane "$pane" 2>/dev/null)" || return 2
+    jq -r --arg s "$session" --arg p "$pane" --arg ws "$ws" --argjson labels "$labels" '
+      .result.process_info as $i
+      | select($i.foreground_process_group_id != $i.shell_pid)
+      | [$i.foreground_processes[] | .cmdline]
+      | ($labels.result.workspaces[] | select(.workspace_id == $ws) | .label) as $l
+      | "\($s) \($l) \($p): \(join(" | "))"' <<<"$info"
+  done < <(jq -r '.result.panes[] | [.pane_id, .workspace_id] | @tsv' <<<"$panes")
+}
+
+# Stop servers whose panes are all idle shells; leave any with work running.
+# Never kill a busy pane: report it and retry on the next apply.
+if [[ -n "$herdr" ]]; then
+  blocked=false
+  while read -r session; do
+    [[ -n "$session" ]] || continue
+    if ! busy="$(busy_panes "$session")"; then
+      echo "herdr: can't inspect the '$session' server (stale protocol?); leaving herdr installed." >&2
+      blocked=true
+    elif [[ -n "$busy" ]]; then
+      echo "herdr: the '$session' server still has work running; leaving herdr installed:" >&2
+      while IFS= read -r line; do echo "  $line" >&2; done <<<"$busy"
+      blocked=true
+    else
+      echo "herdr: stopping the idle '$session' server"
+      h "$session" server stop >/dev/null 2>&1 ||
+        { echo "herdr: failed to stop the '$session' server" >&2; blocked=true; }
+    fi
+  done < <(running_sessions)
+  if $blocked; then
+    echo "herdr: finish or close those panes (\`herdr [--session <name>] server stop\` stops a server), then re-apply." >&2
+    exit 0
+  fi
+fi
+
+echo "herdr: uninstalling (replaced by Rex + T3 Code)"
+
+for l in "${labels[@]}"; do
+  launchctl bootout "$domain/$l" 2>/dev/null || true
+done
+
+if [[ -n "$herdr" ]]; then
+  # Uninstall each integration `status` reports present. Clear CLAUDE_CONFIG_DIR
+  # so the default pass hits ~/.claude, then do each Claude profile.
+  uninstall_all() {
+    local where="$1" agent
+    for agent in $("$herdr" integration status 2>/dev/null |
+                   awk -F': ' '$2 !~ /^not installed/ { sub(/ .*/, "", $1); print $1 }'); do
+      "$herdr" integration uninstall "$agent" >/dev/null 2>&1 ||
+        echo "warning: herdr integration uninstall $agent failed${where:+ ($where)}" >&2
+    done
+  }
+  ( unset CLAUDE_CONFIG_DIR; uninstall_all "" )
+  for dir in "$HOME/.config/claude/profiles"/*/; do
+    [[ -d "$dir" ]] || continue
+    CLAUDE_CONFIG_DIR="${dir%/}" uninstall_all "profile $(basename "$dir")"
+  done
+fi
+
+# Plugin helpers (title-rename's watcher, radar's daemon) run from the plugin dir.
+pkill -f "$HOME/.config/herdr/plugins/" 2>/dev/null || true
+
+rm -f "$herdr_bin" "$HOME/.cache/doctor-herdr.freshen-stamp" \
+      "$HOME"/Library/Fonts/HerdrAgentIconsMax-*.ttf
+rm -rf "$HOME/.config/herdr" "$HOME/.local/state/herdr" \
+       "$HOME/.local/share/herdr-freshen" "$HOME/.local/share/herdr-update"
+
+if [[ -n "$brew_herdr" ]]; then
+  brew uninstall --formula herdr || echo "warning: brew uninstall herdr failed" >&2
+fi
+
+echo "herdr: removed"
+{{ end -}}

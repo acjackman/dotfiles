@@ -28,19 +28,8 @@ return {
         warn_if_unusable = vim.g.neovide == nil,
       },
       move = {
-        -- herdr has no maintained backend; while it's still around, hand off
-        -- to it by hand. Everywhere else, wrap (tmux's and Rex's behaviour).
-        at_edge = function(ctx)
-          if not ctx.backend and vim.env.HERDR_PANE_ID and vim.env.HERDR_PANE_ID ~= "" then
-            local herdr = vim.env.HERDR_BIN_PATH
-            if herdr == nil or herdr == "" then
-              herdr = "herdr"
-            end
-            vim.fn.system({ herdr, "pane", "focus", "--direction", ctx.direction, "--current" })
-          else
-            ctx.wrap()
-          end
-        end,
+        -- Outside a multiplexer, wrap (tmux's and Rex's behaviour).
+        at_edge = "wrap",
       },
     },
     -- As lazy.nvim `keys`, not vim.keymap.set in config: LazyVim's default

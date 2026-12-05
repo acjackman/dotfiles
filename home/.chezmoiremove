@@ -154,3 +154,19 @@ Library/LaunchAgents/com.acjackman.launchd-env.plist
 .local/bin/plannotator-inbox-supervise
 .local/bin/plannotator-upgrade
 .plannotator
+# herdr (removed 2026-12-05; Rex + T3 Code replaced it). The rest of
+# ~/.config/herdr, the binary and the integrations go in
+# run_after_uninstall-herdr.sh.tmpl.
+.config/herdr/config.toml
+.config/herdr/plugins/config/acjackman.title-rename/config.toml
+.config/herdr/plugins/config/herdr-bar/config.json
+.config/herdr/plugins/config/kichel.muster/config.toml
+.config/ghostty/ghostty-herdr
+.config/ghostty/ghostty-herdr-cmd
+.config/worktrunk/hooks/wt-herdr-hook.sh
+.config/zsh/plugins/herdr-completion.plugin.zsh
+.local/bin/,doctor-herdr
+.local/bin/,herdr-navi
+.local/bin/herdr-reveal
+Library/LaunchAgents/com.acjackman.herdr-freshen.plist
+Library/LaunchAgents/com.acjackman.herdr-update.plist

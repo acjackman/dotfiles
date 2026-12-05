@@ -40,7 +40,7 @@ Apply chezmoi dotfile changes from the source repository to their target locatio
 - **From worktrees: always use targeted applies** (specific target paths). Broad applies pollute global persistent state. See `docs/chezmoi-worktrees.md`
 - **Unexpected diffs** may mean another agent applied from a different worktree — alert the user
 - **Target paths must be absolute.** A relative path resolves against the source dir and chezmoi reports "not managed".
-- **Scope to the directory, not the file**, when the directory holds a `run_onchange_` script — a path-scoped apply skips scripts outside that path (`chezmoi apply ~/.config/herdr`, not `.../herdr/config.toml`).
+- **Scope to the directory, not the file**, when the directory holds a `run_onchange_` script — a path-scoped apply skips scripts outside that path (`chezmoi apply ~/.config/worktrunk`, not `.../worktrunk/config.toml`).
 - Never modify deployed files directly — always edit the chezmoi source
 - **Some configs have special apply instructions** (especially for worktrees). Check the directory's `CLAUDE.md` before applying. Known configs with `data/`-sourced `run_onchange_` scripts that pollute state from worktrees:
   - `data/karabiner/` — run `goku` directly

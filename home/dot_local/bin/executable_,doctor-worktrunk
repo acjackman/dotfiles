@@ -21,8 +21,8 @@
 #   2. set/correct the WORKTRUNK_WORKTREE_PATH value
 #   3. `mise trust` the file if it isn't trusted yet
 #   4. pin a machine-local worktrunk [projects] override so `wt` places
-#      worktrees correctly even OUTSIDE a mise-activated shell (e.g. herdr's
-#      worktrunk plugin) — via ,worktrunk-project-path; repos with a remote only
+#      worktrees correctly even OUTSIDE a mise-activated shell (e.g. a T3
+#      worktree hook) — via ,worktrunk-project-path; repos with a remote only
 #
 # It is idempotent: a healthy repo is a no-op. Regular (non-bare) checkouts and
 # non-git directories are ignored.
@@ -127,7 +127,7 @@ for path in "$BASE"/*/*/ ; do
   # The mise var above only takes effect in a mise-activated shell. A per-project
   # override in ~/.config/worktrunk/config.toml pins worktree placement to
   # top-level siblings even when `wt` runs WITHOUT this repo's mise env (e.g.
-  # herdr's worktrunk plugin, cron). Applies only to repos with a remote-derived
+  # a T3 worktree hook, cron). Applies only to repos with a remote-derived
   # worktrunk identifier; ,worktrunk-project-path no-ops otherwise.
   WT_PIN="$HOME/.local/bin/,worktrunk-project-path"
   wt_pin_needed=0

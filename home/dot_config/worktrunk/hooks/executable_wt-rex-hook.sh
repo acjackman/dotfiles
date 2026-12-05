@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # wt-rex-hook.sh - Pre-remove/merge hook: clean up Rex panes in the worktree
 #
-# Rex counterpart to wt-herdr-hook.sh / wt-tmux-hook.sh.
+# Rex counterpart to wt-tmux-hook.sh.
 # Usage: wt-rex-hook.sh <worktree_path> (passed as a {{ worktree_path }} template arg).
 # Idle shell panes (blocks) are closed; busy ones (any non-shell foreground
 # process, e.g. an agent) cause an error that aborts the operation.

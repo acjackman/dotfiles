@@ -1,7 +1,6 @@
--- Rex config. Migrated from tmux (~/.config/tmux/tmux.reset.conf) and Herdr
--- (~/.config/herdr/config.toml) by Rex's migration prompt, 2026-11-18.
--- Prefix is ctrl+space, as in tmux and Herdr. Where both bound the same key to
--- the same action, the line is attributed to Herdr.
+-- Rex config. Migrated from tmux (~/.config/tmux/tmux.reset.conf) and herdr
+-- (since removed) by Rex's migration prompt, 2026-11-18. Prefix is ctrl+space,
+-- as in tmux.
 
 -- Prefix passthrough (tmux.reset.conf:13)
 rex.bind("ctrl+space>ctrl+space", "pane.send_key", { key = "ctrl+space" })
@@ -10,7 +9,7 @@ rex.bind("ctrl+space>ctrl+space", "pane.send_key", { key = "ctrl+space" })
 -- panes. The Neovim half is smart-splits.nvim + rawnly/smart-splits-backend-rex
 -- (nvim/lua/exact_plugins/windows.lua): when Neovim is in front the key goes
 -- to it, and it hands off to Rex at its edge. Not alt+hjkl: AeroSpace owns it.
--- In other panes these keys no longer reach the program (same as under herdr).
+-- In other panes these keys no longer reach the program.
 local function is_vim(block_id)
   local proc = rex.block.call("com.superlogical.terminal", "process", { block_id = block_id })
   local fg = proc and proc.foreground
@@ -53,8 +52,8 @@ end
 
 -- Panes
 rex.bind("ctrl+space>x", "pane.close")                                   -- tmux.reset.conf:19
-rex.bind("ctrl+space>shift+\\", "pane.split", { direction = "right" })   -- herdr config.toml:38
-rex.bind("ctrl+space>-", "pane.split", { direction = "down" })           -- herdr config.toml:39
+rex.bind("ctrl+space>shift+\\", "pane.split", { direction = "right" })
+rex.bind("ctrl+space>-", "pane.split", { direction = "down" })
 rex.bind("ctrl+space>ctrl+left", "pane.focus", { direction = "left" })   -- tmux.reset.conf:38
 rex.bind("ctrl+space>ctrl+down", "pane.focus", { direction = "down" })   -- tmux.reset.conf:39
 rex.bind("ctrl+space>ctrl+up", "pane.focus", { direction = "up" })       -- tmux.reset.conf:40
@@ -65,10 +64,10 @@ rex.bind("ctrl+space>shift+]", "pane.move", { direction = "down" })      -- tmux
 
 -- Tabs
 rex.bind("ctrl+space>shift+x", "client.tab.close")  -- tmux.reset.conf:20
-rex.bind("ctrl+space>n", "client.tab.new")          -- herdr config.toml:43
+rex.bind("ctrl+space>n", "client.tab.new")
 rex.bind("ctrl+space>shift+n", "client.tab.new")    -- tmux.reset.conf:59
-rex.bind("ctrl+space>w", "client.tab.close")        -- herdr config.toml:44
-rex.bind("ctrl+space>r", "client.tab.rename")       -- herdr config.toml:45
+rex.bind("ctrl+space>w", "client.tab.close")
+rex.bind("ctrl+space>r", "client.tab.rename")
 rex.bind("ctrl+space>1", "client.tab.goto", { index = 1 })   -- tmux.reset.conf:67
 rex.bind("ctrl+space>2", "client.tab.goto", { index = 2 })   -- tmux.reset.conf:68
 rex.bind("ctrl+space>3", "client.tab.goto", { index = 3 })   -- tmux.reset.conf:69
@@ -80,13 +79,13 @@ rex.bind("ctrl+space>8", "client.tab.goto", { index = 8 })   -- tmux.reset.conf:
 rex.bind("ctrl+space>9", "client.tab.goto", { index = 9 })   -- tmux.reset.conf:75
 rex.bind("ctrl+space>0", "client.tab.goto", { index = 10 })  -- tmux.reset.conf:76
 
--- Move panes and tabs (herdr: drovr + break-pane commands, same keys)
+-- Move panes and tabs
 rex.bind("ctrl+space>m", "pane.move_to_tab")                  -- pick a tab to move this pane to
-rex.bind("ctrl+space>shift+m", "client.tab.move_to_new_window") -- herdr: tab to another workspace
+rex.bind("ctrl+space>shift+m", "client.tab.move_to_new_window") -- tab to another window
 rex.bind("ctrl+space>t", "pane.move_to_new_tab")              -- break pane into a new tab
 rex.bind("ctrl+space>shift+t", "client.tab.move_to_new_window") -- break tab out into its own window
 
--- navi cheatsheet (tmux/herdr prefix+.): a floating pane runs ,rex-navi, which
+-- navi cheatsheet (tmux prefix+.): a floating pane runs ,rex-navi, which
 -- types the picked snippet into the pane it was opened over.
 rex.action({
   name = "navi",
@@ -137,10 +136,10 @@ rex.bind("shift+cmd+n", "new_task")
 
 -- Sessions
 rex.bind("ctrl+space>shift+'", "session.switch")    -- tmux.reset.conf:81
-rex.bind("ctrl+space>shift+r", "session.rename")    -- herdr config.toml:57
+rex.bind("ctrl+space>shift+r", "session.rename")
 
 -- Config
-rex.bind("ctrl+space>shift+c", "client.config.reload")  -- herdr config.toml:65
+rex.bind("ctrl+space>shift+c", "client.config.reload")
 
 -- Resize: tmux `bind -r` — tmux.reset.conf:45-48. Single press only: the
 -- migration's repeat mode was entered with ctrl+space>alt+r, which AeroSpace
@@ -150,7 +149,7 @@ rex.bind("ctrl+space>k", "pane.resize", { amount = 5, direction = "up" })
 rex.bind("ctrl+space>l", "pane.resize", { amount = 5, direction = "right" })
 rex.bind("ctrl+space>h", "pane.resize", { amount = 5, direction = "left" })
 
--- Resize: Herdr resize mode — config.toml:64
+-- Resize mode
 rex.mode("resize", { exclusive = true })
 rex.bind("resize/enter", "client.mode.exit")
 rex.bind("resize/escape", "client.mode.exit")

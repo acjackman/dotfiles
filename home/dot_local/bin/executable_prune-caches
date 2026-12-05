@@ -4,7 +4,7 @@
 # and container images. The fix logic behind `,doctor-prune`.
 #
 # Reports by default and only prunes when asked. This inverts the usual doctor
-# "apply by default" rule for the same reason `,doctor-herdr` does: the fix
+# "apply by default" rule because the fix
 # throws away state. Nothing here is irrecoverable, but re-downloading tens of
 # GB of Homebrew bottles and Go modules is a slow, bandwidth-hungry mistake to
 # make by reflex, so the destructive path is opt-in.

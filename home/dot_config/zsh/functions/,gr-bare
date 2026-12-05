@@ -86,7 +86,7 @@ EOF
 
   # Also pin worktrunk's worktree-path via a machine-local [projects] override,
   # so `wt` places worktrees as top-level siblings even OUTSIDE a mise-activated
-  # shell (e.g. herdr's worktrunk plugin). No-ops for a remote-less repo.
+  # shell (e.g. T3's worktree hooks). No-ops for a remote-less repo.
   if [[ -x "$HOME/.local/bin/,worktrunk-project-path" ]]; then
     "$HOME/.local/bin/,worktrunk-project-path" "$REPO_ROOT" || true
   fi

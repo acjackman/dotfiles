@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Router for .command files — a "Finicky for .command files"
 # Parses .command files (e.g. from Linear's "open in coding tools") for their
-# working directory and runs them in a new Rex session, else a herdr
-# workspace, else a tmux window (see preferred-mux). A wrapper around
+# working directory and runs them in a new Rex session, else a tmux window
+# (see preferred-mux). A wrapper around
 # ,linear-start (Linear's "Custom script") runs here with no terminal; it
 # starts a T3 Code thread.
 #
@@ -74,13 +74,6 @@ elif [[ "$mux" == rex ]]; then
   rex send-key -s "$session" -b "$block" enter
   rex-open "$session"
   target="rex:$session"
-elif [[ "$mux" == herdr ]]; then
-  out=$(herdr workspace create --cwd "$work_dir" --label "linear $(basename "$work_dir")" --no-focus)
-  ws=$(jq -r '.result.workspace.workspace_id' <<<"$out")
-  pane=$(jq -r '.result.root_pane.pane_id' <<<"$out")
-  herdr pane run "$pane" "bash $(printf '%q' "$command_file")" >/dev/null
-  herdr-reveal "$ws"
-  target="herdr:$ws"
 else
   session=$(tmux-session-name "$work_dir")
 

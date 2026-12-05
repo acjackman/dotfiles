@@ -8,7 +8,7 @@ active.
 Why this exists: the `,gr-*` helpers drop a repo-local `.config/mise.local.toml`
 setting `WORKTRUNK_WORKTREE_PATH = "../{{ branch | sanitize }}"`. That only takes
 effect in a mise-activated shell. Any non-interactive `wt` caller that doesn't
-load the repo's mise env — notably herdr's worktrunk plugin, but also cron or a
+load the repo's mise env — notably T3's worktree hooks, but also cron or a
 bare `bash -c` — falls back to worktrunk's global default `.worktrees/...`, which
 for a bare repo resolves against `.bare` and mis-nests worktrees under
 `.bare/.worktrees/<flattened-branch>`. A per-project override in worktrunk's own

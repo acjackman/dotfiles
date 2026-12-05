@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bring Rex to the front, the Rex analogue of herdr-reveal and
+# Bring Rex to the front, the Rex analogue of
 # activate-or-open-ghostty.sh. Rex.app is terminal and multiplexer client in
 # one, so there is nothing to attach: just pick the session and raise the app.
 #

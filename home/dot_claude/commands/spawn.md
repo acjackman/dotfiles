@@ -1,11 +1,11 @@
 ---
-description: Spawn a new Claude agent in an isolated worktree on a Rex, herdr or tmux surface
+description: Spawn a new Claude agent in an isolated worktree on a Rex or tmux surface
 argument-hint: [--base <ref>] [--repo <path>] [--model <model>] [--session] <task description>
 ---
 
 # Spawn Claude Agent
 
-Spawn a new Claude agent in an isolated worktree on a new interactive surface. You open that surface by driving the multiplexer you're running inside: **Rex** (preferred), **herdr**, or **tmux**. Detect which; don't assume (see step 0f).
+Spawn a new Claude agent in an isolated worktree on a new interactive surface. You open that surface by driving the multiplexer you're running inside: **Rex** (preferred) or **tmux**. Detect which; don't assume (see step 0f).
 
 Each agent gets its own worktree created by worktrunk, so it can work without conflicting with the current session.
 
@@ -18,7 +18,7 @@ $ARGUMENTS contains the task description and optional flags for the new Claude a
 - `--base <ref>` — Pass through to `spawn-setup-worktree` to create the worktree from a specific git ref
 - `--repo <path>` — Target a different repository (see Cross-Repo Tasks below)
 - `--model <model>` — Override the automatic model selection
-- `--session` — On tmux, create a session instead of a window (default: window). Ignored on Rex and herdr, which always open a tab (Rex: window) in the current session/workspace.
+- `--session` — On tmux, create a session instead of a window (default: window). Ignored on Rex, which always opens a tab (Rex: window) in the current session.
 
 Everything remaining after extracting flags is the task description.
 
@@ -37,10 +37,9 @@ These are on PATH:
 
 - **`spawn-setup-worktree`** — Creates or reuses a worktrunk-managed worktree. Returns JSON `{branch, path}`.
 - **`rex`** — The preferred multiplexer, when you're in a Rex pane. `rex window new` opens a tab (Rex calls it a window) in the current session, `rex send` types into it, the block's `program_status` reports semantic agent state, `rex window close` tears it down. `--json` output carries the IDs.
-- **`herdr`** — The previous multiplexer, still installed. `herdr tab create` opens a tab in the current workspace, `herdr pane run` launches a command in it, `herdr agent list` reports semantic agent state, `herdr tab close` tears it down. Most commands return JSON — read IDs out of the response with `jq` rather than predicting them.
-- **`tmux`** — The fallback, used only when you're actually running inside tmux (or herdr's server is down).
+- **`tmux`** — The fallback, used only when you're actually running inside tmux.
 
-> The `clank` adapter was **removed** on 2026-08-04. Drive `rex`/`herdr`/`tmux` directly as described below.
+> The `clank` adapter was **removed** on 2026-08-04. Drive `rex`/`tmux` directly as described below.
 
 ## Pre-flight Checks
 
@@ -94,12 +93,11 @@ Detect it, in this order. Never cross multiplexers — a surface opened from ins
 
 ```bash
 rex whoami --json 2>/dev/null | jq -e .block_id >/dev/null && echo rex   # inside a Rex pane
-herdr pane current >/dev/null 2>&1 && echo herdr        # inside a herdr pane
 [ -n "$TMUX" ] && echo tmux                             # inside tmux
-preferred-mux                                           # no host context: rex, herdr or tmux
+preferred-mux                                           # no host context: rex or tmux
 ```
 
-Probe with `rex whoami` / `herdr pane current`, **not** `$REX_BLOCK` / `$HERDR_ENV` alone — those are ordinary env vars that a child process can inherit from a *different* live pane, so they lie; the probe checks them against the server. If no multiplexer is available, stop and tell the user.
+Probe with `rex whoami`, **not** `$REX_BLOCK` alone — it's an ordinary env var that a child process can inherit from a *different* live pane, so it lies; the probe checks it against the server. If no multiplexer is available, stop and tell the user.
 
 ## Instructions
 
@@ -126,9 +124,9 @@ Probe with `rex whoami` / `herdr pane current`, **not** `$REX_BLOCK` / `$HERDR_E
    [ -n "$wt_path" ] && [ -d "$wt_path" ] || { echo "bad worktree path: '$wt_path'"; exit 1; }
    ```
 
-   If the exit code is non-zero or `[ -d "$wt_path" ]` fails, **stop and report** the error to the user. Never run `rex window new` / `herdr tab create` / `tmux new-window` with an empty path — it silently falls back to `~` and the agent opens in the wrong directory.
+   If the exit code is non-zero or `[ -d "$wt_path" ]` fails, **stop and report** the error to the user. Never run `rex window new` / `tmux new-window` with an empty path — it silently falls back to `~` and the agent opens in the wrong directory.
 
-   Name the variable `wt_path`, never `path`: in zsh, `path` is tied to `$PATH`, so assigning it wipes `PATH` and every later command (`rex`, `herdr`, `jq`, `tmux`) fails with `command not found`.
+   Name the variable `wt_path`, never `path`: in zsh, `path` is tied to `$PATH`, so assigning it wipes `PATH` and every later command (`rex`, `jq`, `tmux`) fails with `command not found`.
 
    With no `--base`, the script fetches origin's default branch and bases the new worktree on `origin/<default>` (no manual `git fetch` / `merge --ff-only` needed; offline falls back to the local ref with a stderr warning). If the worktree already exists it is reused (with `--base` compatibility check). On failure the reason is on stderr, prefixed `setup-worktree:`. When `--repo` targets a regular checkout, the script returns a synthetic JSON entry pointing to that directory.
 
@@ -148,7 +146,7 @@ Probe with `rex whoami` / `herdr pane current`, **not** `$REX_BLOCK` / `$HERDR_E
 
 4. Spawn a full interactive Claude session on a new surface. Never use `claude -p`/`--print`.
 
-   Use the **branch name** as the label throughout — the Rex window label, the herdr tab label, the tmux window name, and `claude --name` — so all three identifiers line up and a human can find the agent by one name. (Don't name it after the worktree basename: most doers spawn in `.../infra/main`, which collapses every session to `main`.)
+   Use the **branch name** as the label throughout — the Rex window label, the tmux window name, and `claude --name` — so all identifiers line up and a human can find the agent by one name. (Don't name it after the worktree basename: most doers spawn in `.../infra/main`, which collapses every session to `main`.)
 
    Build the launch line once:
 
@@ -171,18 +169,6 @@ Probe with `rex whoami` / `herdr pane current`, **not** `$REX_BLOCK` / `$HERDR_E
 
    `rex send` types the line into the window's shell (no Enter; `send-key enter` submits it), so that shell evaluates the pipe.
 
-   **On herdr** — one tab per agent in the *current* workspace, opened in the background:
-
-   ```bash
-   ws=$(herdr pane current | jq -r .result.pane.workspace_id)
-   tab_json=$(herdr tab create --workspace "$ws" --cwd "$wt_path" --label <branch-name> --no-focus)
-   tab=$(jq -r '.result.tab.tab_id' <<<"$tab_json")
-   pane=$(jq -r '.result.root_pane.pane_id' <<<"$tab_json")
-   herdr pane run "$pane" "unset TMUX TMUX_PANE; $LAUNCH"
-   ```
-
-   Unset `$TMUX` in the launch line: the herdr server can carry a stale one that every pane inherits, which breaks `tmux display-popup` (revdiff) inside a surface that isn't actually a tmux client. `pane run` types the line into the tab's shell and presses Enter, so that shell evaluates the pipe.
-
    **On tmux** — a background window, or a session if the user passed `--session`:
 
    ```bash
@@ -194,7 +180,7 @@ Probe with `rex whoami` / `herdr pane current`, **not** `$REX_BLOCK` / `$HERDR_E
    tmux send-keys -t "$pane" "$LAUNCH" Enter
    ```
 
-   Record the substrate and the ids (Rex: `session` / `win` / `pane`; herdr: `ws` / `tab` / `pane`) for the next steps.
+   Record the substrate and the ids (Rex: `session` / `win` / `pane`; tmux: `pane`) for the next steps.
 
 5. **Verify the agent actually started** (don't trust the spawn step blindly).
    Wait ~3 seconds for shell init + claude startup, then ask for the agent's state.
@@ -208,24 +194,6 @@ Probe with `rex whoami` / `herdr pane current`, **not** `$REX_BLOCK` / `$HERDR_E
    ```
 
    `state` is `working`, `idle` or `blocked` (with `kind`/`msg` saying why, e.g. `permission` / `trust this folder`) once Claude is up. No `claude-code` record means it hasn't started or has exited; read the screen with `rex capture -s "$session" -b "$pane" | tail -30`.
-
-   **On herdr** — semantic state, joined through the pane id:
-
-   ```bash
-   sleep 3
-   herdr agent list | jq -c --arg p "$pane" '.result.agents[] | select(.pane_id==$p) | {agent, agent_status, pane_id}'
-   ```
-
-   - `working`, `idle`, or `blocked` — the agent is up, proceed. (`blocked` this
-     early usually means a permission/trust prompt is waiting — worth mentioning
-     to the user.)
-   - no matching agent, or `done`/`unknown` — claude failed to launch or exited
-     immediately. `unknown` means herdr sees *something* it can't classify; it is
-     not evidence of success. Read the buffer to diagnose:
-
-     ```bash
-     herdr pane read "$pane" --lines 30
-     ```
 
    **On tmux** — there is no semantic state, so read the buffer directly and judge:
 
@@ -246,12 +214,10 @@ Probe with `rex whoami` / `herdr pane current`, **not** `$REX_BLOCK` / `$HERDR_E
 
 6. Confirm to the user:
    - The branch/worktree that was created (or target repo for cross-repo tasks)
-   - The **substrate** the agent was spawned on (Rex, herdr or tmux) and its label
+   - The **substrate** the agent was spawned on (Rex or tmux) and its label
    - The prompt file path
    - How to switch to it:
      - **Rex**: `rex focus -s <session> <window_id>` (or pick the tab by its
-       `<branch-name>` label)
-     - **herdr**: `herdr tab focus <tab_id>` (or pick the tab by its
        `<branch-name>` label)
      - **tmux window**: `tmux select-window -t '=<branch-name>'`
      - **tmux session**: `tmux switch-client -t '=<branch-name>'`
@@ -264,17 +230,6 @@ Probe with `rex whoami` / `herdr pane current`, **not** `$REX_BLOCK` / `$HERDR_E
    ```bash
    rex window ls -s "$session" --json | jq -r --arg l '<branch-name>' '.windows[] | select(.label == $l) | .window_id'
    rex window close -s "$session" <window_id>
-   ```
-
-   Same rule as herdr below: more than one id is a stop-and-ask; none means it's already gone.
-
-   **On herdr** — close by **tab id**, re-resolved right now. Labels are
-   not unique, so closing by label can tear down the wrong surface:
-
-   ```bash
-   herdr tab list --workspace "$ws" | jq -r --arg l '<branch-name>' \
-     '.result.tabs[] | select(.label==$l) | .tab_id'
-   herdr tab close <tab_id>
    ```
 
    If that lookup returns more than one id, **stop and ask** which surface to

@@ -11,8 +11,7 @@ Codex config is redirected from `~/.codex/` to `~/.config/codex/` via `CODEX_HOM
 
 ## config.toml
 
-`modify_private_config.toml` is a chezmoi **modify template** (same pattern as
-`dot_config/herdr/modify_config.toml`). Codex writes runtime state back into
+`modify_private_config.toml` is a chezmoi **modify template**. Codex writes runtime state back into
 `config.toml`, so the file has two owners:
 
 - **Managed keys (ours)** — every fragment in `.chezmoitemplates/codex/*.toml`,
@@ -46,11 +45,11 @@ Preview with `chezmoi cat ~/.config/codex/config.toml`. Target is `private_`
 `~/.config/agents/core.md` + `agents-codex.md` on apply. Codex doesn't support
 `@` imports, so we assemble at deploy time.
 
-## herdr integration
+## Rex hook
 
-`hooks.json` and `herdr-agent-state.sh` here are written by `herdr integration
-install codex` (driven by `dot_config/herdr/run_after_ensure-herdr-integrations.sh`)
-and are not tracked. Its required `[features] hooks = true` lives in
+`hooks.json` here is written by `rex skill setup` (driven by
+`dot_config/rex/run_after_ensure-rex-agent-setup.sh`) and is not tracked. Its
+required `[features] hooks = true` lives in
 `.chezmoitemplates/codex/10-features.toml` — keep it there, or apply reverts it.
 
 ## NOT Tracked (runtime/sensitive)

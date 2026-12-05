@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ,rex-navi — Rex port of the tmux/herdr navi popup.
+# ,rex-navi — Rex port of the tmux navi popup.
 #
 # Runs as the body of a floating Rex pane that the `navi` action in
 # dot_config/rex/init.lua opens on prefix+. (tmux's key for navi). Shows

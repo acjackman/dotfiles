@@ -3,9 +3,9 @@
 # web_search = "cached"
 # multi_agent_collaboration = true
 # undo_support = true
-# Lifecycle hooks — required by herdr's codex integration (hooks.json +
-# herdr-agent-state.sh in CODEX_HOME, installed by
-# dot_config/herdr/run_after_ensure-herdr-integrations.sh). `herdr integration
-# install codex` also writes this flag, but config.toml's managed keys come
-# from these fragments, so it must live here or the next apply drops it.
+# Lifecycle hooks — required by Rex's SessionStart hook in
+# $CODEX_HOME/hooks.json (`rex skill setup`, driven by
+# dot_config/rex/run_after_ensure-rex-agent-setup.sh). config.toml's managed
+# keys come from these fragments, so the flag must live here or the next apply
+# drops it.
 hooks = true
