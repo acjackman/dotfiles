@@ -14,6 +14,9 @@ domain = "com.superlogical.rex"
 "Workspace.usesPaneGlass" = false
 "Workspace.usesStandardInactiveWindowPaneStyles" = false
 "Workspace.inactivePaneFadeMode" = "none"
+"Workspace.showsActivePaneBorder" = true
+"Workspace.activePaneBorderColor" = "blue"
+"Workspace.activePaneBorderOpacity" = 0.6
 "Workspace.tabIconTintMode" = "off"
 "Workspace.shellIconTheme" = "default"
 "Workspace.appIconVisibility" = "dockAndMenuBar"
@@ -30,6 +33,8 @@ domain = "com.superlogical.rex"
 "Workspace.paneHeaderVisibility" = "always"
 "Workspace.paneDensity" = "compact"
 "Workspace.notificationPosition" = "bottom-center"
+"Workspace.floatingTaskbarCorner" = "bottom-right"
+"Workspace.showsWindowOnLaunch" = false
 "Workspace.activityGrouping" = "priority"
 
 # Terminal
