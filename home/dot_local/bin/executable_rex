@@ -1,11 +1,69 @@
 #!/bin/sh
 # Stable `rex` for callers outside a Rex pane (Hammerspoon, Tuna, Linear,
-# launchd). Rex only puts its CLI on PATH inside its own terminals; this finds
-# the current server's CLI, falling back to the one bundled in the app.
-for b in \
-  "$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex" \
-  "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"; do
-  [ -x "$b" ] && exec "$b" "$@"
+# launchd). Rex only puts its CLI on PATH inside its own terminals; this runs
+# the current server's CLI, the path Rex itself reports, falling back to the
+# copy bundled in the app.
+#
+# Guard: after a Sparkle update, Rex.app carries the new build but
+# Versions/Current keeps the old one until the app itself starts a fresh
+# server. Any server started meanwhile (`rex server start`, or a plain command
+# autostarting a missing one) is the old build. So while Current lags the app:
+# `server start`/`server run` are refused, other commands get
+# --autostart=false and a warning. Builds come from each bundle's Info.plist,
+# read with shell builtins: `rex version` costs ~37ms a call, a parse in sh
+# costs nothing measurable, so there's no cache.
+current="$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app"
+helper="${REX_APP:-/Applications/Rex.app}/Contents/Helpers/Rex Server.rex"
+
+# Sets $build to the bundle's CFBundleVersion, or empty if unreadable.
+read_build() {
+  build=
+  [ -r "$1/Contents/Info.plist" ] || return 0
+  _next=
+  while IFS= read -r _line; do
+    if [ -n "$_next" ]; then
+      _line=${_line#*<string>}
+      build=${_line%%</string>*}
+      return 0
+    fi
+    case $_line in *"<key>CFBundleVersion</key>"*) _next=1 ;; esac
+  done <"$1/Contents/Info.plist"
+}
+
+if [ -x "$current/Contents/MacOS/rex" ]; then
+  bin="$current/Contents/MacOS/rex"
+elif [ -x "$helper/Contents/MacOS/rex" ]; then
+  exec "$helper/Contents/MacOS/rex" "$@"
+else
+  echo "rex: Rex.app is not installed" >&2
+  exit 127
+fi
+
+read_build "$current"; cur_build=$build
+read_build "$helper"; app_build=$build
+case "$cur_build$app_build" in *[!0-9]*) cur_build= ;; esac
+if [ -z "$cur_build" ] || [ -z "$app_build" ] || [ "$cur_build" -ge "$app_build" ]; then
+  exec "$bin" "$@"
+fi
+
+# Current lags the app. Find the first two positional words, skipping global
+# flags (and the values of those that take one); -S/--server means a remote
+# server, which this check says nothing about.
+p1= p2= skip=
+for a in "$@"; do
+  if [ -n "$skip" ]; then skip=; continue; fi
+  case $a in
+    -S | --server | --server=* | -S?*) exec "$bin" "$@" ;;
+    -C | --client | --timeout | --color) skip=1 ;;
+    -*) ;;
+    *) if [ -z "$p1" ]; then p1=$a; else p2=$a; break; fi ;;
+  esac
 done
-echo "rex: Rex.app is not installed" >&2
-exit 127
+
+fix="quit Rex.app, run \`rex server stop\`, then reopen Rex.app so it starts the new server"
+if [ "$p1" = server ] && { [ "$p2" = start ] || [ "$p2" = run ]; }; then
+  echo "rex: refusing \`server $p2\`: Versions/Current is build $cur_build but Rex.app is $app_build, so this would start the old server. To upgrade, $fix." >&2
+  exit 1
+fi
+echo "rex: warning: Versions/Current is build $cur_build but Rex.app is $app_build (autostart off). To upgrade, $fix." >&2
+exec "$bin" --autostart=false "$@"
