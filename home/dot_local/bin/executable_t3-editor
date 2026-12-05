@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Open files from T3 Code in Neovide.
+#
+#   t3-editor [--goto] PATH[:LINE[:COL]]
+#   t3-editor [--new-window] DIR
+#
+# T3's "Open in editor" list is fixed (Cursor, VS Code, Zed, JetBrains...),
+# but it finds each editor by its command on PATH. This script is also
+# installed as `codium`, so T3 offers "VSCodium" and calls it the way it calls
+# VS Code: `codium --goto PATH:LINE:COL`, `codium PATH`, or
+# `codium --new-window DIR`. Pick VSCodium as T3's editor to use it. It
+# clashes with a real VSCodium install.
+#
+# Stand-in until T3 supports custom "Open in" commands; drop it when this
+# ships: https://github.com/pingdotgg/t3code/discussions/37904
+#
+# One nvim per project (the git toplevel, else the folder) listens on a socket
+# in ~/.local/state/t3-editor/, so later clicks open in the same Neovide
+# window and raise it instead of starting another.
+set -euo pipefail
+
+PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
+
+die() {
+  echo "t3-editor: $*" >&2
+  command -v noti >/dev/null && noti -t t3-editor -m "$*" >/dev/null 2>&1 || true
+  exit 1
+}
+
+# VS Code-style flags T3 passes; the target says everything we need.
+while [[ ${1:-} == --goto || ${1:-} == --new-window ]]; do shift; done
+[[ $# -ge 1 ]] || die "usage: t3-editor [--goto] PATH[:LINE[:COL]]"
+target="$1"
+
+path="$target" line="" col=""
+if [[ ! -e $target ]]; then
+  if [[ $target =~ ^(.+):([0-9]+):([0-9]+)$ ]]; then
+    path="${BASH_REMATCH[1]}" line="${BASH_REMATCH[2]}" col="${BASH_REMATCH[3]}"
+  elif [[ $target =~ ^(.+):([0-9]+)$ ]]; then
+    path="${BASH_REMATCH[1]}" line="${BASH_REMATCH[2]}"
+  fi
+fi
+[[ $path == /* ]] || path="$PWD/$path"
+
+if [[ -d $path ]]; then
+  dir="$path" file=""
+else
+  dir="$(dirname "$path")" file="$path"
+fi
+root="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null || echo "$dir")"
+
+state="${XDG_STATE_HOME:-$HOME/.local/state}/t3-editor"
+mkdir -p "$state"
+key="$(printf '%s' "$root" | shasum | cut -c1-12)"
+sock="$state/$key.sock"
+
+alive() { [[ -S $sock ]] && nvim --server "$sock" --remote-expr 1 >/dev/null 2>&1; }
+
+# Open the file over the socket. Always this way, also for a fresh nvim:
+# a file on nvim's argv loses to the config's startup and is left hidden.
+open_file() {
+  local req="$state/$key.req"
+  # Hand the path over in a file: quoting it into the expression breaks on '.
+  if [[ -z $file ]]; then
+    # A folder: show it in oil (lazy-loaded, so require it), else :edit it.
+    printf '%s\n' "$dir" >"$req"
+    nvim --server "$sock" --remote-expr "luaeval('(function(d) local ok, oil = pcall(require, \"oil\"); if ok then oil.open(d) else vim.cmd.edit(vim.fn.fnameescape(d)) end end)(_A)', readfile('$req')[0])" >/dev/null
+    return 0
+  fi
+  printf '%s\n' "$file" >"$req"
+  nvim --server "$sock" --remote-expr "execute('drop ' .. fnameescape(readfile('$req')[0]))" >/dev/null
+  [[ -z $line ]] || nvim --server "$sock" --remote-expr "cursor($line, ${col:-1})" >/dev/null
+}
+
+# Raise this project's Neovide, not whichever one macOS picks: each project
+# runs its own Neovide process, which is an ancestor of the nvim (Neovide
+# starts it through /usr/bin/login). Hammerspoon activates a process without
+# any new permission; without it, raise the app.
+raise() {
+  local p
+  p="$(nvim --server "$sock" --remote-expr 'getpid()' 2>/dev/null)" || p=""
+  while [[ $p =~ ^[0-9]+$ && $p -gt 1 ]]; do
+    [[ $(ps -o comm= -p "$p") == */neovide ]] && break
+    p="$(ps -o ppid= -p "$p" | tr -d ' ')"
+  done
+  if [[ $p =~ ^[0-9]+$ && $p -gt 1 ]] && command -v hs >/dev/null &&
+    [[ $(hs -c "local a = hs.application.applicationForPID($p); if a then a:activate(); return 'ok' end" 2>/dev/null) == ok ]]; then
+    return 0
+  fi
+  open -a Neovide
+}
+
+if alive; then
+  open_file
+  raise
+  exit 0
+fi
+rm -f "$sock"
+
+[[ -d /Applications/Neovide.app || -d ~/Applications/Neovide.app ]] || die "Neovide.app not found"
+# Through `open`: `neovide --fork` started from T3 never returns.
+open -na Neovide --args -- --listen "$sock" --cmd "cd $(printf '%q' "$root")"
+
+for _ in $(seq 1 50); do
+  alive && break
+  perl -e 'select(undef, undef, undef, 0.2)'
+done
+alive || die "nvim did not start on $sock"
+open_file
