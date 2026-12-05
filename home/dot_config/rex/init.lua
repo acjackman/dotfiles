@@ -115,7 +115,8 @@ rex.bind("shift+cmd+.", "navi") -- replaces Rex's dismiss-notice key
 -- the one `HOME=$(mktemp -d) rex-launch setup` writes.
 --   Raptor (alienxp03/raptor): sessions, projects, worktrunk worktrees, PRs.
 --   Its agent is off (~/.config/raptor/config.toml), so its instant-agent
---   action (cmd+opt+n, starts pi) is left unbound; rex-launch has that key.
+--   action (cmd+opt+n, starts pi) is left unbound; its new-worktree action
+--   has that key.
 dofile("/opt/homebrew/opt/raptor/share/raptor/init.lua").setup{}
 -- init.lua beats Rex's built-in keys, so these replace them without unbinds.
 -- Picker on shift+cmd+g (over Rex's Go to Anything, still in the palette).
@@ -124,14 +125,15 @@ rex.bind("shift+cmd+g", "raptor")
 -- PR checkout takes Raptor's default shift+cmd+c; copy mode moves to ctrl+cmd+c.
 rex.bind("shift+cmd+c", "raptor_pr_open")
 rex.bind("ctrl+cmd+c", "pane.copy_mode.enter")
--- New worktree on Raptor's default shift+cmd+n. Rex's cmd+n/shift+cmd+n
--- (new window/session) are removed in Settings > Keyboard (Shortcuts/
--- shortcuts.json, which beats init.lua); both are still in the palette.
-rex.bind("shift+cmd+n", "raptor_worktree_new")
+-- New worktree on alt+cmd+n, not Raptor's default shift+cmd+n (rex-launch has
+-- that). Rex's cmd+n/shift+cmd+n (new window/session) are removed in
+-- Settings > Keyboard (Shortcuts/shortcuts.json, which beats init.lua); both
+-- are still in the palette.
+rex.bind("alt+cmd+n", "raptor_worktree_new")
 --   rex-launch (nicosuave/rex-launch): prompt + project -> worktree + agent tab.
---   Not its default shift+cmd+n, which Raptor has.
+--   Bound by hand on its default shift+cmd+n, since key = false skips it.
 require("rex-launch").setup{ bin = "/opt/homebrew/bin/rex-launch", key = false }
-rex.bind("alt+cmd+n", "new_task")
+rex.bind("shift+cmd+n", "new_task")
 
 -- Sessions
 rex.bind("ctrl+space>shift+'", "session.switch")    -- tmux.reset.conf:81
