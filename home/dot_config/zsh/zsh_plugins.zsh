@@ -30,8 +30,13 @@
 zinit wait lucid for \
   OMZ::lib/functions.zsh \
   OMZ::lib/termsupport.zsh \
-  hlissner/zsh-autopair \
   OMZ::plugins/safe-paste
+
+# Not in T3 Code terminals (T3CODE_PROJECT_ROOT): T3 runs project scripts by
+# typing a `( … '…' "…" )` wrapper into the shell, autopair adds closers as it
+# types, zsh hits a parse error, the done marker never prints, and the thread
+# hangs in "preparing".
+[[ -n ${T3CODE_PROJECT_ROOT:-} ]] || zinit wait lucid for hlissner/zsh-autopair
 
 ###########################
 # Completion & line editing

@@ -55,7 +55,14 @@ mux=$(preferred-mux || echo tmux)
 # ,linear-start starts a T3 Code thread and opens it itself, so no terminal:
 # run the wrapper here, in the foreground (a detached child dies when
 # CommandRouter.app exits). It only talks to the T3 server and returns.
-if grep -q '/,linear-start' "$command_file"; then
+# The .command is only `/bin/sh '.../linear-terminal-*.sh'`, so look in the
+# scripts it runs too.
+linear_start=false
+for f in "$command_file" $(grep -oE "/[^'\" ]+/linear-terminal-[^'\" ]+\.sh" "$command_file" || true); do
+  [[ -f "$f" ]] && grep -q '/,linear-start' "$f" && { linear_start=true; break; }
+done
+
+if $linear_start; then
   mkdir -p "$log_dir"
   bash "$command_file" >>"$log_dir/linear-start.log" 2>&1 || true
   target="t3"

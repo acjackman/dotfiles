@@ -163,7 +163,7 @@ prompt_text() { printf '%s' "${LINEAR_PROMPT:-}"; }
 # Prints nothing when neither is a project.
 t3_project_path() {
   local p
-  for p in "$repo" $(git -C "$repo" worktree list --porcelain 2>/dev/null |
+  for p in "$repo" "$(new_project_root)" $(git -C "$repo" worktree list --porcelain 2>/dev/null |
     awk -v root="$repo/" '/^worktree / { p = substr($0, 10) } /^bare$/ { p = "" }
       /^$/ && index(p, root) == 1 { print p } /^$/ { p = "" } END { if (index(p, root) == 1) print p }'); do
     if t3 thread list --project "$p" --json >/dev/null 2>&1; then
@@ -291,7 +291,17 @@ fi
 
 git -C "$repo" fetch --quiet origin "${base#origin/}" 2>/dev/null || true
 
-out=$(t3 thread start "${args[@]}" "$t3_path" - <<<"$message") || die "t3 thread start failed: $out"
+err_file=$(mktemp "${TMPDIR:-/tmp}/linear-start-err.XXXXXX")
+if ! out=$(t3 thread start "${args[@]}" "$t3_path" - <<<"$message" 2>"$err_file"); then
+  err=$(cat "$err_file"; printf '%s' "$out")
+  rm -f "$err_file"
+  # A project added at a bare-layout repo root (outside this script) matches
+  # every worktree under it, but T3 can't make worktrees from there.
+  [[ "$err" == *"is not a Git repository"* ]] &&
+    die "T3 project for $t3_path has a non-checkout root (bare repo?); point its workspace root at $(new_project_root). $err"
+  die "t3 thread start failed: $err"
+fi
+rm -f "$err_file"
 # start's JSON has the threadId but no link; thread list has both.
 link=$(existing_thread_link "$t3_path" || true)
 thread=${link:-$(jq -r '.threadId // empty' <<<"$out" 2>/dev/null || true)}
