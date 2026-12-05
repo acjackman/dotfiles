@@ -1,16 +1,11 @@
 #!/usr/bin/env bash
-# Start work on a Linear issue: worktree + Rex session (or herdr workspace) +
-# Claude Code.
+# Start work on a Linear issue: a T3 Code thread in a new T3 worktree.
 #
 # Called by Linear's "Custom script" (~/.linear/coding-tools.json) or by hand.
-# Linear runs it detached with no TTY, so it only orchestrates; anything
-# interactive (the repo picker) re-runs this script inside a terminal pane.
+# Linear runs it detached with no TTY; the repo picker is then a GUI dialog.
 #
 # Usage: ,linear-start --issue ENG-123 [--branch <name>] [--repo <path>]
 #                      [--mode refine|ship] [--model <model>] [--dry-run]
-#
-# Multiplexer: Rex, else herdr (see preferred-mux; PREFERRED_MUX overrides).
-# A Rex "workspace" below is a session, and a "pane" is a block.
 #
 # Linear env (used when the matching flag is absent): LINEAR_ISSUE_IDENTIFIER,
 # LINEAR_ISSUE_BRANCH_NAME, LINEAR_PROMPT, LINEAR_WORK_DIR, LINEAR_PROJECT_NAME.
@@ -18,6 +13,11 @@
 # Repo resolution: --repo, LINEAR_WORK_DIR (if inside a repo), remembered picks
 # ($XDG_STATE_HOME/linear-start/repos.toml), the hand-written map
 # (~/.config/linear-start/repos.toml; [projects] beats [teams]), then a picker.
+#
+# T3 makes the worktree (`t3 thread start --worktree`), so worktrunk's hooks
+# run only through the project's "run on worktree create" script,
+# t3-worktree-hooks. A repo T3 doesn't know yet is added as a project with
+# that script (add_t3_project).
 
 set -euo pipefail
 
@@ -31,7 +31,7 @@ state_map="$state_dir/repos.toml"
 log_file="$state_dir/log.jsonl"
 
 usage() {
-  sed -n 's/^# \{0,1\}//; 9,10p' "$0" >&2
+  sed -n 's/^# \{0,1\}//; 7,8p' "$0" >&2
   exit 2
 }
 
@@ -40,23 +40,17 @@ branch="${LINEAR_ISSUE_BRANCH_NAME:-}"
 repo=""
 mode="refine"
 model=""
-prompt_file=""
 dry_run=false
-interactive=false
-picker_ws=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --issue)       issue="$2"; shift 2 ;;
-    --branch)      branch="$2"; shift 2 ;;
-    --repo)        repo="$2"; shift 2 ;;
-    --mode)        mode="$2"; shift 2 ;;
-    --model)       model="$2"; shift 2 ;;
-    --prompt-file) prompt_file="$2"; shift 2 ;;
-    --dry-run)     dry_run=true; shift ;;
-    --interactive) interactive=true; shift ;;
-    --picker-ws)   picker_ws="$2"; shift 2 ;;
-    -h|--help)     usage ;;
+    --issue)   issue="$2"; shift 2 ;;
+    --branch)  branch="$2"; shift 2 ;;
+    --repo)    repo="$2"; shift 2 ;;
+    --mode)    mode="$2"; shift 2 ;;
+    --model)   model="$2"; shift 2 ;;
+    --dry-run) dry_run=true; shift ;;
+    -h|--help) usage ;;
     *) echo ",linear-start: unknown argument: $1" >&2; usage ;;
   esac
 done
@@ -68,15 +62,14 @@ branch="${branch:-$(tr '[:upper:]' '[:lower:]' <<<"$issue")}"
 team="${issue%-*}"
 project="${LINEAR_PROJECT_NAME:-}"
 
-worktree="" workspace="" outcome="started"
+thread="" outcome="started"
 
 log_run() {
   mkdir -p "$state_dir"
   jq -cn --arg ts "$(date +%Y-%m-%dT%H:%M:%S%z)" --arg issue "$issue" --arg branch "$branch" \
-    --arg repo "$repo" --arg worktree "$worktree" --arg workspace "$workspace" \
-    --arg mode "$mode" --arg outcome "$1" --argjson exit "$2" \
-    '{ts: $ts, issue: $issue, branch: $branch, repo: $repo, worktree: $worktree,
-      workspace: $workspace, mode: $mode, outcome: $outcome, exit: $exit}' >>"$log_file"
+    --arg repo "$repo" --arg thread "$thread" --arg mode "$mode" --arg outcome "$1" --argjson exit "$2" \
+    '{ts: $ts, issue: $issue, branch: $branch, repo: $repo, thread: $thread,
+      mode: $mode, outcome: $outcome, exit: $exit}' >>"$log_file"
 }
 
 on_exit() {
@@ -95,85 +88,6 @@ die() {
   echo ",linear-start: $*" >&2
   exit 1
 }
-
-# --- Multiplexer layer: Rex sessions/blocks or herdr workspaces/panes ---
-# The picker re-run inherits the parent's choice via PREFERRED_MUX, so a
-# picker session it opened is closed with the same tool.
-mux=$(preferred-mux) || exit 1
-[[ "$mux" == rex || "$mux" == herdr ]] || { echo ",linear-start: needs Rex or herdr, found $mux" >&2; exit 1; }
-
-# mux_create LABEL DIR: sets ws and pane.
-mux_create() {
-  local out
-  if [[ "$mux" == rex ]]; then
-    out=$(rex new "$1" -c "$2" --json)
-    ws=$(jq -r '.session_id // empty' <<<"$out")
-    pane=$(jq -r '.initial_windows[0].block_ids[0] // empty' <<<"$out")
-  else
-    out=$(herdr workspace create --cwd "$2" --label "$1" --no-focus)
-    ws=$(jq -r '.result.workspace.workspace_id // empty' <<<"$out")
-    pane=$(jq -r '.result.root_pane.pane_id // empty' <<<"$out")
-  fi
-  [[ -n "$ws" && -n "$pane" ]] || die "$mux returned no ids: $out"
-}
-
-# mux_type WS PANE TEXT [submit]: type TEXT into the pane, pressing Enter
-# when the fourth argument is "submit".
-mux_type() {
-  if [[ "$mux" == rex ]]; then
-    rex send -s "$1" -b "$2" "$3"
-    if [[ "${4:-}" == submit ]]; then rex send-key -s "$1" -b "$2" enter; fi
-  elif [[ "${4:-}" == submit ]]; then
-    herdr agent prompt "$2" "$3"
-  else
-    herdr pane send-text "$2" "$3"
-  fi >/dev/null
-}
-
-# mux_run WS PANE CMD: run CMD in the pane's shell.
-mux_run() {
-  if [[ "$mux" == rex ]]; then
-    mux_type "$1" "$2" "$3" submit
-  else
-    herdr pane run "$2" "$3" >/dev/null
-  fi
-}
-
-# mux_reveal WS [PANE]: show the workspace, with PANE focused when given.
-mux_reveal() {
-  if [[ "$mux" == rex ]]; then
-    [[ -z "${2:-}" ]] || rex focus -s "$1" "$2" >/dev/null 2>&1 || true
-    rex-open "$1"
-  else
-    herdr-reveal "$1" # one pane per workspace here, so nothing to focus
-  fi
-}
-
-mux_close() {
-  if [[ "$mux" == rex ]]; then rex kill "$1"; else herdr workspace close "$1"; fi >/dev/null
-}
-
-# Agent state, normalised to herdr's words: idle, done, working, blocked.
-mux_agent_status() {
-  if [[ "$mux" == rex ]]; then
-    rex api call block.method -- "$(jq -cn --arg s "$1" --arg b "$2" \
-      '{session_id: $s, block_id: $b, method: "program_status"}')" 2>/dev/null |
-      jq -r '[.records[]? | select(.app == "claude-code")][0].state // empty'
-  else
-    herdr agent get "$2" 2>/dev/null | jq -r '.result.agent.agent_status // empty'
-  fi
-}
-
-# Log before closing the picker workspace: when we run inside it, closing it
-# kills this script.
-finish() {
-  trap - EXIT
-  log_run "$outcome" 0
-  [[ -n "$picker_ws" ]] && mux_close "$picker_ws"
-  exit 0
-}
-
-sq() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
 
 expand_home() { printf '%s\n' "${1/#\~/$HOME}"; }
 
@@ -215,168 +129,171 @@ resolve_repo() {
   return 0
 }
 
+# fzf in a terminal; a macOS list dialog when Linear runs us with no TTY.
 pick_repo() {
-  local d choice
-  choice=$(
-    for d in "$HOME"/dev/*/*/; do
-      d="${d%/}"
-      [[ -e "$d/.git" ]] && echo "${d/#$HOME/~}"
-    done | fzf --prompt="repo for $issue ($team${project:+, $project})> "
-  ) || die "no repo picked"
+  local d choice repos
+  repos=$(for d in "$HOME"/dev/*/*/; do
+    d="${d%/}"
+    [[ -e "$d/.git" ]] && echo "${d/#$HOME/~}"
+  done)
+  if [[ -t 0 && -t 2 ]]; then
+    choice=$(fzf --prompt="repo for $issue ($team${project:+, $project})> " <<<"$repos") || die "no repo picked"
+  else
+    choice=$(osascript - "$issue" "$repos" <<'EOF'
+on run argv
+  set AppleScript's text item delimiters to linefeed
+  set picked to choose from list (text items of item 2 of argv) with prompt ("Repo for " & item 1 of argv) with title ",linear-start"
+  if picked is false then return ""
+  return item 1 of picked
+end run
+EOF
+    )
+    [[ -n "$choice" ]] || die "no repo picked"
+  fi
   mkdir -p "$state_dir"
   touch "$state_map"
   K="$team" V="$choice" yq -i -p toml -o toml '.teams[strenv(K)] = strenv(V)' "$state_map"
   expand_home "$choice"
 }
 
-prompt_text() {
-  if [[ -n "$prompt_file" ]]; then
-    cat "$prompt_file"
-  else
-    printf '%s' "${LINEAR_PROMPT:-}"
-  fi
+prompt_text() { printf '%s' "${LINEAR_PROMPT:-}"; }
+
+# A path T3 knows as (inside) a project: the repo root, else its first
+# non-bare checkout (projects added at the trunk worktree, e.g. repo/main).
+# Prints nothing when neither is a project.
+t3_project_path() {
+  local p
+  for p in "$repo" $(git -C "$repo" worktree list --porcelain 2>/dev/null |
+    awk -v root="$repo/" '/^worktree / { p = substr($0, 10) } /^bare$/ { p = "" }
+      /^$/ && index(p, root) == 1 { print p } /^$/ { p = "" } END { if (index(p, root) == 1) print p }'); do
+    if t3 thread list --project "$p" --json >/dev/null 2>&1; then
+      echo "$p"
+      return 0
+    fi
+  done
 }
 
-# Picker needs a TTY: hand off to a terminal pane running this script with
-# --interactive, passing the prompt via a file (env doesn't cross the pane).
-handoff_to_picker() {
-  local pf ws pane cmd
-  pf=$(mktemp "${TMPDIR:-/tmp}/linear-start-$issue.XXXXXX")
-  prompt_text >"$pf"
-  mux_create "$issue pick repo" "$HOME"
-  cmd="$(sq "$0") --interactive --picker-ws $(sq "$ws") --issue $(sq "$issue") --branch $(sq "$branch")"
-  cmd+=" --mode $(sq "$mode") --prompt-file $(sq "$pf")"
-  [[ -n "$model" ]] && cmd+=" --model $(sq "$model")"
-  cmd="PREFERRED_MUX=$mux $cmd"
-  [[ -n "$project" ]] && cmd="LINEAR_PROJECT_NAME=$(sq "$project") $cmd"
-  mux_run "$ws" "$pane" "$cmd"
-  workspace="$ws"
-  outcome="picker"
-  mux_reveal "$ws"
+# Thread already started for this issue: titles start with the issue ID.
+existing_thread_link() {
+  t3 thread list --project "$1" --json |
+    jq -r --arg i "$issue" '[.[] | select(.title == $i or (.title | startswith($i + " ")))][0].link // empty'
 }
 
-# The branch's worktree, if it exists yet. Same lookup as spawn-setup-worktree.
-worktree_path_for() {
-  local listing
-  listing=$(git -C "$repo" worktree list --porcelain 2>/dev/null) || return 0
-  awk -v ref="refs/heads/$branch" '/^worktree / { p = substr($0, 10) } $0 == "branch " ref { print p; exit }' <<<"$listing"
+# Hosted thread links (https://app.t3.codes/threads/<env>/<id>) open in the
+# browser; the t3code:// form opens the desktop app.
+reveal() {
+  local link="$1"
+  [[ -n "$link" ]] || return 0
+  open "${link/#https:\/\/app.t3.codes\/threads\//t3code://threads/}"
 }
 
-# A workspace already working on this issue, found before the worktree is
-# made. Rex: a session labelled for this issue (labels start with the issue
-# ID). herdr: any pane inside the branch's worktree, if there is one yet.
-# Closing a session's last tab leaves the session behind with no windows: kill
-# those rather than focusing an empty session.
-existing_workspace() {
-  local wt_path sid
-  if [[ "$mux" == rex ]]; then
-    for sid in $(rex ls --json | jq -r --arg i "$issue" \
-      '.sessions[] | select(.label == $i or (.label | startswith($i + " "))) | .session_id'); do
-      if rex window ls -s "$sid" --json | jq -e '.windows | length > 0' >/dev/null; then
-        echo "$sid"
-        return 0
-      fi
-      rex kill "$sid" >/dev/null
-    done
-  else
-    wt_path=$(worktree_path_for)
-    [[ -n "$wt_path" ]] || return 0
-    herdr pane list | jq -r --arg p "$wt_path" \
-      '[.result.panes[] | select(.cwd == $p or (.cwd | startswith($p + "/")))][0].workspace_id // empty'
-  fi
-}
-
-# Label: issue ID plus the branch slug with any user/ prefix and the ID stripped.
-workspace_label() {
+# Title: issue ID plus the branch slug with any user/ prefix and the ID stripped.
+thread_title() {
   local slug="${branch##*/}" lower
   lower=$(tr '[:upper:]' '[:lower:]' <<<"$issue")
   slug="${slug#"$lower"}"
   slug="${slug#-}"
-  local label="$issue${slug:+ $slug}"
-  printf '%s\n' "${label:0:40}"
+  printf '%s\n' "$issue${slug:+ $slug}"
 }
 
-# Up to 3 minutes: the wait covers the fetch, worktree creation and its hooks
-# as well as Claude's start.
-wait_for_agent() {
-  local status i
-  for ((i = 0; i < 180; i++)); do
-    status=$(mux_agent_status "$1" "$2") || status=""
-    case "$status" in
-      idle|done) return 0 ;;
-      blocked) return 1 ;;
-    esac
-    sleep 1
-  done
-  return 1
+# The project's worktree-create script (see t3-worktree-hooks). Keep in step
+# with the projects set up by hand.
+hooks_script='{"id":"wt-hooks","name":"Worktrunk hooks","command":"t3-worktree-hooks","icon":"configure","runOnWorktreeCreate":true,"async":false}'
+
+# Root for a new T3 project. T3 refuses a bare-layout repo root (it holds
+# worktrees but isn't a checkout), so use the default branch's worktree there,
+# else the first worktree under the repo.
+new_project_root() {
+  if [[ "$(git -C "$repo" rev-parse --is-inside-work-tree 2>/dev/null)" == true ]]; then
+    printf '%s\n' "$repo"
+    return
+  fi
+  local want="branch refs/heads/${base#origin/}"
+  git -C "$repo" worktree list --porcelain | awk -v root="$repo/" -v want="$want" '
+    /^worktree / { p = substr($0, 10) } /^bare$/ { p = "" }
+    $0 == want && index(p, root) == 1 { print p; found = 1; exit }
+    /^$/ && index(p, root) == 1 && first == "" { first = p }
+    END { if (!found && first != "") print first }'
+}
+
+# Add the repo as a T3 project with the worktrunk hooks script. The CLI can
+# add a project but not set its scripts, so a short Haiku thread in the
+# no-project scratch space sets them through its T3 MCP tools. A failure there
+# leaves a working project without hooks: warn, don't stop.
+add_t3_project() {
+  local out ok schema
+  t3_path=$(new_project_root)
+  [[ -n "$t3_path" ]] || die "no checkout under $repo to add as a T3 project"
+  t3 project add --title "$(basename "$repo")" "$t3_path" >/dev/null || die "t3 project add $t3_path failed"
+  schema=$(mktemp "${TMPDIR:-/tmp}/linear-start-schema.XXXXXX")
+  echo '{"type":"object","properties":{"ok":{"type":"boolean"},"error":{"type":"string"}},"required":["ok"]}' >"$schema"
+  out=$(t3 thread start --wait --json --title "$issue: T3 project setup" \
+    --provider claudeAgent --model claude-haiku-5-5 --output-schema "$schema" \
+    "$HOME/.t3/scratch" - <<EOF 2>&1
+Set up one T3 Code project, then stop. Use the T3 MCP tools only; change nothing else.
+1. Find the project whose workspaceRoot is $t3_path (t3_project_list).
+2. Call t3_project_update on it with scripts set to exactly: [$hooks_script]
+3. Read it back (t3_project_read) and return ok=true only if that script is there.
+4. If ok=true, settle this thread: t3_thread_organize with action "settle" and no threadId. Leave it active otherwise.
+EOF
+  ) && ok=$(jq -r '.output.ok // false' <<<"$out" 2>/dev/null) || ok=false
+  rm -f "$schema"
+  if [[ "$ok" != true ]]; then
+    echo ",linear-start: hooks script not set on new project $t3_path: $out" >&2
+    noti -t ",linear-start: new T3 project" \
+      -m "$(basename "$repo"): hooks script not set; add t3-worktree-hooks as a worktree-create script" &>/dev/null || true
+  fi
+}
+
+default_base() {
+  git -C "$repo" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main
 }
 
 repo=$(resolve_repo)
+[[ -n "$repo" ]] || { $dry_run && { echo "repo:      <unresolved, would open picker>"; exit 0; }; repo=$(pick_repo); }
 
-if [[ -z "$repo" ]]; then
-  if $interactive; then
-    repo=$(pick_repo)
-  elif $dry_run; then
-    echo "repo:      <unresolved, would open picker>"
-    exit 0
-  else
-    handoff_to_picker
-    exit 0
-  fi
-fi
-
-label=$(workspace_label)
-brief_rel=".tmp/linear-$issue.md"
+title=$(thread_title)
+base=$(default_base)
 case "$mode" in
-  refine) line="Refine $issue (brief: $brief_rel): grill me on the design before writing code." ;;
-  ship)   line="Ship $issue (brief: $brief_rel): implement, test, open a draft PR." ;;
+  refine) line="Refine $issue (brief below): grill me on the design before writing code." ;;
+  ship)   line="Ship $issue (brief below): implement, test, open a draft PR." ;;
 esac
-launch="unset TMUX TMUX_PANE && claude --permission-mode=auto --name $(sq "$branch")"
-launch+=" --settings '{\"enableAllProjectMcpServers\":true}'"
-[[ -n "$model" ]] && launch+=" --model $(sq "$model")"
+message=$(
+  printf '%s\n\n---\n\n' "$line"
+  prompt_text
+  # shellcheck disable=SC2016 # literal backticks
+  printf '\n\n---\nLinear issue: %s (branch `%s`). Use the Linear MCP for anything missing above.\n' "$issue" "$branch"
+)
+
+args=(--title "$title" --worktree "$base" --branch "$branch" --json)
+# T3 projects here have no default model, and thread start refuses without one.
+args+=(--provider claudeAgent --model "${model:-${LINEAR_START_MODEL:-claude-opus-5-5}}")
 
 if $dry_run; then
-  printf 'mux:       %s\nrepo:      %s\nbranch:    %s\nlabel:     %s\nmode:      %s\nlaunch:    %s\nprompt:    %s\n' \
-    "$mux" "$repo" "$branch" "$label" "$mode" "$launch" "$line"
+  printf 'repo:      %s\nproject:   %s\nbase:      %s\nbranch:    %s\ntitle:     %s\nmode:      %s\nt3 args:   %s\n\n%s\n' \
+    "$repo" "$(t3_project_path || true)" "$base" "$branch" "$title" "$mode" "${args[*]}" "$message"
   exit 0
 fi
 
-existing=$(existing_workspace)
-if [[ -n "$existing" ]]; then
-  workspace="$existing"
+t3_path=$(t3_project_path)
+if [[ -z "$t3_path" ]]; then
+  add_t3_project
+  outcome="started-new-project"
+fi
+
+link=$(existing_thread_link "$t3_path")
+if [[ -n "$link" ]]; then
+  thread="$link"
   outcome="focused-existing"
-  mux_reveal "$existing"
-  finish
+  reveal "$link"
+  exit 0
 fi
 
-# The worktree doesn't exist yet: park the brief and let the pane move it in.
-brief_tmp=$(mktemp "${TMPDIR:-/tmp}/linear-$issue.XXXXXX")
-{
-  prompt_text
-  printf '\n\n---\nLinear issue: %s (branch `%s`). Use the Linear MCP for anything missing above.\n' "$issue" "$branch"
-} >"$brief_tmp"
+git -C "$repo" fetch --quiet origin "${base#origin/}" 2>/dev/null || true
 
-# Show the session straight away and build the worktree inside it, so the
-# fetch, worktree hooks and Claude's start happen in view. A failure stays on
-# screen in the pane's shell.
-mux_create "$label" "$repo"
-workspace="$ws"
-mux_reveal "$ws" "$pane"
-
-setup="dir=\$(spawn-setup-worktree $(sq "$branch") --repo $(sq "$repo") | jq -er .path)"
-setup+=" && cd \"\$dir\" && mv $(sq "$brief_tmp") $(sq "$brief_rel")"
-mux_run "$ws" "$pane" "$setup && $launch"
-
-if wait_for_agent "$ws" "$pane"; then
-  if [[ "$mode" == ship ]]; then
-    mux_type "$ws" "$pane" "$line" submit
-  else
-    mux_type "$ws" "$pane" "$line"
-  fi
-else
-  outcome="agent-not-ready"
-  noti -t ",linear-start $issue" -m "Claude not ready (blocked or slow); prompt not sent. Brief: $brief_rel" &>/dev/null || true
-fi
-
-worktree=$(worktree_path_for)
-finish
+out=$(t3 thread start "${args[@]}" "$t3_path" - <<<"$message") || die "t3 thread start failed: $out"
+# start's JSON has the threadId but no link; thread list has both.
+link=$(existing_thread_link "$t3_path" || true)
+thread=${link:-$(jq -r '.threadId // empty' <<<"$out" 2>/dev/null || true)}
+[[ -n "$thread" ]] || thread="$out"
+reveal "$link"
