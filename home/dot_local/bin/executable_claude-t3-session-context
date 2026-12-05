@@ -1,0 +1,6 @@
+#!/bin/bash
+# SessionStart: add T3 Code-only guidance. No-op outside T3.
+[ -n "${T3CODE_THREAD_ID:-}" ] || exit 0
+cat <<'EOF'
+{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"Running in T3 Code. Put any command for the user to run in a ```bash fenced block (T3 adds a Run button). Never prefix commands with `!` -- that is Claude Code TUI syntax and does not run in T3; a message from the user that starts with `!` arrived as chat text and was not executed."}}
+EOF

@@ -44,5 +44,30 @@
       ],
       "match_key": "claude-bash-lint"
     }
+  ],
+  "SessionStart": [
+    {
+      "matcher": "",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "~/.local/bin/claude-t3-session-context",
+          "timeout": 5
+        }
+      ],
+      "match_key": "t3-session-context"
+    }
+  ],
+  "Stop": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "~/.local/bin/claude-t3-bang-command-check",
+          "timeout": 10
+        }
+      ],
+      "match_key": "t3-bang-command-check"
+    }
   ]
 }
