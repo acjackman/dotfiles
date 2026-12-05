@@ -148,3 +148,9 @@ AGENTS.md
 .config/nvim/lua/plugins/notes.lua
 notes/+
 Library/Application Support/obsidian-cli/preferences.json
+# Plannotator Inbox removed (2026-12)
+Library/LaunchAgents/com.acjackman.plannotator-inbox.plist
+Library/LaunchAgents/com.acjackman.launchd-env.plist
+.local/bin/plannotator-inbox-supervise
+.local/bin/plannotator-upgrade
+.plannotator

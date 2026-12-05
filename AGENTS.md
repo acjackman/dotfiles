@@ -56,7 +56,7 @@ Skills (slash commands like `/spawn`, `/apply`) are defined in `home/dot_claude/
 
 ## Claude Code profiles
 
-A profile is a config dir under `~/.config/claude/profiles/<name>/`, selected with `CLAUDE_CONFIG_DIR`. The dirs aren't chezmoi-managed; every generator in `home/dot_claude/` (settings, plugins, MCP servers, CLAUDE.md, skills) and the Rex/herdr/Plannotator scripts loop over whichever exist, so a new dir is picked up on the next apply. Each has its own login, sessions and history.
+A profile is a config dir under `~/.config/claude/profiles/<name>/`, selected with `CLAUDE_CONFIG_DIR`. The dirs aren't chezmoi-managed; every generator in `home/dot_claude/` (settings, plugins, MCP servers, CLAUDE.md, skills) and the Rex/herdr scripts loop over whichever exist, so a new dir is picked up on the next apply. Each has its own login, sessions and history.
 
 - **`~/.claude`**: no session uses it on moov machines, where `data/mise/moov.toml` sets `CLAUDE_CONFIG_DIR` to `moov-api` globally. It stays as the shared source the profiles link to (skills, mods, statusline), and keeps `forceLoginMethod: console` so anything that still lands there bills to the API, not the Team seat.
 - **`personal`**: personal subscription (`forceLoginMethod: claudeai`). Personal repos set it in `.mise.local.toml`.
@@ -119,17 +119,6 @@ Linear's "Work on issue → Custom script" runs `,linear-start` via `home/dot_li
 - **Multiplexer choice** (other launchers, not Linear): `preferred-mux` prints the first usable of `$PREFERRED_MUX` (default `rex herdr tmux`).
 - **CommandRouter** (`command-file-router`) handles `.command` files from Linear's built-in tools separately. It opens each one in a new Rex session (else herdr workspace, else tmux window), and never parses the file beyond its `cd` line, except to spot a `,linear-start` wrapper, which it runs itself in the foreground with no terminal (output in `~/.local/state/command-router/linear-start.log`). A detached child would die when the CommandRouter droplet quits.
 - **`rex-open <label|session_id> [dir]`** shows a Rex session (creating it in `dir` if missing) and raises Rex; switching the app to the session needs Rex's Remote Control on. `herdr-reveal <workspace_id>` is the herdr equivalent. Both entry points use whichever matches the multiplexer.
-
-
-## Plannotator Inbox
-
-One Inbox server per machine, run by launchd (`com.acjackman.plannotator-inbox`); agents only connect to it. The binary is installed `--minimal`, so the installer never touches agent configs; connections live in source: the Claude plugin in `home/dot_claude/plugins.json`, Codex in `home/.chezmoitemplates/codex/40-mcp-servers.toml`.
-
-- **Supervisor, not a plain job:** the Upgrade button and `inbox restart` replace the server with a *detached* process and exit 0, which launchd loses track of. The job runs `plannotator-inbox-supervise`, which adopts whichever Inbox is running and starts one only when none is. Stopping the job (`launchctl bootout`) leaves an adopted server running.
-- **One data dir:** an existing `~/.plannotator` beats `XDG_DATA_HOME` for any process without `PLANNOTATOR_DATA_DIR`, and that process silently gets its own Inbox. Three layers keep everything on `~/.local/share/plannotator`: the export in `home/dot_config/shell/env.sh`, `launchctl setenv` from `com.acjackman.launchd-env` for GUI apps, and the managed symlink `~/.plannotator` → `~/.local/share/plannotator` for anything that still misses both (e.g. an agent started from an old herdr pane).
-- **`PLANNOTATOR_INBOX_CONNECT=0`** in the plist: a foreground `plannotator inbox` otherwise writes MCP entries into every agent it finds, including chezmoi-managed configs. Set it on any manual foreground run too.
-- **Links open in the Safari web app:** Finicky routes `localhost`/`127.0.0.1` on the Inbox port to `~/Applications/Plannotator.app` (Safari > File > Add to Dock). `home/dot_config/finicky/extras.json.tmpl` reads the port from the app's manifest at apply time, so re-adding the web app on a new port takes a re-apply; no app, no route.
-- **Upgrades** go through topgrade's `Plannotator` step (`plannotator-upgrade`): binary update, Inbox restart when it lags the CLI, then the Claude plugin, which is versioned separately, in every config dir that has it.
 
 ## Key Conventions
 

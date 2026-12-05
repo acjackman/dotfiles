@@ -1,0 +1,39 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+# Plannotator removed (2026-12). Undo what chezmoi's own removal can't reach:
+# launchd state, the curl-installed binary and what it wrote into other apps,
+# the Inbox Safari web app, and plugin caches. Inbox data in
+# ~/.local/share/plannotator is kept. Runs after the plugin installer has
+# uninstalled the Claude plugin; launchctl bootout works by label, so the
+# plists being gone already doesn't matter.
+set -euo pipefail
+
+domain="gui/$(id -u)"
+for label in com.acjackman.plannotator-inbox com.acjackman.launchd-env; do
+    launchctl bootout "$domain/$label" 2>/dev/null || true
+done
+launchctl unsetenv PLANNOTATOR_DATA_DIR 2>/dev/null || true
+
+# `plannotator uninstall` only cleans the rules note of the current
+# CLAUDE_CONFIG_DIR, so remove every config dir's copy here (only files
+# carrying Plannotator's marker).
+for f in "$HOME/.claude/rules/plannotator-inbox.md" "$HOME"/.config/claude/profiles/*/rules/plannotator-inbox.md; do
+    [[ -f "$f" ]] && head -1 "$f" | grep -q 'added by Plannotator' && rm -f "$f"
+done
+
+bin="$HOME/.local/bin/plannotator"
+if [[ -x "$bin" ]]; then
+    export PLANNOTATOR_DATA_DIR="$HOME/.local/share/plannotator"
+    "$bin" inbox stop 2>/dev/null || true
+    # MCP entries in Cursor/Antigravity/Claude app, then the binary. No --purge.
+    "$bin" uninstall --yes || echo "plannotator uninstall failed; run it by hand" >&2
+fi
+
+# Safari web app (File > Add to Dock): quit it, then delete it.
+pkill -f "bundlepath $HOME/Applications/Plannotator.app" 2>/dev/null || true
+rm -rf "$HOME/Applications/Plannotator.app"
+
+for p in "$HOME/.claude/plugins" "$HOME"/.config/claude/profiles/*/plugins; do
+    rm -rf "$p/cache/plannotator" "$p"/store/plannotator_plannotator-*.json
+done
+{{ end -}}

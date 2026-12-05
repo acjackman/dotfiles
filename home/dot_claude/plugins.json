@@ -3,8 +3,7 @@
     "anthropics/claude-plugins-official",
     "max-sixty/worktrunk",
     "acjackman/claude-productivity",
-    "honeycombio/agent-skill",
-    "backnotprop/plannotator"
+    "honeycombio/agent-skill"
   ],
   "plugins": [
     "pyright-lsp@claude-plugins-official",
@@ -20,21 +19,22 @@
     "moov": [
       "moov@claude-productivity",
       "honeycomb@honeycomb-plugins",
-      "slack@claude-plugins-official",
-      "plannotator@plannotator"
+      "slack@claude-plugins-official"
     ],
     "personal": [
-      "skill-creator@claude-plugins-official",
-      "plannotator@plannotator"
+      "skill-creator@claude-plugins-official"
     ],
     "odin": []
   },
   "remove": [
     "swift-lsp@claude-plugins-official",
-    "revdiff@revdiff"
+    "revdiff@revdiff",
+    "plannotator@plannotator",
+    "plannotator-run@plannotator"
   ],
   "removeMarketplaces": [
-    "umputun/revdiff"
+    "umputun/revdiff",
+    "backnotprop/plannotator"
   ],
   "prune": false,
   "extraKnownMarketplaces": {
