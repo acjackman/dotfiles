@@ -128,8 +128,8 @@ through Tuna's Combo Mode editor, then copy the stanza out of
 
 `[catalogs]` carries three arrays — `globalScopes`, `searchPriorities`,
 `sortOrders`. `globalScopes` holds one `catalogIdentifier` + `scope.kind`
-entry per catalog kept out of global search (`tuna.commands`, `tuna.effects`,
-`tuna.emoji`); `searchPriorities` and `sortOrders` are empty. Older configs wrote `globalScopes` entries
+entry per catalog kept out of global search (`camera-preview.commands`,
+`tuna.emoji`; Tuna 0.116 drops `tuna.commands`/`tuna.effects` entries on load); `searchPriorities` and `sortOrders` are empty. Older configs wrote `globalScopes` entries
 shaped `catalogIdentifier` + `mode` + `selectedItemKeys` to keep catalogs out
 of global search. That shape is dead: `selectedItemKeys` no longer exists in
 the app at all, `mode` is rejected, and leaving them in place fails the whole
