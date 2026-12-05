@@ -27,6 +27,13 @@ export NOTI_DEFAULT="slack"
 # Homebrew bash, not /bin/bash 3.2.
 [ -x /opt/homebrew/bin/bash ] && export CLAUDE_CODE_SHELL=/opt/homebrew/bin/bash
 
+# Rex 0.1.0-preview.23 (2026-11-23) stopped setting REX_SESSION; a full
+# REX_BLOCK ID is accepted wherever a session goes. revdiff's launcher still
+# requires REX_SESSION, so fill it from REX_BLOCK. Overwrite rather than
+# default: a REX_SESSION inherited from another pane would name the wrong one.
+# Drop once umputun/revdiff guards on REX_BLOCK and the pinned ref includes it.
+[ "${TERM_PROGRAM:-}" = rex ] && [ -n "${REX_BLOCK:-}" ] && export REX_SESSION="$REX_BLOCK"
+
 # Tuna shims — in env (not path.sh) so every shell gets them, login or not.
 # Lets combo-mode bindings invoke brain-* as plain commands.
 case ":$PATH:" in
