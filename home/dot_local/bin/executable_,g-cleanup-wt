@@ -13,6 +13,16 @@ set -euo pipefail
 # Merged local branches that no longer have a worktree are cleaned up too,
 # reported with a BRANCH prefix.
 #
+# A worktree whose branch has no commits of its own and no PR is skipped as
+# "fresh": it was just created at a trunk commit and an agent may be using it.
+#
+# Detached-HEAD worktrees are removed when HEAD is already on the default
+# branch and the tree is clean; otherwise they are skipped like branches.
+#
+# "Merged" is judged against origin/<default> when it exists, not the local
+# default branch: in a bare/worktrunk layout the local default is often stale,
+# which made already-landed branches look unmerged.
+#
 # Removal is delegated to `wt remove`, whose [pre-remove] tmux hook does the
 # live-session safety checks: it aborts if a busy pane (e.g. a running claude)
 # sits in the worktree, and kills idle shell panes before removal.
@@ -59,6 +69,14 @@ fi
 # Refresh remote state so PR/branch lookups are accurate; best-effort.
 git fetch origin --prune --quiet 2>/dev/null || true
 
+# Ancestry checks compare against the freshly fetched remote default when there
+# is one. The local default branch lags whenever nobody pulls the trunk
+# worktree, and every branch merged since then would otherwise look unmerged.
+base_ref="$default_branch"
+if git rev-parse --verify -q "refs/remotes/origin/$default_branch" >/dev/null; then
+  base_ref="origin/$default_branch"
+fi
+
 # --- Prefetch PR state for every branch that local ancestry can't clear ---
 # One `gh pr list` per branch took 20+ minutes on a repo with ~400 local
 # branches. Instead, batch the lookups into aliased GraphQL queries (50
@@ -67,10 +85,17 @@ pr_cache="$(mktemp)"
 trap 'rm -f "$pr_cache"' EXIT
 pr_cache_ok=false
 if [[ -n "$gh_repo" ]]; then
+  # Branches checked out in a worktree are looked up even when ancestry clears
+  # them: the worktree pass needs to know whether they ever had a PR (see
+  # check_merged's "fresh" case).
+  wt_branches="$(git worktree list --porcelain | sed -n 's|^branch refs/heads/||p')"
   pr_candidates=()
   while IFS= read -r b; do
     [[ "$b" == "$default_branch" ]] && continue
-    git merge-base --is-ancestor "$b" "$default_branch" 2>/dev/null && continue
+    if git merge-base --is-ancestor "$b" "$base_ref" 2>/dev/null &&
+      ! printf '%s\n' "$wt_branches" | grep -Fxq -- "$b"; then
+      continue
+    fi
     pr_candidates+=("$b")
   done < <(git for-each-ref --format='%(refname:short)' refs/heads)
 
@@ -120,13 +145,25 @@ check_pr_state() {
 
 # Classifies a branch against the default branch. Echoes one of:
 #   merged                — local ancestry proves everything on it has landed
+#   fresh                 — ancestry clears it, but it has no PR and so no
+#                           commits of its own: a worktree just created at a
+#                           trunk commit, which an agent may be working in
 #   squashed              — squash/rebase-merged PR; branch delete needs --force
 #   ahead<TAB>OID         — PR is MERGED but the local tip is past the PR head,
 #                           i.e. there are commits that were never pushed
 #   unmerged<TAB>STATE    — not merged; STATE is the PR state (may be empty)
 check_merged() {
   local branch="$1" pr state oid tip
-  if git merge-base --is-ancestor "$branch" "$default_branch" 2>/dev/null; then
+  if git merge-base --is-ancestor "$branch" "$base_ref" 2>/dev/null; then
+    # Only the worktree pass passes --worktree. An empty state means gh answered
+    # and found no PR (NOT_FOUND means no gh), so the branch never carried work.
+    # Agent hosts such as T3 run outside tmux/herdr/Rex, so the pre-remove pane
+    # hooks can't tell whether one is using the worktree; leave it alone.
+    if [[ "${2:-}" == "--worktree" ]] && $pr_cache_ok &&
+      [[ -z "$(check_pr_state "$branch" | cut -f1)" ]]; then
+      echo "fresh"
+      return
+    fi
     echo "merged"
     return
   fi
@@ -157,7 +194,7 @@ ahead_warning() {
   local branch="$1" pr_head="$2" tip_short
   # Abbreviate the PR head to git's own width so the hashes compare at a glance.
   tip_short="$(git rev-parse --short "$branch")"
-  echo "ahead of merged PR: tip $tip_short != PR head ${pr_head:0:${#tip_short}} — may hold unpushed commits; check 'git log --oneline $default_branch..$branch'"
+  echo "ahead of merged PR: tip $tip_short != PR head ${pr_head:0:${#tip_short}} — may hold unpushed commits; check 'git log --oneline $base_ref..$branch'"
 }
 
 # --- Collect candidate worktrees (indexed array of "branch<TAB>path"; bash 3.2 safe) ---
@@ -180,6 +217,12 @@ while IFS= read -r line; do
         continue
       fi
       worktrees+=("${current_branch}"$'\t'"${path_real}")
+      ;;
+    detached)
+      # No branch, so no PR to look up: the loop below only asks whether HEAD
+      # has landed. "(detached)" is a sentinel the loop matches on.
+      path_real="$(cd "$current_path" && pwd -P)"
+      worktrees+=("(detached)"$'\t'"${path_real}")
       ;;
   esac
 done < <(git worktree list --porcelain)
@@ -207,12 +250,23 @@ for entry in ${worktrees[@]+"${worktrees[@]}"}; do
   force_delete=false
 
   # 1. Unmerged changes — local ancestry, then GitHub PR state (squash merges)
-  merged_state="$(check_merged "$branch")"
+  if [[ "$branch" == "(detached)" ]]; then
+    if git -C "$wt_path" merge-base --is-ancestor HEAD "$base_ref" 2>/dev/null; then
+      merged_state="merged"
+    else
+      merged_state=$'unmerged\tdetached HEAD'
+    fi
+  else
+    merged_state="$(check_merged "$branch" --worktree)"
+  fi
   case "${merged_state%%$'\t'*}" in
     merged) ;;
     squashed)
       # wt won't see local ancestry for a squash merge, so force branch delete
       force_delete=true
+      ;;
+    fresh)
+      warnings+=("fresh: no commits of its own and no PR — likely new or in use by an agent")
       ;;
     ahead)
       pr_head="${merged_state#*$'\t'}"
@@ -220,7 +274,11 @@ for entry in ${worktrees[@]+"${worktrees[@]}"}; do
       ;;
     *)
       pr_state="${merged_state#*$'\t'}"
-      warnings+=("unmerged: branch '$branch' not merged into '$default_branch' (PR: ${pr_state:-none})")
+      if [[ "$branch" == "(detached)" ]]; then
+        warnings+=("unmerged: detached HEAD $(git -C "$wt_path" rev-parse --short HEAD) not in '$base_ref'")
+      else
+        warnings+=("unmerged: branch '$branch' not merged into '$base_ref' (PR: ${pr_state:-none})")
+      fi
       ;;
   esac
 
@@ -339,7 +397,10 @@ for entry in ${worktrees[@]+"${worktrees[@]}"}; do
   # Only reached with no tracked changes and no non-disposable untracked files,
   # so --force can only discard denylisted files like .xo-brief.md.
   $has_disposable && remove_args+=(--force)
-  if ! wt -C "$primary_wt" remove "${remove_args[@]}" "$branch"; then
+  # A detached worktree has no branch name for wt to resolve; pass its path.
+  target="$branch"
+  [[ "$branch" == "(detached)" ]] && target="$wt_path"
+  if ! wt -C "$primary_wt" remove "${remove_args[@]}" "$target"; then
     echo "  error: wt remove failed (busy pane or hook abort?)" >&2
     skipped=$((skipped + 1))
     echo ""
