@@ -21,7 +21,12 @@ return {
       { "rawnly/smart-splits-backend-rex", opts = {} },
     },
     opts = {
-      mux = { backend = { "smart-splits-backend-tmux", "smart-splits-backend-rex" } },
+      mux = {
+        backend = { "smart-splits-backend-tmux", "smart-splits-backend-rex" },
+        -- Neovide never sits in a multiplexer: plain window movement is all
+        -- there is, so don't warn about it on every launch.
+        warn_if_unusable = vim.g.neovide == nil,
+      },
       move = {
         -- herdr has no maintained backend; while it's still around, hand off
         -- to it by hand. Everywhere else, wrap (tmux's and Rex's behaviour).
