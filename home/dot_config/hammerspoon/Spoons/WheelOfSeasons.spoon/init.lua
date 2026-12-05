@@ -250,7 +250,7 @@ local function loadWallpapers()
     end
 
     obj.wallpapersByScreen[screenId] = matchingImages
-    obj.logger.f("Screen %d (%s): detected as %s (%dx%d): %d matching images out of %d total",
+    obj.logger.f("Screen %d (%s): detected as %s (%.0fx%.0f): %d matching images out of %d total",
       i, screen:name(), orientation, screen:frame().w, screen:frame().h, #matchingImages, #result)
 
     -- If no matching images for this screen, use all images as fallback
@@ -380,7 +380,7 @@ function obj:reshuffleAllDecksWithCollisionAvoidance()
       local isLandscape = screen:frame().w > screen:frame().h
       local orientation = isLandscape and "landscape" or "portrait"
 
-      obj.logger.df("Screen %s (%s): detected as %s (%dx%d)",
+      obj.logger.df("Screen %s (%s): detected as %s (%.0fx%.0f)",
         screen:name(), screenId, orientation, screen:frame().w, screen:frame().h)
 
       local screenInfo = {
@@ -912,7 +912,7 @@ function obj:refreshAllScreens()
       end
 
       obj.wallpapersByScreen[screenId] = matchingImages
-      obj.logger.f("Screen %d (%s): detected as %s (%dx%d): %d matching images out of %d total",
+      obj.logger.f("Screen %d (%s): detected as %s (%.0fx%.0f): %d matching images out of %d total",
         i, screen:name(), orientation, screen:frame().w, screen:frame().h, #matchingImages, #obj.wallpapers)
 
       -- If no matching images for this screen, use all images as fallback
@@ -981,7 +981,7 @@ function obj:refreshOrientationFiltering()
       end
 
       obj.wallpapersByScreen[screenId] = matchingImages
-      obj.logger.f("Screen %d (%s): detected as %s (%dx%d): selected %d wallpapers",
+      obj.logger.f("Screen %d (%s): detected as %s (%.0fx%.0f): selected %d wallpapers",
         i, screen:name(), orientation, screen:frame().w, screen:frame().h, #matchingImages)
 
       -- If no matching images for this screen, use all images as fallback
