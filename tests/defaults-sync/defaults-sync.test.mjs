@@ -1,0 +1,137 @@
+/**
+ * Tests for .chezmoi-hooks/defaults-sync.py.
+ *
+ * Builds a fake HOME and source dir, and puts a stub `defaults` on PATH that
+ * logs its arguments and exports an empty plist (what the real one prints, with
+ * exit 0, for a domain it isn't allowed to read). A sandboxed app's container
+ * whose Preferences dir can't be listed stands in for macOS App Data
+ * protection, which blocks a process without access from another app's
+ * container.
+ */
+
+import { describe, it, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const script = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../.chezmoi-hooks/defaults-sync.py",
+);
+
+const DOMAIN = "com.example.Sandboxed";
+const SOURCE = `domain = "${DOMAIN}"
+
+[values]
+# a comment
+"Enabled" = true
+"Threshold" = 50.0
+`;
+
+let home, src, calls, env;
+
+function run(cmd) {
+  const r = spawnSync("python3", ["-I", script, cmd], { env, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  return r;
+}
+
+const target = () => path.join(home, ".local/state/dotfiles/defaults/app.toml");
+const applied = () => path.join(home, ".local/state/dotfiles/defaults/.applied/app.json");
+const replaced = () => path.join(home, ".local/state/dotfiles/replaced/defaults");
+// What chezmoi apply does between the snapshot hook and the run_after script.
+const deploy = () => writeFileSync(target(), SOURCE);
+const loggedCalls = () => (existsSync(calls) ? readFileSync(calls, "utf8") : "");
+
+// The app is sandboxed: it has a container. `blocked` makes its Preferences
+// unlistable, like App Data protection does.
+function container({ blocked }) {
+  const prefs = path.join(home, "Library/Containers", DOMAIN, "Data/Library/Preferences");
+  mkdirSync(prefs, { recursive: true });
+  if (blocked) chmodSync(prefs, 0o000);
+}
+
+beforeEach(() => {
+  const root = mkdtempSync(path.join(tmpdir(), "defaults-sync-"));
+  home = path.join(root, "home");
+  src = path.join(root, "src");
+  const bin = path.join(root, "bin");
+  calls = path.join(root, "calls.log");
+  mkdirSync(path.join(src, "dot_local/state/dotfiles/defaults"), { recursive: true });
+  mkdirSync(bin);
+  writeFileSync(path.join(src, "dot_local/state/dotfiles/defaults/app.toml"), SOURCE);
+  writeFileSync(
+    path.join(bin, "defaults"),
+    `#!/bin/sh
+echo "$*" >> "${calls}"
+if [ "$1" = export ]; then
+  printf '<?xml version="1.0" encoding="UTF-8"?>\\n<plist version="1.0">\\n<dict/>\\n</plist>\\n'
+fi
+`,
+  );
+  chmodSync(path.join(bin, "defaults"), 0o755);
+  env = {
+    PATH: `${bin}:/usr/bin:/bin`,
+    CHEZMOI_DEST_DIR: home,
+    CHEZMOI_SOURCE_DIR: src,
+  };
+});
+
+describe("snapshot", () => {
+  it("shows a readable domain's missing keys as unset", () => {
+    container({ blocked: false });
+    run("snapshot");
+    const text = readFileSync(target(), "utf8");
+    assert.match(text, /"Enabled" = \{ unset = true \}/);
+    assert.match(text, /"Threshold" = \{ unset = true \}/);
+  });
+
+  it("doesn't read a blocked container as all unset", () => {
+    container({ blocked: true });
+    run("snapshot");
+    assert.equal(readFileSync(target(), "utf8"), SOURCE);
+  });
+
+  it("saves no replaced copy for a blocked container", () => {
+    container({ blocked: true });
+    mkdirSync(path.dirname(applied()), { recursive: true });
+    writeFileSync(applied(), '{"Enabled": true, "Threshold": 50.0}');
+    run("snapshot");
+    assert.equal(existsSync(replaced()) && readdirSync(replaced()).length, false);
+  });
+});
+
+describe("apply", () => {
+  it("writes a readable domain's values", () => {
+    container({ blocked: false });
+    run("snapshot");
+    deploy();
+    run("apply");
+    assert.match(loggedCalls(), new RegExp(`write ${DOMAIN} Enabled -bool true`));
+  });
+
+  it("skips a blocked container: no writes, nothing recorded, says why", () => {
+    container({ blocked: true });
+    run("snapshot");
+    deploy();
+    const r = run("apply");
+    assert.doesNotMatch(loggedCalls(), /write|delete/);
+    assert.equal(existsSync(applied()), false);
+    assert.match(r.stderr, new RegExp(`${DOMAIN}.*App Data`));
+  });
+
+  it("is quiet about a blocked container when the source matches the last apply", () => {
+    container({ blocked: true });
+    mkdirSync(path.dirname(applied()), { recursive: true });
+    writeFileSync(applied(), '{"Enabled": true, "Threshold": 50.0}');
+    run("snapshot");
+    deploy();
+    const r = run("apply");
+    assert.equal(r.stderr, "");
+  });
+});

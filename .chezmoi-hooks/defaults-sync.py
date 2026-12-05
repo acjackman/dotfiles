@@ -223,6 +223,23 @@ def same(a, b):
     return type(a) is type(b) and a == b
 
 
+def container_blocked(domain):
+    """True if the domain lives in a sandboxed app's container that this process
+    can't open. macOS App Data protection blocks another app's container unless
+    the app running us has been granted access (Full Disk Access, or Allow at
+    the "would like to access data from other apps" prompt). `defaults` then
+    exports an empty dict with exit 0 and fails to write, so the plist can be
+    neither read nor changed from here."""
+    prefs = HOME / "Library/Containers" / domain / "Data/Library/Preferences"
+    try:
+        os.listdir(prefs)
+    except PermissionError:
+        return True
+    except OSError:
+        pass
+    return False
+
+
 def live_values(domain, keys):
     plist = read_plist(domain)
     return {k: plist.get(k, UNSET) for k in keys}
@@ -318,14 +335,21 @@ def snapshot():
             desired.unlink(missing_ok=True)
             continue
         domain, values = parse(text, path)
-        live = live_values(domain, values)
-        rendered = render_live(text, live)
+        if container_blocked(domain):
+            # Unreadable isn't unset: claiming every key was deleted makes a
+            # drift (and a replaced copy) on every run. Show the desired file;
+            # `apply` says so when there's something it can't push.
+            rendered = text
+            live = None
+        else:
+            live = live_values(domain, values)
+            rendered = render_live(text, live)
 
         # Changed in the app since the last apply? Keep a copy before chezmoi
         # gets the chance to overwrite it. Keys the last apply didn't cover
         # (newly added to the source) aren't app changes.
         applied = load_applied(name)
-        if applied is not None and any(
+        if live is not None and applied is not None and any(
             k in applied and not same(applied[k], v) for k, v in live.items()
         ):
             backup(name, rendered)
@@ -371,6 +395,15 @@ def apply():
         if not desired.exists() or desired.read_text() != text:
             continue
         domain, values = parse(text, target)
+        if container_blocked(domain):
+            applied = load_applied(name)
+            if applied is None or set(applied) != set(values) or any(
+                not same(applied[k], v) for k, v in values.items()
+            ):
+                print(f"defaults: {domain}: skipped, its container is blocked by macOS App Data "
+                      "protection; apply from a terminal with Full Disk Access to push it",
+                      file=sys.stderr)
+            continue
         live = live_values(domain, values)
         changed = [k for k, v in values.items() if not same(live[k], v)]
         for key in changed:
