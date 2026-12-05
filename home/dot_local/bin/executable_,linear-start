@@ -5,7 +5,7 @@
 # Linear runs it detached with no TTY; the repo picker is then a GUI dialog.
 #
 # Usage: ,linear-start --issue ENG-123 [--branch <name>] [--repo <path>]
-#                      [--mode refine|ship] [--model <model>] [--dry-run]
+#                      [--model <model>] [--dry-run]
 #
 # Linear env (used when the matching flag is absent): LINEAR_ISSUE_IDENTIFIER,
 # LINEAR_ISSUE_BRANCH_NAME, LINEAR_PROMPT, LINEAR_WORK_DIR, LINEAR_PROJECT_NAME.
@@ -38,7 +38,6 @@ usage() {
 issue="${LINEAR_ISSUE_IDENTIFIER:-}"
 branch="${LINEAR_ISSUE_BRANCH_NAME:-}"
 repo=""
-mode="refine"
 model=""
 dry_run=false
 
@@ -47,7 +46,6 @@ while [[ $# -gt 0 ]]; do
     --issue)   issue="$2"; shift 2 ;;
     --branch)  branch="$2"; shift 2 ;;
     --repo)    repo="$2"; shift 2 ;;
-    --mode)    mode="$2"; shift 2 ;;
     --model)   model="$2"; shift 2 ;;
     --dry-run) dry_run=true; shift ;;
     -h|--help) usage ;;
@@ -56,7 +54,6 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -n "$issue" ]] || usage
-[[ "$mode" == refine || "$mode" == ship ]] || { echo ",linear-start: --mode must be refine or ship" >&2; exit 2; }
 issue="$(tr '[:lower:]' '[:upper:]' <<<"$issue")"
 branch="${branch:-$(tr '[:upper:]' '[:lower:]' <<<"$issue")}"
 team="${issue%-*}"
@@ -67,9 +64,9 @@ thread="" outcome="started"
 log_run() {
   mkdir -p "$state_dir"
   jq -cn --arg ts "$(date +%Y-%m-%dT%H:%M:%S%z)" --arg issue "$issue" --arg branch "$branch" \
-    --arg repo "$repo" --arg thread "$thread" --arg mode "$mode" --arg outcome "$1" --argjson exit "$2" \
+    --arg repo "$repo" --arg thread "$thread" --arg outcome "$1" --argjson exit "$2" \
     '{ts: $ts, issue: $issue, branch: $branch, repo: $repo, thread: $thread,
-      mode: $mode, outcome: $outcome, exit: $exit}' >>"$log_file"
+      outcome: $outcome, exit: $exit}' >>"$log_file"
 }
 
 on_exit() {
@@ -155,8 +152,6 @@ EOF
   K="$team" V="$choice" yq -i -p toml -o toml '.teams[strenv(K)] = strenv(V)' "$state_map"
   expand_home "$choice"
 }
-
-prompt_text() { printf '%s' "${LINEAR_PROMPT:-}"; }
 
 # A path T3 knows as (inside) a project: the repo root, else its first
 # non-bare checkout (projects added at the trunk worktree, e.g. repo/main).
@@ -254,24 +249,17 @@ repo=$(resolve_repo)
 
 title=$(thread_title)
 base=$(default_base)
-case "$mode" in
-  refine) line="Refine $issue (brief below): grill me on the design before writing code." ;;
-  ship)   line="Ship $issue (brief below): implement, test, open a draft PR." ;;
-esac
-message=$(
-  printf '%s\n\n---\n\n' "$line"
-  prompt_text
-  # shellcheck disable=SC2016 # literal backticks
-  printf '\n\n---\nLinear issue: %s (branch `%s`). Use the Linear MCP for anything missing above.\n' "$issue" "$branch"
-)
+# Linear's prompt as is (the instructions live in Linear's template); just
+# the issue when it's empty, since thread start needs a message.
+message="${LINEAR_PROMPT:-Linear issue $issue (branch \`$branch\`). Use the Linear MCP to read it.}"
 
 args=(--title "$title" --worktree "$base" --branch "$branch" --json)
 # T3 projects here have no default model, and thread start refuses without one.
 args+=(--provider claudeAgent --model "${model:-${LINEAR_START_MODEL:-claude-opus-5-5}}")
 
 if $dry_run; then
-  printf 'repo:      %s\nproject:   %s\nbase:      %s\nbranch:    %s\ntitle:     %s\nmode:      %s\nt3 args:   %s\n\n%s\n' \
-    "$repo" "$(t3_project_path || true)" "$base" "$branch" "$title" "$mode" "${args[*]}" "$message"
+  printf 'repo:      %s\nproject:   %s\nbase:      %s\nbranch:    %s\ntitle:     %s\nt3 args:   %s\n\n%s\n' \
+    "$repo" "$(t3_project_path || true)" "$base" "$branch" "$title" "${args[*]}" "$message"
   exit 0
 fi
 
