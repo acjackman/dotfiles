@@ -35,6 +35,13 @@ When reporting information to me, be extremely concise and sacrifice grammar for
 - Ask before adding test infrastructure to a project that doesn't have it
 - See `topics/workflow.md` for PR and CI patterns
 
+## T3 Code links
+
+When writing a T3 thread link into a file (notes, docs, issues), use `t3code://threads/<environmentId>/<threadId>`, the form macOS opens in T3 Code, keeping the title as link text. Translate T3's in-app forms:
+
+- `t3-thread://v2/<environmentId>/<threadId>` (from T3 thread tools): same ids
+- `t3-context://v1/thread/thread_<threadId>` (thread mentions in prompts): drop the `thread_` prefix; environment from the `link` that `t3_thread_read` returns, else `~/.t3/userdata/environment-id`
+
 ## Progressive Disclosure
 
 For detailed guidance on specific areas, see `~/.config/agents/topics/`:
