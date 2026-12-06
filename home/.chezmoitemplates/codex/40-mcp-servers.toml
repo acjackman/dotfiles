@@ -5,3 +5,21 @@
 [mcp_servers.superlogical]
 url = "https://www.superlogical.com/rex/community-mcp"
 {{- end }}
+
+# Linear: issue tracking (one-time `codex mcp login linear`)
+[mcp_servers.linear]
+url = "https://mcp.linear.app/mcp"
+{{- if stat (joinPath .chezmoi.homeDir ".local/share/nvim/lazy/org.nvim/bin/org") }}
+
+# org.nvim: read-only access to Org files (agenda, TODOs, capture templates)
+[mcp_servers.org]
+command = "{{ .chezmoi.homeDir }}/.local/share/nvim/lazy/org.nvim/bin/org"
+args = ["mcp", "--read-only"]
+{{- end }}
+{{- if stat "/Applications/DEVONthink.app" }}
+
+# DEVONthink: only when the app is installed
+[mcp_servers.devonthink]
+command = "/Applications/DEVONthink.app/Contents/Library/LoginItems/DEVONthink MCP.app/Contents/MacOS/DEVONthink MCP"
+args = ["--stdio"]
+{{- end }}
