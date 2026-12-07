@@ -51,4 +51,5 @@ homebrew:
       - withgraphite/tap
     personal:
       - acjackman/lab
+      - libracoder/kiri
     odin: []
