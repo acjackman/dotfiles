@@ -188,9 +188,16 @@ section "tier 3 — real re-download cost"
 
 # Images only. Anonymous volumes are excluded deliberately: --volumes discards
 # database contents, which is data loss, not a cache prune.
-have docker && step 3 "container images" \
-  "${HOME}/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data" \
-  docker system prune -af
+# Size comes from whichever engine docker's context points at. Kiri's VM disk
+# doesn't shrink on its own after a prune, so reclaim hands the space back.
+if have docker && [ "$(docker context show 2>/dev/null)" = kiri ]; then
+  step 3 "container images" "${HOME}/Library/Application Support/Kiri" \
+    sh -c 'docker system prune -af && kiri storage reclaim'
+else
+  have docker && step 3 "container images" \
+    "${HOME}/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data" \
+    docker system prune -af
+fi
 
 step 3 "HuggingFace models" "${HOME}/.cache/huggingface" \
   rm -rf "${HOME}/.cache/huggingface"

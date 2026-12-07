@@ -14,6 +14,10 @@ unset brew_path
 # OrbStack — PATH must precede Homebrew so docker resolves to OrbStack
 [ -d "$HOME/.orbstack/bin" ] && export PATH="$HOME/.orbstack/bin:$PATH"
 
+# Kiri (personal machines) — after OrbStack so it lands first in PATH. `kiri setup`
+# would append this to the rc files itself; it's run with --no-profiles instead.
+[ -d "$HOME/.kiri/bin" ] && export PATH="$HOME/.kiri/bin:$PATH"
+
 # Golang — GOPATH/bin prepended so locally-installed Go tools win over Homebrew shims.
 # $HOMEBREW_PREFIX/opt rather than `brew --prefix`, which costs a subprocess per shell.
 export GOROOT="$HOMEBREW_PREFIX/opt/go/libexec"
