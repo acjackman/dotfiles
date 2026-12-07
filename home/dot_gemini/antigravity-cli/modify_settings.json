@@ -1,0 +1,14 @@
+#!/bin/sh
+# Antigravity CLI settings (~/.gemini/antigravity-cli/settings.json).
+# A modify_ script (like T3's modify_settings.json), not a plain file:
+# Antigravity co-owns this file and writes runtime/UI state back into it
+# (trustedWorkspaces, model, colorScheme, etc.). `. * $m` preserves existing
+# keys and order while enforcing the managed keys below.
+set -eu
+managed='{
+  "$schema": "https://antigravity.google/schemas/v1/settings.json",
+  "agentMode": "auto"
+}'
+live=$(cat)
+[ -n "$live" ] || live='{}'
+printf '%s\n' "$live" | jq --argjson m "$managed" '. * $m'
