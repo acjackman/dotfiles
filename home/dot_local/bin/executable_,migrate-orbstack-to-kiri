@@ -3,7 +3,7 @@
 #
 # Imports OrbStack's images, volumes and containers into Kiri, then zaps
 # OrbStack (asks first; zap deletes its VM data), removes the root helper zap
-# leaves behind, drops dangling docker CLI plugin links and relinks Compose and
+# leaves behind and its /usr/local/bin links, drops dangling docker CLI plugin links and relinks Compose and
 # buildx to Kiri's copies. Idempotent: on a migrated machine it only checks.
 #
 #   --yes   don't ask before uninstalling OrbStack
@@ -53,6 +53,15 @@ if [[ -e "$helper" || -e "$daemon" ]]; then
   step "Remove OrbStack's root helper (sudo)"
   sudo launchctl bootout system/dev.orbstack.OrbStack.privhelper 2>/dev/null || true
   sudo rm -f "$helper" "$daemon"
+fi
+
+stale=()
+for l in /usr/local/bin/docker*; do
+  [[ -L "$l" && "$(readlink "$l")" == /Applications/OrbStack.app/* ]] && stale+=("$l")
+done
+if ((${#stale[@]})); then
+  step "Remove OrbStack's links in /usr/local/bin (sudo)"
+  sudo rm -f "${stale[@]}"
 fi
 
 docker context inspect orbstack >/dev/null 2>&1 && docker context rm orbstack >/dev/null
