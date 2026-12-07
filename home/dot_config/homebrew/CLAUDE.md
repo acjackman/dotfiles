@@ -25,3 +25,14 @@ remote no longer matches its canonical `github.com/<user>/homebrew-<repo>` URL
 A tap whose repo isn't named `homebrew-<repo>` (e.g. `boringbar/chest`, added
 with `tap "boringbar/chest", "https://github.com/boringbar/chest"`) also needs
 its URL in `homebrew.tap_urls`, or the guard flags it as an ownership change.
+
+## Kiri (personal machines)
+
+Personal Macs run Kiri as the container engine; moov machines keep OrbStack
+(licensed). `run_after_kiri-setup.sh.tmpl` runs `kiri setup --use
+--no-profiles --no-domains` once Kiri.app is installed and `~/.kiri/bin` is
+missing, so a new machine is ready after bootstrap; `--no-profiles` keeps Kiri
+out of the rc files (`dot_config/shell/path.sh` carries `~/.kiri/bin`). A
+machine that ran OrbStack is migrated by hand with `,migrate-orbstack-to-kiri`
+(import, then zap after a prompt, since zap deletes OrbStack's data). Not in
+apply: data loss shouldn't ride along with a dotfiles sync.

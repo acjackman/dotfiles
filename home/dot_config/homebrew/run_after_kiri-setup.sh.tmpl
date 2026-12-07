@@ -1,0 +1,18 @@
+{{ if and (eq .chezmoi.os "darwin") (has "personal" .extras) -}}
+#!/usr/bin/env bash
+#
+# One-time Kiri setup: docker context (made current), ~/.kiri/bin, login
+# LaunchAgent, Compose/buildx links. --no-profiles because opening Kiri.app
+# would otherwise append PATH lines to chezmoi-managed rc files; path.sh
+# carries ~/.kiri/bin instead. --no-domains skips the sudo prompt
+# (`kiri setup --domains` by hand for *.kiri.local).
+#
+# run_after_ (every apply), not run_onchange_, so a Kiri install that failed or
+# came later is picked up. Once set up it costs one directory test.
+# Migrating a machine off OrbStack is `,migrate-orbstack-to-kiri`, by hand.
+set -euo pipefail
+
+kiri=/Applications/Kiri.app/Contents/MacOS/kiri
+[[ -d "$HOME/.kiri/bin" || ! -x "$kiri" ]] && exit 0
+"$kiri" setup --use --no-profiles --no-domains
+{{ end -}}

@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# ,migrate-orbstack-to-kiri — move a personal Mac from OrbStack to Kiri.
+#
+# Imports OrbStack's images, volumes and containers into Kiri, then zaps
+# OrbStack (asks first; zap deletes its VM data), removes the root helper zap
+# leaves behind, drops dangling docker CLI plugin links and relinks Compose and
+# buildx to Kiri's copies. Idempotent: on a migrated machine it only checks.
+#
+#   --yes   don't ask before uninstalling OrbStack
+set -euo pipefail
+
+yes=false
+[[ "${1:-}" == "--yes" ]] && yes=true
+
+step() { printf '\n\033[36m==> %s\033[0m\n' "$*"; }
+
+app_kiri=/Applications/Kiri.app/Contents/MacOS/kiri
+[[ -x "$app_kiri" ]] || { echo "Kiri isn't installed (personal Brewfile + chezmoi apply)" >&2; exit 1; }
+export PATH="$HOME/.kiri/bin:$PATH"
+
+if [[ ! -d "$HOME/.kiri/bin" ]]; then
+  step "kiri setup"
+  "$app_kiri" setup --use --no-profiles --no-domains
+fi
+kiri engine status >/dev/null 2>&1 || { step "Start Kiri"; kiri start; }
+
+orb_app=/Applications/OrbStack.app
+orb_cask=false
+brew list --cask orbstack >/dev/null 2>&1 && orb_cask=true
+
+if [[ -d "$orb_app" ]] || $orb_cask; then
+  step "Import from OrbStack"
+  [[ -x "$orb_app/Contents/MacOS/bin/orb" ]] && "$orb_app/Contents/MacOS/bin/orb" start >/dev/null 2>&1 || true
+  kiri import orbstack --list
+  kiri import orbstack
+
+  if ! $yes; then
+    read -r -p "Import done. Uninstall OrbStack and delete its data? [y/N] " reply
+    [[ "$reply" == [yY]* ]] || { echo "Left OrbStack installed."; exit 0; }
+  fi
+  step "Uninstall OrbStack"
+  if $orb_cask; then
+    brew uninstall --zap --cask orbstack
+  else
+    echo "OrbStack isn't a Homebrew cask here; remove $orb_app by hand." >&2
+    exit 1
+  fi
+fi
+
+helper=/Library/PrivilegedHelperTools/dev.orbstack.OrbStack.privhelper
+daemon=/Library/LaunchDaemons/dev.orbstack.OrbStack.privhelper.plist
+if [[ -e "$helper" || -e "$daemon" ]]; then
+  step "Remove OrbStack's root helper (sudo)"
+  sudo launchctl bootout system/dev.orbstack.OrbStack.privhelper 2>/dev/null || true
+  sudo rm -f "$helper" "$daemon"
+fi
+
+docker context inspect orbstack >/dev/null 2>&1 && docker context rm orbstack >/dev/null
+
+plugins="$HOME/.docker/cli-plugins"
+if [[ -d "$plugins" ]]; then
+  for l in "$plugins"/*; do
+    [[ -L "$l" && ! -e "$l" ]] && { rm "$l"; echo "removed dangling plugin ${l##*/}"; }
+  done
+fi
+if [[ ! -e "$plugins/docker-compose" || ! -e "$plugins/docker-buildx" ]]; then
+  step "Relink Compose and buildx to Kiri"
+  kiri setup --use --no-profiles --no-domains
+fi
+
+kiri engine status >/dev/null 2>&1 || kiri start
+step "Check"
+kiri doctor
+docker compose version
