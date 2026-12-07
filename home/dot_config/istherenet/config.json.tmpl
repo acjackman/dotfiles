@@ -1,0 +1,36 @@
+{{- if eq .chezmoi.os "darwin" -}}
+{{- $pingURL := "" -}}
+{{- if hasKey . "istherenet_ping_url" -}}
+{{- $pingURL = .istherenet_ping_url -}}
+{{- end -}}
+{{- $isHTTP := ne $pingURL "" -}}
+{
+  "pingMethod": {{ if $isHTTP }}"http"{{ else }}"icmp"{{ end }},
+  "pingURL": {{ $pingURL | toJson }},
+  "pingIP": "1.1.1.1",
+  "pingIntervalSeconds": 5,
+  "pingTimeoutSeconds": {{ if $isHTTP }}3{{ else }}1{{ end }},
+  "pingSlowThresholdMilliseconds": {{ if $isHTTP }}0{{ else }}300{{ end }},
+  "lineHeight": 2,
+  "lineGradient": false,
+  "screen": "all",
+  "launchAtLogin": true,
+  "colors": {
+    "connected": "systemGreen",
+    "slow": "systemYellow",
+    "disconnected": "systemRed"
+  },
+  "fadeSeconds": {
+    "connected": 5,
+    "slow": 10,
+    "disconnected": 0
+  },
+  "sounds": {
+    "connected": "",
+    "slow": "",
+    "disconnected": "",
+    "volume": 0.7
+  },
+  "shellCommandOnStatusChange": ""
+}
+{{ end -}}

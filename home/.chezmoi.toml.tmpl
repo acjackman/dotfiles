@@ -25,6 +25,9 @@
 {{- if hasKey . "forgejo_host" }}
     forgejo_host = {{ .forgejo_host | quote }} # git: rewrite SSH → HTTPS (set locally; not in repo)
 {{- end }}
+{{- if hasKey . "istherenet_ping_url" }}
+    istherenet_ping_url = {{ .istherenet_ping_url | quote }} # IsThereNet HTTP check URL (set locally; not in repo)
+{{- end }}
 
 # Claude profile -> org UUID that its OAuth sign-in must belong to
 # (forceLoginOrgUUID). Machine-local: set by hand here, kept across re-init,

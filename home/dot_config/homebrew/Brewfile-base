@@ -215,3 +215,4 @@ cask "antinote"                            # Scratch notes (hammerspoon hyper+=)
 cask "cleanshot"                           # Screanshots
 cask "superwhisper"                        # Voice-to-text dictation with LLM
 cask "suspicious-package"                  # Inspect .pkg installers
+cask "istherenet"                          # Top-edge connection status line
