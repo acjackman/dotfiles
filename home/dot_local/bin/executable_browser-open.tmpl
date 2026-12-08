@@ -14,15 +14,16 @@ set -euo pipefail
 # from the machine-local chezmoi config, by browser:
 #
 #   [data.browser_profiles.chrome]    # brave, helium: same
-#       personal = { dir = "Profile 2", email = "me@gmail.com" }
 #       work     = { email = "me@work.com" }
+#       personal = { dir = "Profile 2" }
 #       scratch  = "Profile 3"        # a bare string: dir, or email if it has @
 #
-#   dir (chrome://version "Profile Path", last part) always routes right.
-#   email alone is looked up in the browser's Local State to find the dir;
-#   when that file can't be read (macOS app-data protection) it falls back to
-#   --profile-email, which with the browser already running opens the
-#   last-used profile instead (seen 2026-12). Give dir when you can.
+#   email: for profiles signed in to the browser itself (its sync account).
+#   It's the same on every machine. It's looked up in Local State for the dir,
+#   else passed as --profile-email. A profile only logged in to Google sites
+#   has no browser account, so email can't find it and the browser opens the
+#   last-used profile instead (seen 2026-12): give those the dir, the last part
+#   of "Profile Path" in chrome://version. dir wins when both are set.
 #   [data.browser_profiles.firefox]
 #       dev = "dev"                   # profile name (-P)
 #   [data.browser_profiles.orion]
@@ -150,8 +151,6 @@ chrome | brave | helium)
     if [[ -n "$profile" ]]; then
         "$bin" --profile-directory="$profile" "$@" &
     else
-        printf 'browser-open: %s: no dir for %s and Local State is unreadable; using --profile-email, which opens the last-used profile if %s is running. Set dir in [data.browser_profiles.%s].\n' \
-            "$NAME" "$email" "$browser" "$browser" >&2
         "$bin" --profile-email="$email" "$@" &
     fi
     ;;

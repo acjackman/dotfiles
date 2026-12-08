@@ -41,10 +41,9 @@
 
 # Browser profiles for browser-open / `,browser`, by browser then label.
 # Machine-local: set by hand here, kept across re-init, never committed.
-# chrome/brave/helium: { dir = "Profile 2", email = "me@gmail.com" } (either or
-# both; dir from chrome://version routes reliably) or a bare dir/email string.
-# firefox/orion: profile name. See ~/.local/bin/browser-open.
-# e.g. [data.browser_profiles.chrome] personal = { dir = "Profile 2" }
+# chrome/brave/helium: { email = "me@work.com" } for profiles signed in to the
+# browser, { dir = "Profile 2" } for ones that aren't, or a bare dir/email
+# string. firefox/orion: profile name. See ~/.local/bin/browser-open.
 {{- range $browser, $labels := (get . "browser_profiles" | default dict) }}
 [data.browser_profiles.{{ $browser }}]
 {{- range $label, $value := $labels }}

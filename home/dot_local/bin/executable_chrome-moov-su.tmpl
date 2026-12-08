@@ -5,6 +5,6 @@
 # Used as $BROWSER by `,gcloud-su-login` so the gcloud OAuth consent screen
 # lands on the SU account instead of whichever Chrome profile is frontmost.
 # The account is chrome.moov-su in [data.browser_profiles] (default: the SU
-# account); browser-open picks the profile by the name it's called under.
-exec -a chrome-moov-su "$HOME/.local/bin/browser-open" "$@"
+# account).
+exec "$HOME/.local/bin/browser-open" chrome-moov-su "$@"
 {{ end -}}
