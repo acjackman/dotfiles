@@ -17,7 +17,8 @@
 # T3 makes the worktree (`t3 thread start --worktree`), so worktrunk's hooks
 # run only through the project's "run on worktree create" script,
 # t3-worktree-hooks. A repo T3 doesn't know yet is added as a project with
-# that script (add_t3_project).
+# that script (add_t3_project). The issue is linked to the new thread
+# (link_issue) so T3 shows it in the sidebar.
 
 set -euo pipefail
 
@@ -168,10 +169,23 @@ t3_project_path() {
   done
 }
 
-# Thread already started for this issue: titles start with the issue ID.
+# Thread already started for this issue: the one the last successful run
+# logged (titles no longer carry the ID, and thread list doesn't show linked
+# issues), else one titled with the ID (threads from before that change).
 existing_thread_link() {
+  local logged=""
+  [[ -f "$log_file" ]] &&
+    logged=$(jq -r --arg i "$issue" 'select(.issue == $i and .exit == 0 and .thread != "") | .thread' "$log_file" | tail -n1)
   t3 thread list --project "$1" --json |
-    jq -r --arg i "$issue" '[.[] | select(.title == $i or (.title | startswith($i + " ")))][0].link // empty'
+    jq -r --arg i "$issue" --arg l "$logged" '
+      ([.[] | select($l != "" and (.link == $l or .threadId == $l))] +
+       [.[] | select(.title == $i or (.title | startswith($i + " ")))])[0].link // empty'
+}
+
+# Link for a thread id (start's JSON has the id but no link).
+thread_link() {
+  t3 thread list --project "$1" --json |
+    jq -r --arg t "$2" '[.[] | select(.threadId == $t)][0].link // empty'
 }
 
 # Hosted thread links (https://app.t3.codes/threads/<env>/<id>) open in the
@@ -182,13 +196,16 @@ reveal() {
   open "${link/#https:\/\/app.t3.codes\/threads\//t3code://threads/}"
 }
 
-# Title: issue ID plus the branch slug with any user/ prefix and the ID stripped.
+# Placeholder title until T3 generates one from the message (--generate-title):
+# the branch slug with any user/ prefix and the ID stripped, dashes as spaces.
+# No ID prefix: the linked issue (link_issue) shows the key beside the thread.
 thread_title() {
   local slug="${branch##*/}" lower
   lower=$(tr '[:upper:]' '[:lower:]' <<<"$issue")
   slug="${slug#"$lower"}"
   slug="${slug#-}"
-  printf '%s\n' "$issue${slug:+ $slug}"
+  slug="${slug//-/ }"
+  printf '%s\n' "${slug:-$issue}"
 }
 
 # The project's worktree-create script (see t3-worktree-hooks). Keep in step
@@ -222,7 +239,7 @@ add_t3_project() {
   t3 project add --title "$(basename "$repo")" "$t3_path" >/dev/null || die "t3 project add $t3_path failed"
   schema=$(mktemp "${TMPDIR:-/tmp}/linear-start-schema.XXXXXX")
   echo '{"type":"object","properties":{"ok":{"type":"boolean"},"error":{"type":"string"}},"required":["ok"]}' >"$schema"
-  out=$(t3 thread start --wait --json --title "$issue: T3 project setup" \
+  out=$(t3 thread start --wait --json --title ",linear-start: set up T3 project $(basename "$repo")" \
     --provider claudeAgent --model claude-haiku-5-5 --output-schema "$schema" \
     "$HOME/.t3/scratch" - <<EOF 2>&1
 Set up one T3 Code project, then stop. Use the T3 MCP tools only; change nothing else.
@@ -240,6 +257,31 @@ EOF
   fi
 }
 
+# Link the issue to the new thread so T3 shows it beside the thread. The CLI
+# has no link command, so (like add_t3_project) a short Haiku thread in the
+# scratch space calls link_issue. Runs after reveal so it never delays the
+# thread opening; a failure only warns.
+link_issue() {
+  local thread_id="$1" out ok schema
+  [[ -n "$thread_id" ]] || return 0
+  schema=$(mktemp "${TMPDIR:-/tmp}/linear-start-schema.XXXXXX")
+  echo '{"type":"object","properties":{"ok":{"type":"boolean"},"error":{"type":"string"}},"required":["ok"]}' >"$schema"
+  out=$(t3 thread start --wait --json --title ",linear-start: link $issue" \
+    --provider claudeAgent --model claude-haiku-5-5 --output-schema "$schema" \
+    "$HOME/.t3/scratch" - <<EOF 2>&1
+Link one Linear issue to one T3 Code thread, then stop. Use the T3 MCP tools only; change nothing else.
+1. Call link_issue with threadId "$thread_id" and key "$issue".
+2. Return ok=true if it succeeded (alreadyLinked counts), else ok=false with the error.
+3. If ok=true, settle this thread: t3_thread_organize with action "settle" and no threadId. Leave it active otherwise.
+EOF
+  ) && ok=$(jq -r '.output.ok // false' <<<"$out" 2>/dev/null) || ok=false
+  rm -f "$schema"
+  if [[ "$ok" != true ]]; then
+    echo ",linear-start: issue not linked to thread $thread_id: $out" >&2
+    noti -t ",linear-start $issue" -m "thread started, but the issue isn't linked to it" &>/dev/null || true
+  fi
+}
+
 default_base() {
   git -C "$repo" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main
 }
@@ -253,7 +295,7 @@ base=$(default_base)
 # the issue when it's empty, since thread start needs a message.
 message="${LINEAR_PROMPT:-Linear issue $issue (branch \`$branch\`). Use the Linear MCP to read it.}"
 
-args=(--title "$title" --worktree "$base" --branch "$branch" --json)
+args=(--title "$title" --generate-title --worktree "$base" --branch "$branch" --json)
 # T3 projects here have no default model, and thread start refuses without one.
 args+=(--provider claudeAgent --model "${model:-${LINEAR_START_MODEL:-claude-opus-5-5}}")
 
@@ -291,7 +333,9 @@ if ! out=$(t3 thread start "${args[@]}" "$t3_path" - <<<"$message" 2>"$err_file"
 fi
 rm -f "$err_file"
 # start's JSON has the threadId but no link; thread list has both.
-link=$(existing_thread_link "$t3_path" || true)
-thread=${link:-$(jq -r '.threadId // empty' <<<"$out" 2>/dev/null || true)}
+thread_id=$(jq -r '.threadId // empty' <<<"$out" 2>/dev/null || true)
+link=$(thread_link "$t3_path" "$thread_id" || true)
+thread=${link:-$thread_id}
 [[ -n "$thread" ]] || thread="$out"
 reveal "$link"
+link_issue "$thread_id"
