@@ -1,0 +1,170 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# browser-open - Open URLs in a named browser, or a named profile of one.
+#
+# Usage: browser-open NAME [url...]   NAME is <browser> or <browser>-<label>
+#        browser-open --list          NAMEs whose browser is installed here
+#
+# Also runs under any other name (a symlink, or the chrome-moov-su wrapper's
+# exec): it then takes that name as NAME. `,browser` exports such a symlink as
+# $BROWSER, because tools differ on whether $BROWSER may carry arguments.
+#
+# Browsers: chrome brave helium firefox orion safari ladybird. Profiles come
+# from the machine-local chezmoi config, by browser:
+#
+#   [data.browser_profiles.chrome]    # brave, helium: same
+#       personal = { dir = "Profile 2", email = "me@gmail.com" }
+#       work     = { email = "me@work.com" }
+#       scratch  = "Profile 3"        # a bare string: dir, or email if it has @
+#
+#   dir (chrome://version "Profile Path", last part) always routes right.
+#   email alone is looked up in the browser's Local State to find the dir;
+#   when that file can't be read (macOS app-data protection) it falls back to
+#   --profile-email, which with the browser already running opens the
+#   last-used profile instead (seen 2026-12). Give dir when you can.
+#   [data.browser_profiles.firefox]
+#       dev = "dev"                   # profile name (-P)
+#   [data.browser_profiles.orion]
+#       personal = "Personal"         # profile name ("Orion - Personal.app")
+#
+# Safari and Ladybird have no profiles you can pick from the command line.
+
+{{- $profiles := dict }}
+{{- range $browser, $labels := (get . "browser_profiles" | default dict) }}
+{{-   $_ := set $profiles $browser (deepCopy $labels) }}
+{{- end }}
+{{- if has "moov" .extras }}
+{{-   $chrome := get $profiles "chrome" | default dict }}
+{{-   if not (hasKey $chrome "moov-su") }}
+{{-     $_ := set $chrome "moov-su" "adam.jackman.su@moov.io" }}
+{{-   end }}
+{{-   $_ := set $profiles "chrome" $chrome }}
+{{- end }}
+
+# NAME|browser|profile|email, rendered from the chezmoi config. "|", not a
+# tab: read collapses runs of whitespace IFS, which would drop empty fields.
+PROFILES="
+{{- range $browser, $labels := $profiles }}
+{{-   range $label, $value := $labels }}
+{{-     if kindIs "map" $value }}
+{{ $browser }}-{{ $label }}|{{ $browser }}|{{ get $value "dir" }}|{{ get $value "email" }}
+{{-     else if contains "@" (toString $value) }}
+{{ $browser }}-{{ $label }}|{{ $browser }}||{{ $value }}
+{{-     else }}
+{{ $browser }}-{{ $label }}|{{ $browser }}|{{ $value }}|
+{{-     end }}
+{{-   end }}
+{{- end }}
+"
+BROWSERS=(chrome brave helium firefox orion safari ladybird)
+
+die() {
+    printf 'browser-open: %s\n' "$1" >&2
+    exit 1
+}
+
+# Print the .app path for a browser, or nothing if it isn't installed.
+app_path() {
+    local name
+    case "$1" in
+    chrome) name="Google Chrome" ;;
+    brave) name="Brave Browser" ;;
+    helium) name="Helium" ;;
+    firefox) name="Firefox" ;;
+    orion) name="Orion" ;;
+    safari) name="Safari" ;;
+    ladybird) name="Ladybird" ;;
+    *) return 0 ;;
+    esac
+    local dir
+    for dir in /Applications "$HOME/Applications" /System/Cryptexes/App/System/Applications; do
+        [[ -d "$dir/$name.app" ]] && { printf '%s\n' "$dir/$name.app"; return 0; }
+    done
+    return 0
+}
+
+if [[ "${1:-}" == --list ]]; then
+    for b in "${BROWSERS[@]}"; do
+        [[ -n "$(app_path "$b")" ]] || continue
+        printf '%s\n' "$b"
+        while IFS='|' read -r name browser _; do
+            [[ "$browser" == "$b" ]] && printf '%s\n' "$name"
+        done <<<"$PROFILES"
+    done
+    exit 0
+fi
+
+NAME="${0##*/}"
+if [[ "$NAME" == browser-open ]]; then
+    [[ $# -ge 1 ]] || die "usage: browser-open NAME [url...] | --list"
+    NAME="$1"
+    shift
+fi
+
+browser="" profile="" email=""
+if [[ " ${BROWSERS[*]} " == *" $NAME "* ]]; then
+    browser="$NAME"
+else
+    while IFS='|' read -r name b p e; do
+        [[ "$name" == "$NAME" ]] && { browser="$b" profile="$p" email="$e"; break; }
+    done <<<"$PROFILES"
+fi
+[[ -n "$browser" ]] || die "unknown browser '$NAME'; try: browser-open --list
+Profiles live in [data.browser_profiles.<browser>] in ~/.config/chezmoi/chezmoi.toml."
+
+app="$(app_path "$browser")"
+[[ -n "$app" ]] || die "$browser is not installed"
+
+# Print the profile dir signed in as $2 from browser $1's Local State, or
+# nothing when the file is unreadable (macOS app-data protection) or no match.
+profile_dir_for_email() {
+    local state
+    case "$1" in
+    chrome) state="$HOME/Library/Application Support/Google/Chrome/Local State" ;;
+    brave) state="$HOME/Library/Application Support/BraveSoftware/Brave-Browser/Local State" ;;
+    *) return 0 ;;
+    esac
+    [[ -r "$state" ]] || return 0
+    jq -r --arg e "$2" \
+        'first(.profile.info_cache | to_entries[] | select(.value.user_name == $e) | .key) // empty' \
+        "$state" 2>/dev/null || true
+}
+
+# No profile: let Launch Services hand the URLs to the running instance.
+if [[ -z "$profile" && -z "$email" ]]; then
+    exec open -a "$app" "$@"
+fi
+
+# Binaries are backgrounded: callers like gcloud wait on $BROWSER, and the
+# browser does not exit until quit.
+case "$browser" in
+chrome | brave | helium) ;;
+*) [[ -n "$profile" ]] || die "$NAME: $browser profiles take a name (or dir), not an email" ;;
+esac
+
+case "$browser" in
+chrome | brave | helium)
+    bin="$app/Contents/MacOS/$(basename "$app" .app)"
+    [[ -n "$profile" ]] || profile="$(profile_dir_for_email "$browser" "$email")"
+    if [[ -n "$profile" ]]; then
+        "$bin" --profile-directory="$profile" "$@" &
+    else
+        printf 'browser-open: %s: no dir for %s and Local State is unreadable; using --profile-email, which opens the last-used profile if %s is running. Set dir in [data.browser_profiles.%s].\n' \
+            "$NAME" "$email" "$browser" "$browser" >&2
+        "$bin" --profile-email="$email" "$@" &
+    fi
+    ;;
+firefox)
+    "$app/Contents/MacOS/firefox" -P "$profile" "$@" &
+    ;;
+orion)
+    shopt -s nullglob
+    apps=("$HOME/Applications/Orion/Orion Profiles/"*/"Orion - $profile.app")
+    [[ ${#apps[@]} -gt 0 ]] || die "no Orion profile named '$profile' (Orion > Settings > Profiles)"
+    exec open -a "${apps[0]}" "$@"
+    ;;
+*)
+    die "$browser has no command-line profiles; drop the profile from $NAME"
+    ;;
+esac

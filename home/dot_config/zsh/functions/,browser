@@ -1,0 +1,32 @@
+# -*- mode: zsh -*- vim: ft=zsh
+
+# ,browser - Pick a browser (or browser profile) with fzf and export $BROWSER
+#
+# Usage: ,browser [query]
+#
+# Lists `browser-open --list` (installed browsers, plus the profiles in
+# [data.browser_profiles] of the chezmoi config) and "default", which unsets
+# $BROWSER so tools fall back to the macOS default browser. A query matching one
+# entry picks it without the picker. Must be a function: it exports into the shell.
+#
+# $BROWSER becomes a symlink to browser-open named after the pick, since tools
+# differ on whether $BROWSER may carry arguments.
+
+local pick
+pick="$(
+  { print default; browser-open --list } |
+    fzf --height=~40% --reverse --select-1 --exit-0 \
+      --prompt='BROWSER> ' --header="current: ${${BROWSER:t}:-default}" \
+      --query="${1:-}"
+)" || return 1
+
+if [[ "$pick" == default ]]; then
+  unset BROWSER
+  print "BROWSER unset (macOS default browser)"
+  return
+fi
+
+local dir="${XDG_STATE_HOME:-$HOME/.local/state}/browser-open"
+mkdir -p "$dir" && ln -sf "$HOME/.local/bin/browser-open" "$dir/$pick" || return 1
+export BROWSER="$dir/$pick"
+print "BROWSER=$BROWSER"
