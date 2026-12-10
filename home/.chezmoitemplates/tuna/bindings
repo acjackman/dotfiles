@@ -414,3 +414,19 @@ label = 'Brain'
                 presentation = 'automatic'
                 subjectIdentifiers = [ 'text:brain-terminal' ]
                 type = 'savedCommand'
+
+[[comboMode.bindings]]
+key = '='
+label = 'Antinote'
+
+    [comboMode.bindings.destination]
+    type = 'url'
+    url = 'antinote://x-callback-url/hotkey'
+
+[[comboMode.bindings]]
+key = '+'
+label = 'New Antinote'
+
+    [comboMode.bindings.destination]
+    type = 'url'
+    url = 'antinote://x-callback-url/createNote?content=math%0A'

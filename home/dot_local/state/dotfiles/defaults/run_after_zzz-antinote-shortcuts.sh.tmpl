@@ -1,0 +1,7 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+# Enforce the Antinote shortcuts listed in WANT, quitting and relaunching the
+# app only when one has drifted. Every apply, silent unless it changes
+# something; see .chezmoi-hooks/antinote-shortcuts.py at the repo root.
+exec python3 -I "$CHEZMOI_SOURCE_DIR/../.chezmoi-hooks/antinote-shortcuts.py"
+{{ end -}}

@@ -103,6 +103,8 @@ App settings that live in a `defaults` domain are one TOML file per app (or per 
 - **`"key" = { unset = true }`**: managed, deleted by apply
 - **not listed**: ignored (window frames, runtime toggles, app state)
 
+A value that is one blob holding many settings with churning ids (Antinote's `keyboardShortcuts`) stays out of the TOML. Instead a `run_after_` script patches only the managed fields: `.chezmoi-hooks/antinote-shortcuts.py` quits the app, writes the blob, relaunches it and checks the value held.
+
 Use `<app>.toml.tmpl` only for values that differ per machine; a template that renders empty means "not on this machine" (e.g. `keepingyouawake`, work only). Keep the rest of the app in a plain file (`cleanshotx.toml` + `cleanshotx-paths.toml.tmpl`): `chezmoi re-add` never writes into templates. Floats compare at 32-bit precision, because that's what `defaults write -float` stores.
 
 The target `~/.local/state/dotfiles/defaults/<app>.toml` holds the **live** values, not the desired ones: `.chezmoi-hooks/defaults-sync.py snapshot` rewrites it from the plist before every chezmoi command (`hooks.read-source-state.pre`). So `chezmoi diff`/`status` show settings changed in the app, `chezmoi re-add <target>` takes them into the source, and `run_after_zz-apply-defaults.sh` pushes the deployed file into the plist. A setting changed in the app makes apply ask "has changed since chezmoi last wrote it?" like any edited file; without a TTY it stops there. Show the user `chezmoi diff` and let them choose re-add or overwrite. Never `--force`. The script is `zz-` because chezmoi ran an earlier-sorting `run_after_` script before writing the TOML beside it.

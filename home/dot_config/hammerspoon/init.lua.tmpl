@@ -228,7 +228,6 @@ local singleapps = {
   { "r", browser },
   { "f", "Finder" },
   { "n", "Obsidian" },
-  { "=", "Antinote" },
   { "e", editor },
 }
 for _, app in ipairs(singleapps) do
@@ -361,6 +360,65 @@ ghosttyCmdN = hs.eventtap.new({hs.eventtap.event.types.keyDown}, function(event)
   return false
 end)
 ghosttyCmdN:start()
+
+-- Antinote: center new windows on the main screen. AeroSpace floats them
+-- (on-window-detected) but can't position them. The short delay lets
+-- AeroSpace finish floating the window before we move it.
+antinoteFilter = hs.window.filter.new(false):setAppFilter("Antinote", { visible = true })
+antinoteFilter:subscribe(hs.window.filter.windowCreated, function(win)
+  hs.timer.doAfter(0.15, function()
+    if win:isStandard() then
+      win:centerOnScreen(hs.screen.primaryScreen())
+      win:focus()
+    end
+  end)
+end)
+
+-- Antinote: Ctrl+Space q q closes its window, matching the nvim/Rex quit chord. The
+-- Ctrl+Space hotkey is only enabled while Antinote is frontmost, so Rex and
+-- tmux keep their leader everywhere else. Escape or 1.5s idle cancels.
+antinoteQuit = hs.hotkey.modal.new()
+antinoteQuit.pending = false
+antinoteQuit.timer = nil
+function antinoteQuit:entered()
+  self.pending = false
+  self.timer = hs.timer.doAfter(1.5, function() self:exit() end)
+end
+function antinoteQuit:exited()
+  if self.timer then self.timer:stop() end
+end
+antinoteQuit:bind({}, "q", function()
+  if antinoteQuit.pending then
+    antinoteQuit:exit()
+    local app = hs.application.get("com.chabomakers.Antinote")
+    if not app then return end
+    local win = app:focusedWindow()
+    if win then
+      win:close()
+    else
+      -- The Traditional Menu Bar popover isn't an AX window; let Antinote close it.
+      hs.eventtap.keyStroke({ "cmd" }, "w", 0, app)
+    end
+  else
+    antinoteQuit.pending = true
+  end
+end)
+antinoteQuit:bind({}, "escape", function() antinoteQuit:exit() end)
+antinoteLeader = hs.hotkey.new({ "ctrl" }, "space", function() antinoteQuit:enter() end)
+antinoteWatcher = hs.application.watcher.new(function(_, event, app)
+  if not app or app:bundleID() ~= "com.chabomakers.Antinote" then return end
+  if event == hs.application.watcher.activated then
+    antinoteLeader:enable()
+  elseif event == hs.application.watcher.deactivated or event == hs.application.watcher.terminated then
+    antinoteLeader:disable()
+    antinoteQuit:exit()
+  end
+end)
+antinoteWatcher:start()
+do
+  local front = hs.application.frontmostApplication()
+  if front and front:bundleID() == "com.chabomakers.Antinote" then antinoteLeader:enable() end
+end
 
 -- URL event handler for wallpaper rotation
 hs.urlevent.bind("rotate-wallpapers", function(eventName, params, senderPID, fullURL)

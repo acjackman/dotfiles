@@ -354,6 +354,11 @@ run = ['layout tiling', 'move-node-to-workspace G']
 if.app-id = 'com.ikryanov.clipbook'
 run = ['layout floating']
 
+# Hammerspoon centers it on the main screen (AeroSpace has no center command)
+[[on-window-detected]]
+if.app-id = 'com.chabomakers.Antinote'
+run = 'layout floating'
+
 [[on-window-detected]]
 if.app-id = 'com.superduper.superwhisper'
 run = 'layout floating'

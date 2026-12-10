@@ -1,0 +1,44 @@
+# Antinote. Sandboxed: its prefs live in the app container, so apply from a
+# terminal with Full Disk Access (e.g. Rex), or the push is skipped.
+# Restart Antinote to pick up changes. Antinote also syncs prefs over iCloud
+# (syncPreferencesWithICloud), so a change on another Mac can land here too.
+domain = "com.chabomakers.Antinote"
+
+[values]
+# Menu bar mode: "menuOnly" = Pseudo Menu Bar (a real window AeroSpace floats
+# and Hammerspoon centers); "trueMenuApp" = Traditional Menu Bar (fixed popover)
+"appIconPreference" = "menuOnly"
+
+# Editor
+"fontSize" = "L"
+"vimModeEnabled" = true
+"launchWithNewNote" = true
+"showTimestamp" = true
+"showCreatedDate" = false
+"showNoteCount" = true
+
+# Appearance
+"translucentWindow" = true
+"translucentAmount" = 0.0
+"solidBarsInTransparencyMode" = true
+
+# Extensions
+"ExtensionsPreferences_Global.enableExtensions" = true
+"ExtensionsPreferences_Global.enableExtensionLogs" = false
+
+# Export
+"exportQuickIntegration" = "Markdown"
+"exportGeneralUseFirstLineAsTitle" = false
+"exportAppleNotesEnabled" = false
+"exportBearEnabled" = false
+"exportObsidianEnabled" = false
+"exportCustomEnabled" = false
+
+# Sync
+"syncWithICloud" = true
+"syncPreferencesWithICloud" = true
+
+# Updates
+"SUAutomaticallyUpdate" = true
+"SUEnableAutomaticChecks" = true
+"SUSendProfileInfo" = false
