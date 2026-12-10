@@ -18,3 +18,10 @@
 
 # Installed by `rex skill setup` (run_after_ensure-rex-agent-setup.sh) inside the exact agents/skills dir
 .config/agents/skills/rex
+
+# Cursor editor (cask grok-build-app) is moov-only: see Brewfile-moov
+{{ if not (has "moov" .extras) -}}
+Library/Application Support/Cursor
+Library/Application Support/Cursor/**
+.config/lazygit/cursor.yml
+{{ end -}}

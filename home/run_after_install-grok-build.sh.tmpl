@@ -1,0 +1,51 @@
+{{ if and (eq .chezmoi.os "darwin") (has "moov" .extras) -}}
+#!/usr/bin/env bash
+#
+# Install the Grok Build CLI (xAI's unified build) and retire the Cursor CLI it
+# replaces. Moov only, like the Cursor editor (cask grok-build-app,
+# Brewfile-moov). T3 Code's "Grok Build" provider (driver `cursor`) runs
+# `cursor-agent`, which the unified build answers to, and so does the editor's
+# `cursor agent`. Its installer links ~/.local/bin/cursor-agent to itself only
+# where that name is free, so the Cursor CLI's copy goes first.
+#
+# Homebrew has no cask or formula for the CLI (grok-build-app is only the
+# editor), so this uses the direct installer on its stable channel.
+#
+# Runs on every apply and exits after a few file tests once done. The build
+# updates itself with `grok update` (topgrade runs it); this never upgrades.
+set -euo pipefail
+
+bin="$HOME/.local/bin"
+cursor_cli="$HOME/.local/share/cursor-agent"
+grok_home="${GROK_HOME:-$HOME/.grok}"
+
+# The Cursor CLI: its links into ~/.local/share/cursor-agent, then the versions.
+if [[ -d "$cursor_cli" ]]; then
+  echo "grok: removing the Cursor CLI"
+  for name in agent cursor-agent; do
+    if [[ -L "$bin/$name" && "$(readlink "$bin/$name")" == "$cursor_cli/"* ]]; then
+      rm -f "$bin/$name"
+    fi
+  done
+  rm -rf "$cursor_cli"
+fi
+# The `cursor` shim it writes, which only forwards to the app or the agent.
+if [[ -f "$bin/cursor" && ! -L "$bin/cursor" ]] &&
+  grep -q 'No Cursor IDE installation found' "$bin/cursor"; then
+  rm -f "$bin/cursor"
+fi
+
+if [[ ! -x "$grok_home/bin/agent-host" ]]; then
+  echo "grok: installing the Grok Build CLI"
+  # With ~/.local/bin on PATH the installer leaves the shell rc files alone.
+  if ! curl -fsSL https://x.ai/cli/unified/install.sh | PATH="$bin:$PATH" bash; then
+    echo "warning: grok install failed; retrying on the next apply" >&2
+    exit 0
+  fi
+fi
+
+# An install made while the Cursor CLI held cursor-agent never got the link.
+if [[ ! -e "$bin/cursor-agent" && ! -L "$bin/cursor-agent" ]]; then
+  ln -s agent-host "$bin/cursor-agent"
+fi
+{{ end -}}

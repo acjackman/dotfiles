@@ -27,4 +27,12 @@ uninstall_cask "raycast"
 uninstall_cask "ovim"
 uninstall_cask "hazeover"
 
+{{ if not (has "moov" .extras) -}}
+# The Cursor editor (cask grok-build-app, renamed from cursor) is moov-only
+# (Brewfile-moov). Elsewhere T3 Code drives the Grok Build CLI instead
+# (home/run_after_install-grok-build.sh.tmpl).
+uninstall_cask "grok-build-app"
+uninstall_cask "cursor"
+{{ end -}}
+
 {{ end -}}

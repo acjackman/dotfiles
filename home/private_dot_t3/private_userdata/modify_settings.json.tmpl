@@ -3,11 +3,16 @@
 # modify_client-settings.json for why); UI state like projectSettingsFolded,
 # the speech post-processing model and codex setupMode are left to T3.
 # T3 writes this one pretty-printed with 2-space indent.
+# Grok Build (driver `cursor`) only on moov, where its CLI is installed
+# (run_after_install-grok-build.sh.tmpl).
 set -eu
 managed='{
   "idleCompaction": "onReturn",
   "providerInstances": {
     "codex": { "driver": "codex", "enabled": true }
+{{- if has "moov" .extras }},
+    "cursor": { "driver": "cursor", "displayName": "Grok Build", "enabled": true }
+{{- end }}
   }
 }'
 live=$(cat)
