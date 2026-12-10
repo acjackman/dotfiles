@@ -44,11 +44,15 @@ export function buildConfig(extras) {
       browser: extras.meet_app_path,
     },
     {
-      match: (url) => {
+      match: (url, options) => {
         if (url.host !== "linear.app") return false;
         if (url.search.includes("noRedirect=1")) return false;
+        // Linear hands links it can't handle itself (e.g. OAuth consent for
+        // local tools) to the browser; sending them back loops forever.
+        const opener = options && options.opener;
+        if (opener && opener.bundleId === "com.linear") return false;
         const nonWorkspacePaths =
-          /^\/(docs|changelog|help|settings|login|signup|api|blog|integrations|customers|pricing|about|readme|method)(\/|$)/;
+          /^\/(docs|changelog|help|settings|login|signup|oauth|api|blog|integrations|customers|pricing|about|readme|method)(\/|$)/;
         return url.pathname !== "/" && !nonWorkspacePaths.test(url.pathname);
       },
       url: { protocol: "linear" },

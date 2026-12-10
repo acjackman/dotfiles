@@ -63,11 +63,11 @@ function matchWildcard(pattern, str) {
   return new RegExp(`^${final}$`).test(str);
 }
 
-function isMatch(match, url) {
-  if (Array.isArray(match)) return match.some((m) => isMatch(m, url));
+function isMatch(match, url, opener = null) {
+  if (Array.isArray(match)) return match.some((m) => isMatch(m, url, opener));
   if (typeof match === "string") return match !== "" && matchWildcard(match, url.href);
   if (match instanceof RegExp) return match.test(url.href);
-  if (typeof match === "function") return match(url, { opener: null });
+  if (typeof match === "function") return match(url, { opener });
   return false;
 }
 
@@ -106,13 +106,14 @@ function applyRewrites(config, urlString) {
   return url;
 }
 
-function resolveHandlerForUrl(config, url) {
-  return config.handlers.find((h) => isMatch(h.match, url)) ?? null;
+function resolveHandlerForUrl(config, url, opener = null) {
+  return config.handlers.find((h) => isMatch(h.match, url, opener)) ?? null;
 }
 
 // Full pipeline, as Finicky runs it: rewrites first, then the first handler.
-function resolveHandler(config, urlString) {
-  return resolveHandlerForUrl(config, applyRewrites(config, urlString));
+// `opener` mimics Finicky's { name, bundleId, path } for the launching app.
+function resolveHandler(config, urlString, opener = null) {
+  return resolveHandlerForUrl(config, applyRewrites(config, urlString), opener);
 }
 
 function browserName(handler) {
@@ -124,8 +125,8 @@ function browserName(handler) {
   return null;
 }
 
-function routesTo(config, urlString) {
-  return browserName(resolveHandler(config, urlString));
+function routesTo(config, urlString, opener = null) {
+  return browserName(resolveHandler(config, urlString, opener));
 }
 
 // ---------------------------------------------------------------------------
@@ -232,6 +233,29 @@ for (const { name, data } of fixtures) {
       it("noRedirect=1 forces default browser even for workspace URLs", () => {
         assert.notEqual(
           routesTo(config, "https://linear.app/moov/issue/INFRA-100?noRedirect=1"),
+          "Linear",
+        );
+      });
+
+      // Linear hands links it can't handle (e.g. OAuth consent for local
+      // tools) to the browser; bouncing them back loops forever.
+      const linearOpener = { name: "Linear", bundleId: "com.linear", path: "/Applications/Linear.app" };
+
+      it("never routes links opened by the Linear app back to Linear", () => {
+        assert.notEqual(
+          routesTo(config, "https://linear.app/moov/issue/INFRA-4513", linearOpener),
+          "Linear",
+        );
+      });
+
+      it("still routes workspace links from other apps to Linear", () => {
+        const slack = { name: "Slack", bundleId: "com.tinyspeck.slackmacgap", path: "/Applications/Slack.app" };
+        assert.equal(routesTo(config, "https://linear.app/moov/issue/INFRA-4513", slack), "Linear");
+      });
+
+      it("opens OAuth authorize links in the browser", () => {
+        assert.notEqual(
+          routesTo(config, "https://linear.app/oauth/authorize?response_type=code&client_id=x&redirect_uri=http%3A%2F%2Flocalhost%3A47653%2Fcallback"),
           "Linear",
         );
       });
