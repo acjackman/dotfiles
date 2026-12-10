@@ -75,9 +75,10 @@ function stub(name, body) {
   chmodSync(p, 0o755);
 }
 
-function setPrefs(shortcuts) {
+function setPrefs(shortcuts, appIconPreference = "trueMenuApp") {
   writeFileSync(path.join(state, "prefs.json"), JSON.stringify({
     fontSize: "L",
+    appIconPreference,
     ...(shortcuts && { keyboardShortcuts: JSON.stringify(shortcuts) }),
   }));
 }
@@ -160,6 +161,15 @@ describe("antinote-shortcuts", () => {
     assert.match(log, /open -g -b com\.chabomakers\.Antinote/);
     assert.match(r.stdout, /click its menu bar icon/);
     assert.equal(byAction("globalShowApp").key, "");
+  });
+
+  it("skips the menu bar note in Pseudo Menu Bar mode", () => {
+    setPrefs(SHORTCUTS, "menuOnly");
+    touchRunning();
+    const r = run();
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /set globalShowApp/);
+    assert.doesNotMatch(r.stdout, /menu bar/);
   });
 
   it("fails without writing when Antinote won't quit", () => {

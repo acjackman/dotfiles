@@ -63,9 +63,13 @@ def blocked() -> bool:
     return False
 
 
-def read_shortcuts() -> list[dict[str, Any]] | None:
+def read_prefs() -> dict[str, Any]:
     r = subprocess.run(["defaults", "export", DOMAIN, "-"], capture_output=True, check=True)
-    blob = plistlib.loads(r.stdout).get(KEY)
+    return plistlib.loads(r.stdout)
+
+
+def read_shortcuts(prefs: dict[str, Any]) -> list[dict[str, Any]] | None:
+    blob = prefs.get(KEY)
     return None if blob is None else json.loads(blob)
 
 
@@ -129,7 +133,8 @@ def main() -> None:
             )
         return
 
-    shortcuts = read_shortcuts()
+    prefs = read_prefs()
+    shortcuts = read_shortcuts(prefs)
     if shortcuts is None:
         return  # Antinote hasn't saved shortcuts yet; it writes defaults on first change
     stale = drift(shortcuts)
@@ -146,7 +151,7 @@ def main() -> None:
         subprocess.run(["open", "-g", "-b", DOMAIN], check=True)
         time.sleep(SETTLE)
 
-    still = drift(read_shortcuts() or [])
+    still = drift(read_shortcuts(read_prefs()) or [])
     if still:
         fail(
             f"{', '.join(still)} reverted after writing; Antinote or its iCloud prefs "
@@ -154,9 +159,10 @@ def main() -> None:
         )
     stamp()
     say(f"set {', '.join(stale)}")
-    if was_running:
+    if was_running and prefs.get("appIconPreference") == "trueMenuApp":
         # In Traditional Menu Bar mode a relaunched Antinote ignores URL and
-        # hotkey shows until its popover has been opened once by hand.
+        # hotkey shows until its popover has been opened once by hand. Pseudo
+        # Menu Bar ("menuOnly") shows its window straight away.
         say("relaunched; click its menu bar icon once before Tuna's leader = / + work")
 
 
