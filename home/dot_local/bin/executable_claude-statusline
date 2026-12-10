@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# claude-statusline: prepend a profile badge (T3 colors) to wt's Claude status line.
+set -euo pipefail
+
+profile=""
+if [[ -n "${CLAUDE_CONFIG_DIR:-}" ]]; then
+    cfg="${CLAUDE_CONFIG_DIR%/}"
+    if [[ "$cfg" != "$HOME/.claude" ]]; then
+        profile="$(basename "$cfg")"
+    fi
+fi
+
+# Colors match T3 Code providerInstances (~/.t3/userdata/settings.json), with
+# Moov using the company brand green (#77d656).
+fg="255;255;255"
+case "$profile" in
+    personal)
+        label="Personal"
+        bg="37;99;235"   # #2563eb
+        ;;
+    moov-team)
+        label="Moov"
+        fg="0;0;0"
+        bg="119;214;86"  # #77d656
+        ;;
+    moov-api)
+        label="API"
+        bg="82;82;91"    # #52525b (neutral, matching T3 API default)
+        ;;
+    "")
+        label="default"
+        bg="220;38;38"   # #dc2626 (warning: ~/.claude)
+        ;;
+    *)
+        label="$profile"
+        bg="82;82;91"
+        ;;
+esac
+
+badge="\033[1;38;2;${fg};48;2;${bg}m ${label} \033[0m"
+
+wt_out=""
+if command -v wt >/dev/null 2>&1; then
+    wt_out="$(wt list statusline --format=claude-code)" || wt_out=""
+fi
+
+if [[ -n "$wt_out" ]]; then
+    printf '%b %s\n' "$badge" "$wt_out"
+else
+    printf '%b\n' "$badge"
+fi
