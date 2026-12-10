@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Linear workbench "Open in → Custom script" for a local-worker worktree
+# (`openWorktree` in ~/.linear/coding-tools.json). Shows a Rex session for
+# the worktree, creating it there if none matches: labelled with the issue
+# identifier, else the worktree folder's name.
+#
+# Only runs when clicked, so it does no setup: worktrunk hooks run when an
+# agent session starts there (claude-linear-worktree-setup).
+#
+# Usage: ,linear-open-worktree WORKDIR [ISSUE-ID]
+set -euo pipefail
+
+for p in /opt/homebrew/bin /usr/local/bin "$HOME/.local/bin"; do
+  [[ -d "$p" ]] && [[ ":$PATH:" != *":$p:"* ]] && export PATH="$p:$PATH"
+done
+
+dir="${1:?usage: ,linear-open-worktree WORKDIR [ISSUE-ID]}"
+label="${2:-}"
+[[ -n "$label" ]] || label="$(basename "$dir")"
+
+if ! rex-open "$label" "$dir"; then
+  command -v noti >/dev/null && noti -t ",linear-open-worktree" -m "rex-open failed for $label"
+  exit 1
+fi

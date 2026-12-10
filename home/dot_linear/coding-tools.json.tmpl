@@ -8,5 +8,10 @@
       "LINEAR_PROJECT_NAME",
       "LINEAR_ISSUE_BRANCH_NAME"
     ]
+  },
+  "openWorktree": {
+    "path": "{{ .chezmoi.homeDir }}/.local/bin/,linear-open-worktree",
+    "args": ["{{"{{"}}workDir{{"}}"}}", "{{"{{"}}issue.identifier{{"}}"}}"],
+    "terminal": false
   }
 }

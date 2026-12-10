@@ -1,0 +1,27 @@
+#!/bin/sh
+# Linear local coding worker settings. A modify_ script, not a plain file:
+# the Linear app and worker own this file (targets, channel, other settings
+# changed in the app), so we only set the two keys below and keep everything
+# else.
+#
+# targets.claude.configDir: the worker sets CLAUDE_CONFIG_DIR from it, so
+# workbench Claude sessions run on the moov-api profile (its login, settings
+# and hooks) instead of ~/.claude.
+#
+# vcs.knownCheckouts: add ~/dev/moov, keeping existing entries. The worker expands a
+# folder to its children that hold .git or .jj (one level down), so
+# ~/dev/moov covers ~/dev/moov/infra etc., and new checkouts of those repos
+# start from the local repo instead of a fresh clone.
+# Moov machines only, and ignored in .chezmoiignore until the worker has
+# written this file.
+set -eu
+dirs=$(jq -nc --arg d "$HOME/dev/moov" '[$d]')
+live=$(cat)
+[ -n "$live" ] || live='{}'
+printf '%s\n' "$live" | jq --arg home "$HOME" --argjson dirs "$dirs" '
+  def norm: sub("^~/"; $home + "/") | rtrimstr("/");
+  (.vcs.knownCheckouts // []) as $have
+  | ($have | map(norm)) as $seen
+  | .vcs.knownCheckouts = $have + [ $dirs[] | select(. as $d | $seen | index([$d]) | not) ]
+  | .targets.claude.configDir = "~/.config/claude/profiles/moov-api"
+'

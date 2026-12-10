@@ -56,6 +56,17 @@
         }
       ],
       "match_key": "t3-session-context"
+    },
+    {
+      "matcher": "startup",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "~/.local/bin/claude-linear-worktree-setup",
+          "timeout": 600
+        }
+      ],
+      "match_key": "claude-linear-worktree-setup"
     }
   ],
   "Stop": [

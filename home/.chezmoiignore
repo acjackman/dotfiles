@@ -25,3 +25,9 @@ Library/Application Support/Cursor
 Library/Application Support/Cursor/**
 .config/lazygit/cursor.yml
 {{ end -}}
+
+# Linear local coding worker settings: moov only, merged once the worker has written them
+{{ if or (not (has "moov" .extras)) (not (stat (joinPath .chezmoi.homeDir ".linear/local-coding-worker/config.json"))) -}}
+.linear/local-coding-worker
+.linear/local-coding-worker/**
+{{ end -}}

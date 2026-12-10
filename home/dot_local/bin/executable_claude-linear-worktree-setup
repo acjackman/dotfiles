@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Claude Code SessionStart hook: run worktrunk's creation hooks in a Linear
+# local-coding-worker worktree, once per worktree.
+#
+# The worker makes its own worktrees (default under
+# ~/.linear/local-coding-worker/worktrees/), so `wt switch --create` never
+# runs. Its own setup hook, `.linear/worktrees.json`, is only read from the
+# repo's committed tree, with no user-level override, and Linear's
+# `openWorktree` custom script only runs when you click it. The worker starts
+# Claude with default setting sources on its target's configDir (moov-api on
+# moov machines, else ~/.claude), and every profile gets the generated hooks,
+# so this hook is the first personal code that runs in a new worktree before
+# the agent's first turn.
+#
+# Outside the worker's worktrees it exits at once. Output goes to stderr and
+# the log, never stdout (SessionStart stdout lands in the model's context).
+set -uo pipefail
+
+for p in /opt/homebrew/bin /usr/local/bin "$HOME/.local/bin"; do
+  [[ -d "$p" ]] && [[ ":$PATH:" != *":$p:"* ]] && export PATH="$p:$PATH"
+done
+
+base="${LINEAR_WORKTREES_BASE:-$HOME/.linear/local-coding-worker/worktrees}"
+
+cwd="$(jq -r '.cwd // empty' 2>/dev/null)"
+[[ -n "$cwd" ]] || cwd="$PWD"
+case "$cwd/" in
+  "$base"/*) ;;
+  *) exit 0 ;;
+esac
+
+root="$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null)" || exit 0
+gitdir="$(git -C "$root" rev-parse --absolute-git-dir 2>/dev/null)" || exit 0
+marker="$gitdir/linear-wt-hooks-done"
+[[ -e "$marker" ]] && exit 0
+
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/linear-worktree-setup"
+mkdir -p "$log_dir"
+log="$log_dir/log.txt"
+
+{
+  echo "== $(date '+%F %T') $root"
+  t3-worktree-hooks "$root"
+} >>"$log" 2>&1
+rc=$?
+
+if [[ $rc -eq 0 ]]; then
+  : >"$marker"
+else
+  echo "claude-linear-worktree-setup: worktrunk hooks failed in $root (see $log)" >&2
+  command -v noti >/dev/null && noti -t "Linear worktree setup" -m "wt hooks failed: $(basename "$root")"
+fi
+exit 0
