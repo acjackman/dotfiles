@@ -3,7 +3,8 @@
 # A modify_ script (like T3's modify_settings.json), not a plain file:
 # Antigravity co-owns this file and writes runtime/UI state back into it
 # (trustedWorkspaces, model, colorScheme, etc.). `. * $m` preserves existing
-# keys and order while enforcing the managed keys below.
+# keys and order while enforcing the managed keys below. private_ because
+# Antigravity saves the file 0600; without it every apply flips the mode.
 set -eu
 managed='{
   "$schema": "https://antigravity.google/schemas/v1/settings.json",
