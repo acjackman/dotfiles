@@ -8,7 +8,7 @@
 set -eu
 managed='{
   "sendShortcut": "mod-enter",
-  "followUpBehavior": "steer",
+  "followUpBehavior": "queue",
   "composerRichTextEnabled": true,
   "persistComposerContextStrip": false,
   "showSkillsInSlashMenu": true,
