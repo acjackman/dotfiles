@@ -87,6 +87,25 @@ export function buildConfig(extras) {
     });
   }
 
+  if (extras.claude_personal_oauth && extras.claude_personal_oauth.org_uuid && extras.claude_personal_oauth.browser) {
+    // Claude Code's `forceLoginOrgUUID` appends `orgUUID=<uuid>` to the OAuth authorize URL.
+    const orgUuid = extras.claude_personal_oauth.org_uuid;
+    handlers.push({
+      match: (url) => {
+        if (!/(^|\.)claude\.(ai|com)$/.test(url.host) && url.host !== "console.anthropic.com") return false;
+        if (!url.pathname.includes("/oauth/")) return false;
+        const query = url.search.slice(1);
+        if (!query) return false;
+        return query.split("&").some((param) => {
+          const eq = param.indexOf("=");
+          if (eq === -1) return false;
+          return param.slice(0, eq) === "orgUUID" && decodeURIComponent(param.slice(eq + 1)) === orgUuid;
+        });
+      },
+      browser: extras.claude_personal_oauth.browser,
+    });
+  }
+
   handlers.push({
     match: (url) => url.protocol === "slack:",
     browser: "/Applications/Slack.app",

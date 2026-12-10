@@ -202,6 +202,45 @@ for (const { name, data } of fixtures) {
       });
     });
 
+    describe("Claude personal OAuth (moov)", () => {
+      const personalUuid = data.claude_personal_oauth?.org_uuid ?? "00000000-0000-0000-0000-000000000001";
+      const otherUuid = "99999999-9999-9999-9999-999999999999";
+      const oauthUrls = [
+        `https://claude.com/cai/oauth/authorize?code=true&response_type=code&orgUUID=${personalUuid}`,
+        `https://claude.ai/oauth/authorize?orgUUID=${personalUuid}&state=abc`,
+      ];
+
+      for (const url of oauthUrls) {
+        if (data.claude_personal_oauth) {
+          it(`routes ${new URL(url).host}${new URL(url).pathname} with personal orgUUID to Personal profile`, () => {
+            const h = resolveHandler(config, url);
+            assert.ok(h, "expected a handler match");
+            assert.equal(h.browser.name, data.claude_personal_oauth.browser.name);
+            assert.equal(h.browser.profile, data.claude_personal_oauth.browser.profile);
+          });
+        } else {
+          it(`${new URL(url).host}${new URL(url).pathname} falls through to default browser`, () => {
+            assert.equal(routesTo(config, url), null);
+          });
+        }
+      }
+
+      it("leaves other orgUUIDs, non-OAuth Claude pages, and non-Claude hosts alone", () => {
+        assert.equal(
+          routesTo(config, `https://claude.com/cai/oauth/authorize?orgUUID=${otherUuid}`),
+          null,
+        );
+        assert.equal(
+          routesTo(config, `https://claude.com/chat?orgUUID=${personalUuid}`),
+          null,
+        );
+        assert.equal(
+          routesTo(config, `https://evil.example.com/cai/oauth/authorize?orgUUID=${personalUuid}`),
+          null,
+        );
+      });
+    });
+
     // -- Variant-agnostic assertions, exercised against every variant -------
 
     describe("Linear", () => {
