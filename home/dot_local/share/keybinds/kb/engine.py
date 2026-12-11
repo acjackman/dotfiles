@@ -1,0 +1,100 @@
+"""Conflict detection.
+
+Two bindings conflict when they're both enabled, bind the same chord to
+different actions, and their contexts overlap (apps, foreground process,
+mode, extras). A binding also conflicts with a sequence it starts, since one
+of the two can never fire (prefix ambiguity). Overlap that depends on an
+opaque condition (VS Code's ``when``) is only "possible".
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from itertools import combinations
+
+from .model import Row, When
+
+
+@dataclass
+class Conflict:
+    chord: str
+    a: Row
+    b: Row
+    status: str  # confirmed | possible | intended
+    reason: str = ""  # why intended, or what kind of overlap
+
+
+@dataclass
+class Intended:
+    chord: str
+    apps: list[str]
+    reason: str
+
+    def matches(self, c: Conflict) -> bool:
+        if c.chord != self.chord and not c.chord.startswith(self.chord + " "):
+            return False
+        return not self.apps or {c.a.app, c.b.app} <= set(self.apps)
+
+
+def _set_overlap(
+    a_in: list[str] | None, a_out: list[str] | None, b_in: list[str] | None, b_out: list[str] | None
+) -> bool:
+    """Whether two in/not-in constraints over the same universe can both hold."""
+    if a_in is not None and b_in is not None:
+        candidates = set(a_in) & set(b_in)
+    elif a_in is not None:
+        candidates = set(a_in)
+    elif b_in is not None:
+        candidates = set(b_in)
+    else:
+        return True  # both open-ended; exclusions can't cover everything
+    excluded = set(a_out or []) | set(b_out or [])
+    return bool(candidates - excluded)
+
+
+def overlap(a: When, b: When) -> str | None:
+    """None if disjoint, else "confirmed" or "possible"."""
+    if a.mode != b.mode:
+        return None
+    if not _set_overlap(a.app_in, a.app_not_in, b.app_in, b.app_not_in):
+        return None
+    if not _set_overlap(a.fg_proc_in, a.fg_proc_not_in, b.fg_proc_in, b.fg_proc_not_in):
+        return None
+    if a.expr or b.expr:
+        return "possible"
+    return "confirmed"
+
+
+def _extras_overlap(a: Row, b: Row) -> bool:
+    return not a.extras or not b.extras or bool(set(a.extras) & set(b.extras))
+
+
+def find(rows: list[Row], intended: list[Intended] | None = None) -> list[Conflict]:
+    live = [r for r in rows if r.enabled and r.kind != "unbind"]
+    out: list[Conflict] = []
+    for a, b in combinations(live, 2):
+        if not _extras_overlap(a, b):
+            continue
+        if a.chord == b.chord:
+            if a.action == b.action:
+                continue
+            if a.kind == "prefix" and b.kind == "prefix":
+                continue  # two modes on one leader: the sequences decide
+            kind = "same chord"
+        elif b.chord.startswith(a.chord + " ") and a.kind != "prefix":
+            kind = f"{a.chord} also starts a sequence"
+        elif a.chord.startswith(b.chord + " ") and b.kind != "prefix":
+            kind = f"{b.chord} also starts a sequence"
+        else:
+            continue
+        status = overlap(a.when, b.when)
+        if status is None:
+            continue
+        c = Conflict(min(a.chord, b.chord, key=len), a, b, status, kind)
+        for i in intended or []:
+            if i.matches(c):
+                c.status, c.reason = "intended", i.reason
+                break
+        out.append(c)
+    out.sort(key=lambda c: ({"confirmed": 0, "possible": 1, "intended": 2}[c.status], c.chord))
+    return out

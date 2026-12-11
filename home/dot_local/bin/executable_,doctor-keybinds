@@ -1,0 +1,6 @@
+#!/bin/sh
+# Report keybind conflicts across Hammerspoon, Rex and Contexts (more sources
+# to come). Report-only: exits 1 on a confirmed conflict, since resolving one
+# means picking which app keeps the chord. Sources it can't read show up under
+# coverage as warnings, not failures.
+exec keybinds check "$@"

@@ -120,5 +120,9 @@ jobs:
         with:
           node-version: "22"
 
+      # tests/keybinds runs Hammerspoon and Rex configs under a Lua harness.
+      - name: Install Lua
+        run: sudo apt-get install -y --no-install-recommends lua5.4
+
       - name: Run tests
         run: node --test tests/**/*.test.mjs

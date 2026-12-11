@@ -40,6 +40,7 @@ rex.action({
 })
 
 for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+  -- keybind: fg_proc_not_in=nvim,vim action="focus pane"
   rex.bind("ctrl+" .. key, function(ctx)
     if is_vim(ctx.block_id) then
       return false -- fall through to Neovim

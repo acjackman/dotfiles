@@ -347,6 +347,7 @@ end)
 -- Ghostty Cmd+Shift+N: open a new window with the sesh/tmux picker. Plain
 -- Cmd+N is left to Ghostty. Uses an event tap to reliably intercept the key
 -- only when Ghostty is focused
+-- keybind: cmd+shift+n app_in=com.mitchellh.ghostty action="new Ghostty window with the sesh picker"
 ghosttyCmdN = hs.eventtap.new({hs.eventtap.event.types.keyDown}, function(event)
   local flags = event:getFlags()
   local keyCode = event:getKeyCode()
@@ -404,6 +405,7 @@ antinoteQuit:bind({}, "q", function()
   end
 end)
 antinoteQuit:bind({}, "escape", function() antinoteQuit:exit() end)
+-- keybind: app_in=com.chabomakers.Antinote
 antinoteLeader = hs.hotkey.new({ "ctrl" }, "space", function() antinoteQuit:enter() end)
 antinoteWatcher = hs.application.watcher.new(function(_, event, app)
   if not app or app:bundleID() ~= "com.chabomakers.Antinote" then return end

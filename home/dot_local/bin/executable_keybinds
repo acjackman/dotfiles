@@ -1,0 +1,19 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# ///
+"""Keybind inventory and conflict check. See `keybinds --help`.
+
+The code lives in ~/.local/share/keybinds/kb (off PATH). Stdlib only, so CI
+and tests run it with plain `python3`.
+"""
+
+import sys
+from pathlib import Path
+
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True  # keep the chezmoi source tree clean when run from it
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "share" / "keybinds"))
+    from kb.cli import main
+
+    sys.exit(main())
