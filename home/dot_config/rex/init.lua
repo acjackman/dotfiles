@@ -69,12 +69,8 @@ rex.bind("ctrl+space>shift+]", "pane.move", { direction = "down" })      -- tmux
 -- Sidebar: cmd+b as in T3, ctrl+cmd+s as in macOS (Rex's cmd+/ still works).
 rex.bind("cmd+b", "client.sidebar.toggle")
 rex.bind("ctrl+cmd+s", "client.sidebar.toggle")
--- Activity, the right-hand panel: alt+cmd+b as T3's right panel, ctrl+cmd+i
--- as macOS's inspector (Rex's cmd+. still works). ctrl+cmd+i was Insert Path,
--- which moves to shift+ctrl+cmd+i.
-rex.bind("alt+cmd+b", "client.sidebar.activity.toggle")
-rex.bind("ctrl+cmd+i", "client.sidebar.activity.toggle")
-rex.bind("shift+ctrl+cmd+i", "pane.insert_path")
+-- Not bound: T3's right panel (alt+cmd+b) and macOS's inspector (ctrl+cmd+i).
+-- Rex's activity view is not a right-hand panel, so ctrl+cmd+i stays Insert Path.
 -- Back/forward on cmd+[ / cmd+], as in macOS and T3, over Rex's focus
 -- previous/next pane (panes move with ctrl+hjkl; Rex's alt+cmd+[ / ] still work).
 rex.bind("cmd+[", "client.navigate.back")
