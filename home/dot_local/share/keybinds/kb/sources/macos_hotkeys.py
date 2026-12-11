@@ -2,8 +2,8 @@
 
 The script never deploys (it's a run script), so this reads it from the repo,
 as text: its ``set_hotkey`` lines carry no template syntax. Lines that only
-toggle ``enabled`` take the binding from Apple's defaults below. What the
-live plist holds is a later check (phase 3).
+toggle ``enabled`` take the binding from Apple's defaults below. ``macos_live``
+compares it with what the live plist holds.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ def collect(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Cover
     if repo is None or not (repo / SCRIPT).is_file():
         return [], [Coverage(APP, "unavailable", "no chezmoi source repo to read the hotkeys script from")]
     rows = build_rows((repo / SCRIPT).read_text(), SCRIPT)
-    return rows, [Coverage(APP, "scanned", f"{SCRIPT} (live plist not checked yet)", len(rows))]
+    return rows, [Coverage(APP, "scanned", SCRIPT, len(rows))]
 
 
 def build_rows(text: str, label: str) -> list[Row]:

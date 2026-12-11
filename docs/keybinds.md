@@ -749,7 +749,7 @@ Source: `~/.config/zsh/plugins/k9s.plugin.zsh`, `~/.config/zsh/zshrc.zsh`
 ## Coverage
 
 - **Karabiner**: scanned. data/karabiner/karabiner.edn
-- **macOS**: scanned. home/dot_config/macos/run_onchange_after_set-hotkeys.sh.tmpl (live plist not checked yet)
+- **macOS**: scanned. home/dot_config/macos/run_onchange_after_set-hotkeys.sh.tmpl
 - **Hammerspoon**: partial. spoon WheelOfSeasons not scanned; spoon RecursiveBinder not scanned
 - **Tuna**: scanned. ~/.config/tuna/config.toml
 - **AeroSpace**: scanned. ~/.config/aerospace/aerospace.toml

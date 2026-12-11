@@ -174,7 +174,7 @@ def build(contexts: dict[str, Path], repo: Path | None, intended: list[engine.In
     per_rows: dict[str, list[Row]] = {}
     per_cov: dict[str, list[Coverage]] = {}
     for name, home in contexts.items():
-        rows, cov = collect_all(home, repo)
+        rows, cov = collect_all(home, repo, live=False)
         per_rows[name] = rows
         per_cov[name] = [Coverage(c.source, c.status, re.sub(r"\s*\(line \d+\)| at line \d+", "", c.detail).strip()) for c in cov]
     rows = merge(per_rows)

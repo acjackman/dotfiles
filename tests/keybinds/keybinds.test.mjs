@@ -381,6 +381,100 @@ describe("phase 2 sources", () => {
   });
 });
 
+// Minimal XML plist writer for fixtures: strings, ints, bools, Buffers, dicts.
+function plist(value) {
+  const enc = (v) => {
+    if (Buffer.isBuffer(v)) return `<data>${v.toString("base64")}</data>`;
+    if (typeof v === "string") return `<string>${v.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</string>`;
+    if (typeof v === "boolean") return v ? "<true/>" : "<false/>";
+    if (typeof v === "number") return `<integer>${v}</integer>`;
+    if (Array.isArray(v)) return `<array>${v.map(enc).join("")}</array>`;
+    return `<dict>${Object.entries(v).map(([k, x]) => `<key>${k}</key>${enc(x)}`).join("")}</dict>`;
+  };
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">${enc(value)}</plist>\n`;
+}
+
+describe("live sources", () => {
+  const SYM = "Library/Preferences/com.apple.symbolichotkeys.plist";
+
+  it("reports symbolic hotkeys the OS turned back on, and their conflicts", () => {
+    const fakeRepo = makeHome({ "home/dot_config/macos/run_onchange_after_set-hotkeys.sh.tmpl": "set_hotkey 60 0\nset_hotkey 61 0\nset_hotkey 64 1\n" });
+    const home = makeHome({
+      [SYM]: plist({ AppleSymbolicHotKeys: {
+        60: { enabled: true, value: { type: "standard", parameters: [32, 49, 262144] } },
+        64: { enabled: true, value: { type: "standard", parameters: [32, 49, 1048576] } },
+        // What `defaults write -dict-add` leaves: enabled as the string "0".
+        61: { enabled: "0", value: { type: "standard", parameters: [32, 49, 786432] } },
+      } }),
+      ".config/tmux/tmux.conf": "set -g prefix C-Space\n",
+    });
+    const { rows, coverage } = collect(home, {}, ["--repo", fakeRepo]);
+    assert.equal(coverage["macOS live"].status, "partial");
+    assert.match(coverage["macOS live"].detail, /id 60 \(Select previous input source\) is on, the script sets it off/);
+    assert.ok(rows.some((r) => r.app === "macOS" && r.chord === "ctrl+space"));
+    assert.doesNotMatch(coverage["macOS live"].detail, /id 61/);
+    assert.equal(rows.some((r) => r.source === `~/${SYM}#id 61`), false);
+    const { list } = conflicts(home, {}, ["--repo", fakeRepo]);
+    assert.deepEqual(list.map((c) => [c.chord, c.status, [c.a.app, c.b.app].sort()]), [["ctrl+space", "confirmed", ["macOS", "tmux"]]]);
+  });
+
+  it("decodes app-pref shortcuts of installed apps only, never other values", () => {
+    const apps = makeHome({
+      "Example.app/Contents/Info.plist": plist({ CFBundleIdentifier: "com.example.app", CFBundleName: "Example" }),
+      "CleanShot X.app/Contents/Info.plist": plist({ CFBundleIdentifier: "pl.maketheweb.cleanshotx", CFBundleName: "CleanShot X" }),
+    });
+    const home = makeHome({
+      "Library/Preferences/com.example.app.plist": plist({
+        KeyboardShortcuts_toggleThing: '{"carbonKeyCode":40,"carbonModifiers":6400}',
+        globalHotkey: "Command-122",
+        licenseKey: "AAAA-BBBB-CCCC",
+        count: 42,
+      }),
+      "Library/Preferences/com.removed.app.plist": plist({ KeyboardShortcuts_x: '{"carbonKeyCode":40,"carbonModifiers":256}' }),
+      "Library/Preferences/pl.maketheweb.cleanshotx.plist": plist({
+        LAVAtakeArea: Buffer.from('{"carbonModifiers":768,"carbonKey":21}'),
+        LAVAannotateArrow: Buffer.from('{"carbonModifiers":0,"carbonKey":0}'),
+        LAVAstartVideoRecording: Buffer.from('{"carbonModifiers":0,"carbonKey":36}'),
+        LAVAstartStopScrollingCapture: Buffer.from('{"carbonModifiers":0,"carbonKey":36}'),
+      }),
+      [CONTEXTS.replace("contexts", "cleanshotx")]: 'domain = "pl.maketheweb.cleanshotx"\n[values]\nLAVAtakeArea = { data = "00" }\n',
+    });
+    const env = { KEYBINDS_APP_DIRS: apps };
+    const res = run(home, ["collect"], env);
+    assert.doesNotMatch(res.stdout, /AAAA-BBBB/);
+    const { rows, coverage } = collect(home, env);
+    const pref = Object.fromEntries(rows.filter((r) => r.source.includes("Library/Preferences")).map((r) => [`${r.app}|${r.chord}`, r]));
+    assert.equal(pref["Example|ctrl+alt+cmd+k"].action, "toggle thing");
+    assert.equal(pref["Example|ctrl+alt+cmd+k"].layer, "global");
+    assert.equal(pref["Example|cmd+f1"].action, "global");
+    assert.equal(Object.keys(pref).some((k) => k.startsWith("com.removed")), false);
+    assert.equal(pref["CleanShot X|shift+cmd+4"].managed, true);
+    assert.equal(pref["CleanShot X|shift+cmd+4"].layer, "global");
+    assert.deepEqual(pref["CleanShot X|a"].when, { app_in: ["pl.maketheweb.cleanshotx"], expr: "in-app context" });
+    assert.match(coverage["App prefs"].detail, /CleanShot X, Example/);
+    // Two overlay keys on return are CleanShot's to sort out.
+    assert.deepEqual(conflicts(home, env).list, []);
+  });
+
+  it("leaves live sources out of the export", () => {
+    const home = makeHome({ [SYM]: plist({ AppleSymbolicHotKeys: {} }), [TUNA]: "" });
+    const res = spawnSync("python3", ["-I", cli, "export", "--repo", "none", "--context", `base=${home}`], { encoding: "utf8" });
+    assert.equal(res.stderr, "");
+    assert.doesNotMatch(res.stdout, /macOS live|App prefs/);
+  });
+
+  it("prints what changed since the last check", () => {
+    const home = makeHome({ [HS]: 'hs.hotkey.bind({"cmd", "alt"}, "J", function() hs.alert.show("one") end)' });
+    const first = run(home, ["check"]);
+    assert.doesNotMatch(first.stdout, /since last check/);
+    writeFileSync(path.join(home, HS), 'hs.hotkey.bind({"cmd", "alt"}, "K", function() hs.alert.show("two") end)');
+    const second = run(home, ["check"]);
+    assert.match(second.stdout, /since last check: \+1 -1/);
+    assert.match(second.stdout, /\+ Hammerspoon: alt\+cmd\+k → /);
+    assert.doesNotMatch(run(home, ["check"]).stdout, /since last check/);
+  });
+});
+
 describe("export", () => {
   it("merges profiles, tags profile-only rows and detects a stale file", () => {
     const base = makeHome({ [TUNA]: `[hotkeys.app.activate]\ncarbonKeyCode = 49\ncarbonModifiers = 2304\n` });

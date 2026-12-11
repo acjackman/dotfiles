@@ -48,11 +48,20 @@ CARBON_MODS = {
 _FN_KEYS = {"left", "right", "up", "down", "home", "end", "pageup", "pagedown", "forwarddelete", "help"}
 
 
+# Modifier keys pressed on their own (Superwhisper's push-to-talk on right ⌘).
+MODIFIER_KEYS = {
+    54: "right_cmd", 55: "left_cmd", 56: "left_shift", 57: "capslock", 58: "left_alt",
+    59: "left_ctrl", 60: "right_shift", 61: "right_alt", 62: "right_ctrl", 63: "fn",
+}  # fmt: skip
+
+
 def key_name(code: int) -> str:
-    return KEYCODES.get(code, f"keycode{code}")
+    return KEYCODES.get(code) or MODIFIER_KEYS.get(code) or f"keycode{code}"
 
 
 def _chord(mods: list[str], key: str) -> str:
+    if key in MODIFIER_KEYS.values():
+        return key  # the key is the modifier the flags report
     if key in _FN_KEYS or (key.startswith("f") and key[1:].isdigit()):
         mods = [m for m in mods if m != "fn"]
     return chords.chord(mods, key)

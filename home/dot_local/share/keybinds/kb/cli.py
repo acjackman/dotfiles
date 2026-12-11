@@ -26,6 +26,7 @@ from . import chords, engine, export
 from .model import Coverage, Row
 from .sources import collect_all
 
+SNAPSHOT = Path(".local/state/dotfiles/keybinds/snapshot.txt")
 CONFIG = ".config/keybinds/sources.toml"
 SOURCE_CONFIG = "home/dot_config/keybinds/sources.toml"
 
@@ -125,7 +126,34 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"chord": c.chord, "status": c.status, "reason": c.reason,
                               "a": c.a.to_dict(), "b": c.b.to_dict()}, ensure_ascii=False))  # fmt: skip
         return 1 if any(c.status == "confirmed" for c in conflicts) else 0
-    return report(rows, coverage, conflicts)
+    status = report(rows, coverage, conflicts)
+    snapshot(rows, args.home / SNAPSHOT)
+    return status
+
+
+def _key(r: Row) -> str:
+    on = "" if r.enabled else " (off)"
+    return f"{r.app}: {chords.display(r.chord)} → {r.action}{on}"
+
+
+def snapshot(rows: list[Row], path: Path, out=sys.stdout, limit: int = 10) -> None:
+    """Save this run's bindings and print what changed since the last one."""
+    now = sorted({_key(r) for r in rows})
+    if path.is_file():
+        before = set(path.read_text().splitlines())
+        added, removed = sorted(set(now) - before), sorted(before - set(now))
+        if added or removed:
+            print(f"since last check: +{len(added)} -{len(removed)}", file=out)
+            for sign, group in (("+", added), ("-", removed)):
+                for line in group[:limit]:
+                    print(f"  {sign} {line}", file=out)
+                if len(group) > limit:
+                    print(f"  {sign} … {len(group) - limit} more", file=out)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(now) + "\n")
+    except OSError as e:
+        print(f"keybinds: snapshot not saved: {e}", file=sys.stderr)
 
 
 def run_export(args: argparse.Namespace, repo: Path | None) -> int:

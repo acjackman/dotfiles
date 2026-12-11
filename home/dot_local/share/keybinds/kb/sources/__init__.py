@@ -20,7 +20,9 @@ from . import (
     karabiner,
     lazygit,
     macos_hotkeys,
+    macos_live,
     nvim,
+    prefs,
     rex,
     tmux,
     tuna,
@@ -32,6 +34,8 @@ from . import (
 SOURCES = (
     karabiner,
     macos_hotkeys,
+    macos_live,
+    prefs,
     hammerspoon,
     tuna,
     aerospace,
@@ -48,10 +52,13 @@ SOURCES = (
 )
 
 
-def collect_all(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Coverage]]:
+def collect_all(home: Path, repo: Path | None = None, live: bool = True) -> tuple[list[Row], list[Coverage]]:
+    """``live=False`` skips sources that read app state rather than config (the export)."""
     rows: list[Row] = []
     coverage: list[Coverage] = []
     for src in SOURCES:
+        if not live and getattr(src, "LIVE", False):
+            continue
         r, c = src.collect(home, repo)
         rows.extend(r)
         coverage.extend(c)
