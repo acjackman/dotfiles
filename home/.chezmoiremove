@@ -175,3 +175,7 @@ Library/LaunchAgents/com.acjackman.herdr-update.plist
 .local/bin/chrome-profile
 # cmux retired for T3 Code (2026-12)
 .local/state/dotfiles/defaults/cmux.toml
+# arc helper removed (2026-12)
+.local/bin/arc
+# private_ssh deployed to ~/ssh by mistake; now private_dot_ssh (2026-12)
+ssh
