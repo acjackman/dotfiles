@@ -18,23 +18,22 @@ domain = "com.superlogical.rex"
 "Workspace.activePaneBorderColor" = "blue"
 "Workspace.activePaneBorderOpacity" = 0.6
 "Workspace.tabIconTintMode" = "off"
-"Workspace.shellIconTheme" = "default"
+"Workspace.shellIconTheme" = "themed"
 "Workspace.appIconVisibility" = "dockAndMenuBar"
 
 # Layout
-"Workspace.tabStyle" = "horizontal"
+"Workspace.tabStyle" = "vertical"
 "Workspace.tabBarEdge" = "top"
 "Workspace.sidebarPosition" = "left"
-"Workspace.sidebarCollapsed" = false
 "Workspace.sidebarShowsActivity" = false
 "Workspace.sidebarSwipe" = "swipe"
-"Workspace.toolbarBehavior" = "alwaysShow"
+"Workspace.toolbarBehavior" = "onHover"
 "Workspace.showsPaneHeaders" = true
 "Workspace.paneHeaderVisibility" = "always"
 "Workspace.paneDensity" = "compact"
 "Workspace.notificationPosition" = "bottom-center"
-"Workspace.floatingTaskbarCorner" = "bottom-right"
-"Workspace.showsWindowOnLaunch" = false
+"Workspace.floatingTaskbarCorner" = { unset = true }
+"Workspace.showsWindowOnLaunch" = { unset = true }
 "Workspace.activityGrouping" = "priority"
 
 # Terminal
