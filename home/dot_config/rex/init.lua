@@ -60,6 +60,9 @@ rex.bind("ctrl+space>ctrl+up", "pane.focus", { direction = "up" })       -- tmux
 rex.bind("ctrl+space>ctrl+right", "pane.focus", { direction = "right" }) -- tmux.reset.conf:41
 rex.bind("ctrl+space>z", "pane.zoom")                                    -- tmux.reset.conf:43
 rex.bind("ctrl+space>shift+[", "pane.move", { direction = "up" })        -- tmux.reset.conf:50
+-- Rex's default cmd+enter splits the pane; it kept catching prompt submits.
+-- Unbound so the key reaches the program (split stays on ctrl+space>-/|).
+rex.unbind("cmd+enter")
 rex.bind("ctrl+space>shift+]", "pane.move", { direction = "down" })      -- tmux.reset.conf:51
 
 -- Tabs
