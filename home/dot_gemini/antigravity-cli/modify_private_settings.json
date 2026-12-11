@@ -5,10 +5,13 @@
 # (trustedWorkspaces, model, colorScheme, etc.). `. * $m` preserves existing
 # keys and order while enforcing the managed keys below. private_ because
 # Antigravity saves the file 0600; without it every apply flips the mode.
+#
+# No agentMode: Auto has been Antigravity's default Agent Mode since about
+# agy 1.5.28, and it drops the key when it rewrites the file, so setting it
+# here only made apply and Antigravity undo each other.
 set -eu
 managed='{
-  "$schema": "https://antigravity.google/schemas/v1/settings.json",
-  "agentMode": "auto"
+  "$schema": "https://antigravity.google/schemas/v1/settings.json"
 }'
 live=$(cat)
 [ -n "$live" ] || live='{}'
