@@ -1,37 +1,57 @@
 {{- /* chezmoi:modify-template */ -}}
 {{- /*
   A modify template, not a plain file, because Codex co-owns config.toml: it
-  writes runtime state back into it (per-project trust, hook trust hashes, TUI
-  nux counters, dismissed notices). Managed keys are rendered from the
-  fragments in .chezmoitemplates/codex/ (sorted by name, so numeric prefixes
-  control order). The runtime-owned tables listed in $runtime are lifted
-  verbatim from the live file (.chezmoi.stdin) and appended, so apply never
-  wipes them. Anything else Codex writes (e.g. `model` via /model, a new
-  [mcp_servers.*] via `codex mcp add`) is NOT carried over: it shows up in
-  `chezmoi diff` as drift — adopt it into a fragment or let apply revert it.
+  writes runtime state (project trust, hook trust hashes, TUI counters,
+  notices) and apps add their own keys (the ChatGPT app's `notify` and
+  [mcp_servers.node_repl], `codex mcp add`, /model). Policy: the fragments in
+  .chezmoitemplates/codex/ insist on their keys; everything else in the live
+  file (.chezmoi.stdin) is kept as it is.
 
-  Lifting is text-based: a block is a `[header]` line whose name starts with a
-  runtime table, plus every following line up to the next line starting with
-  `[`. Comment-only lines are dropped from lifted blocks because Codex
-  (toml_edit) leaves the next table's leading comments attached to the
-  previous table, and keeping them would duplicate fragment comments on every
-  apply. Keep runtime tables out of the fragments — TOML allows each table
-  once. The final fromToml call fails the render (and the apply) on invalid
-  TOML instead of handing Codex a file it can't load.
+  Merge: parse the live file, then set every leaf of the fragments into it.
+  Leaves are set down to depth 3 (`mcp_servers.<name>.<key>`); a table nested
+  deeper (e.g. `mcp_servers.<name>.env`) is set whole. setValueAtPath is used
+  instead of sprig's mergeOverwrite, which skips false/0/"" and so could not
+  insist on `check_for_update_on_startup = false`.
+
+  Removal: a key dropped from a fragment is no longer insisted on, but the
+  live copy stays. To actually remove it, add its dotted path to $remove.
+  Paths that aren't present are ignored, so entries can stay until every
+  machine has applied.
+
+  Output is toToml of the merged data: comments live in the fragments only,
+  and keys come out sorted. The fragments must still be valid TOML on their
+  own (fromToml fails the render, and so the apply, if not).
 */ -}}
-{{- $runtime := "projects|hooks\\.state|tui|notice" -}}
+{{- $remove := list
+      "mcp_servers.plannotator-inbox"
+-}}
 {{- $fragments := list -}}
 {{- range glob (joinPath .chezmoi.sourceDir ".chezmoitemplates/codex/*.toml") -}}
 {{-   $fragments = append $fragments (includeTemplate (printf "codex/%s" (base .)) $ | trim) -}}
 {{- end -}}
-{{- $blocks := list -}}
-{{- $re := printf "(?m)^\\[(?:%s)[.\\]][^\\n]*\\n(?:[^\\[\\n][^\\n]*\\n|\\n)*" $runtime -}}
-{{- range regexFindAll $re (printf "%s\n" .chezmoi.stdin) -1 -}}
-{{-   $blocks = append $blocks (regexReplaceAll "(?m)^[ \\t]*#[^\\n]*\\n" . "" | trim) -}}
+{{- $managed := fromToml (join "\n\n" $fragments) -}}
+{{- $live := dict -}}
+{{- if trim .chezmoi.stdin -}}
+{{-   $live = fromToml .chezmoi.stdin -}}
 {{- end -}}
-{{- $out := join "\n\n" $fragments -}}
-{{- if $blocks -}}
-{{-   $out = printf "%s\n\n# --- Codex runtime state: lifted from the live file by modify_private_config.toml ---\n\n%s" $out (join "\n\n" $blocks) -}}
+{{- range $k1, $v1 := $managed -}}
+{{-   if kindIs "map" $v1 -}}
+{{-     range $k2, $v2 := $v1 -}}
+{{-       if kindIs "map" $v2 -}}
+{{-         range $k3, $v3 := $v2 -}}
+{{-           $_ := setValueAtPath (list $k1 $k2 $k3) $v3 $live -}}
+{{-         end -}}
+{{-       else -}}
+{{-         $_ := setValueAtPath (list $k1 $k2) $v2 $live -}}
+{{-       end -}}
+{{-     end -}}
+{{-   else -}}
+{{-     $_ := setValueAtPath (list $k1) $v1 $live -}}
+{{-   end -}}
 {{- end -}}
-{{- $_ := fromToml $out -}}
-{{ $out }}
+{{- range $remove -}}
+{{-   $live = deleteValueAtPath . $live -}}
+{{- end -}}
+# Managed by chezmoi (modify_private_config.toml): keys from
+# .chezmoitemplates/codex/ are enforced; everything else is Codex's to change.
+{{ toToml $live }}

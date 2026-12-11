@@ -11,30 +11,23 @@ Codex config is redirected from `~/.codex/` to `~/.config/codex/` via `CODEX_HOM
 
 ## config.toml
 
-`modify_private_config.toml` is a chezmoi **modify template**. Codex writes runtime state back into
-`config.toml`, so the file has two owners:
+`modify_private_config.toml` is a chezmoi **modify template**. Codex and the
+ChatGPT app write into `config.toml` constantly (project trust, hook trust
+hashes, TUI counters, plugins, marketplaces, `notify`, `[mcp_servers.node_repl]`,
+`/model`, `codex mcp add`), so the policy is **insist, don't own**:
 
-- **Managed keys (ours)** — every fragment in `.chezmoitemplates/codex/*.toml`,
-  rendered as a template (so `{{ .chezmoi.homeDir }}` works) and joined in
-  filename order. Numeric prefixes control order. Each fragment owns distinct
-  keys/tables — TOML allows each table once.
-- **Runtime tables (Codex's)** — `[projects.*]` (trust), `[hooks.state.*]`
-  (hook trust hashes), `[tui]` / `[tui.*]` (nux counters), `[notice]` /
-  `[notice.*]`. Lifted verbatim from the live file on every apply/diff and
-  appended after the fragments. Never define these in a fragment: the render
-  fails on the duplicate table.
+- **Managed keys (ours)**: every fragment in `.chezmoitemplates/codex/*.toml`,
+  rendered as a template (so `{{ .chezmoi.homeDir }}` works). Each leaf is set
+  into the live file on apply, down to depth 3 (`mcp_servers.<name>.<key>`);
+  deeper tables are set whole. A value changed in-app reverts on apply.
+- **Everything else (Codex's)**: kept as-is from the live file.
 
-Anything else Codex writes — `model` / `model_reasoning_effort` via `/model`,
-`[mcp_servers.*]` via `codex mcp add`, a feature toggle — is **not** carried
-over. It shows up in `chezmoi diff ~/.config/codex/config.toml` as drift: adopt
-it into a fragment, or let apply revert it. If Codex starts writing a new
-runtime-only table, add its name to `$runtime` at the top of the template.
+Removing a key from a fragment stops enforcing it but leaves the live copy. To
+delete it, add its dotted path to `$remove` at the top of the template.
 
-The template ends with `fromToml` on its own output, so invalid TOML fails the
-render (and the apply) instead of reaching Codex. Lifted blocks drop
-comment-only lines: Codex (toml_edit) attaches the next table's leading
-comments to the previous table, and keeping them would duplicate fragment
-comments.
+Output is `toToml` of the merged data: comments live only in the fragments,
+keys come out sorted and nested tables indented. Fragments must parse as TOML
+together (each table once), or the render (and the apply) fails.
 
 Preview with `chezmoi cat ~/.config/codex/config.toml`. Target is `private_`
 (0600) because Codex writes it 0600.
