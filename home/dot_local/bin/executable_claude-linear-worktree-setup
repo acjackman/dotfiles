@@ -7,7 +7,7 @@
 # runs. Its own setup hook, `.linear/worktrees.json`, is only read from the
 # repo's committed tree, with no user-level override, and Linear's
 # `openWorktree` custom script only runs when you click it. The worker starts
-# Claude with default setting sources on its target's configDir (moov-api on
+# Claude with default setting sources on its target's configDir (moov-team on
 # moov machines, else ~/.claude), and every profile gets the generated hooks,
 # so this hook is the first personal code that runs in a new worktree before
 # the agent's first turn.

@@ -5,7 +5,7 @@
 # else.
 #
 # targets.claude.configDir: the worker sets CLAUDE_CONFIG_DIR from it, so
-# workbench Claude sessions run on the moov-api profile (its login, settings
+# workbench Claude sessions run on the moov-team profile (its login, settings
 # and hooks) instead of ~/.claude.
 #
 # vcs.knownCheckouts: add ~/dev/moov, keeping existing entries. The worker expands a
@@ -23,5 +23,5 @@ printf '%s\n' "$live" | jq --arg home "$HOME" --argjson dirs "$dirs" '
   (.vcs.knownCheckouts // []) as $have
   | ($have | map(norm)) as $seen
   | .vcs.knownCheckouts = $have + [ $dirs[] | select(. as $d | $seen | index([$d]) | not) ]
-  | .targets.claude.configDir = "~/.config/claude/profiles/moov-api"
+  | .targets.claude.configDir = "~/.config/claude/profiles/moov-team"
 '

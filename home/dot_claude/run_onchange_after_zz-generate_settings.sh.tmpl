@@ -191,9 +191,9 @@ set_login_org() {
 apply_settings "$HOME/.claude/settings.json"
 {{ if has "moov" .extras -}}
 apply_honeycomb_env "$HOME/.claude/settings.json"
-# Work default bills to the Moov API org, like the moov-api profile; the Team
-# seat lives in moov-team (`claude-team`), keeping its credit balance for
-# Claude Duet.
+# No session starts here on moov machines (moov.toml points CLAUDE_CONFIG_DIR
+# at moov-team); anything that still lands here bills to the API org, not the
+# Team seat.
 set_login_method "$HOME/.claude/settings.json" console
 {{- end }}
 
