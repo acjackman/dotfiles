@@ -95,6 +95,16 @@ return {
       },
     },
   },
+  -- LazyVim's markdown extra loads render-markdown on `ft = org`, but it renders
+  -- markdown only. Loading it on an org buffer makes lazy re-fire FileType, which
+  -- runs org.nvim's b:undo_ftplugin and re-attaches: the startup folds are lost.
+  {
+    "MeanderingProgrammer/render-markdown.nvim",
+    optional = true,
+    ft = function(_, ft)
+      return vim.tbl_filter(function(f) return f ~= "org" end, ft)
+    end,
+  },
   -- clock in the statusline, once a repo has set org.nvim up
   {
     "nvim-lualine/lualine.nvim",
