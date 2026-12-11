@@ -65,6 +65,21 @@ rex.bind("ctrl+space>shift+[", "pane.move", { direction = "up" })        -- tmux
 rex.unbind("cmd+enter")
 rex.bind("ctrl+space>shift+]", "pane.move", { direction = "down" })      -- tmux.reset.conf:51
 
+-- Keys shared with T3 Code and macOS, so one concept has one key across them.
+-- Sidebar: cmd+b as in T3, ctrl+cmd+s as in macOS (Rex's cmd+/ still works).
+rex.bind("cmd+b", "client.sidebar.toggle")
+rex.bind("ctrl+cmd+s", "client.sidebar.toggle")
+-- Activity, the right-hand panel: alt+cmd+b as T3's right panel, ctrl+cmd+i
+-- as macOS's inspector (Rex's cmd+. still works). ctrl+cmd+i was Insert Path,
+-- which moves to shift+ctrl+cmd+i.
+rex.bind("alt+cmd+b", "client.sidebar.activity.toggle")
+rex.bind("ctrl+cmd+i", "client.sidebar.activity.toggle")
+rex.bind("shift+ctrl+cmd+i", "pane.insert_path")
+-- Back/forward on cmd+[ / cmd+], as in macOS and T3, over Rex's focus
+-- previous/next pane (panes move with ctrl+hjkl; Rex's alt+cmd+[ / ] still work).
+rex.bind("cmd+[", "client.navigate.back")
+rex.bind("cmd+]", "client.navigate.forward")
+
 -- Tabs
 rex.bind("ctrl+space>shift+x", "client.tab.close")  -- tmux.reset.conf:20
 rex.bind("ctrl+space>n", "client.tab.new")

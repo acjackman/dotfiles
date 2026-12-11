@@ -1,0 +1,25 @@
+#!/bin/sh
+# T3 Code keybindings. A modify_ script, not a plain file: T3 writes its whole
+# default list here and migrates it between versions, so we patch only the
+# entries below into whatever is live.
+#
+# Keys line up with Rex (home/dot_config/rex/init.lua) and macOS where they
+# share a concept:
+#   - Command palette on mod+shift+p, as in Rex (T3's mod+k still works).
+#   - Pin thread moves from mod+shift+p to mod+alt+p to make room.
+#   - Sidebar also on ctrl+cmd+s, right panel on ctrl+cmd+i: macOS's sidebar
+#     and inspector keys, which Rex uses for its sidebar and activity panel.
+set -eu
+added='[
+  {"key": "mod+shift+p", "command": "commandPalette.toggle"},
+  {"key": "cmd+ctrl+s", "command": "sidebar.toggle", "when": "isMac"},
+  {"key": "cmd+ctrl+i", "command": "rightPanel.toggle", "when": "isMac"}
+]'
+live=$(cat)
+[ -n "$live" ] || live='[]'
+printf '%s\n' "$live" | jq --argjson add "$added" '
+  map(if .command == "thread.pin" and .key == "mod+shift+p"
+      then .key = "mod+alt+p" else . end)
+  | reduce $add[] as $b (.;
+      if any(.[]; .key == $b.key and .command == $b.command) then . else . + [$b] end)
+'
