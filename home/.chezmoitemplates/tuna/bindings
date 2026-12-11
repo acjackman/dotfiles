@@ -18,19 +18,6 @@ key = 't'
                 type = 'savedCommand'
 
         [[comboMode.bindings.destination.bindings]]
-        key = 'c'
-
-            [comboMode.bindings.destination.bindings.destination]
-            type = 'command'
-
-                [comboMode.bindings.destination.bindings.destination.command]
-                actionIdentifier = 'tuna.common-actions/open'
-                behavior = 'run'
-                presentation = 'automatic'
-                subjectIdentifiers = [ 'tuna.applications//Applications/cmux.app' ]
-                type = 'savedCommand'
-
-        [[comboMode.bindings.destination.bindings]]
         key = 'n'
         label = 'New Rex Window'
 
@@ -57,10 +44,12 @@ key = 't'
                 presentation = 'automatic'
                 subjectIdentifiers = [ 'text:~/.config/ghostty/ghostty-sesh' ]
                 type = 'savedCommand'
+{{- $projects := includeTemplate "projects" . | fromJson }}
+{{- range $name, $p := $projects }}
 
         [[comboMode.bindings.destination.bindings]]
-        key = 'd'
-        label = 'Dotfiles Session'
+        key = '{{ $p.key }}'
+        label = '{{ $p.label }} Session'
 
             [comboMode.bindings.destination.bindings.destination]
             type = 'command'
@@ -69,35 +58,58 @@ key = 't'
                 actionIdentifier = 'tuna.common-actions/run-text-as-shell-command'
                 behavior = 'run'
                 presentation = 'automatic'
-                subjectIdentifiers = [ 'text:~/.local/bin/rex-open dotfiles ~/.local/share/chezmoi' ]
+                subjectIdentifiers = [ 'text:~/.local/bin/rex-open {{ $name }} {{ $p.path }}' ]
                 type = 'savedCommand'
-
-        [[comboMode.bindings.destination.bindings]]
-        key = 'i'
-        label = 'Infra Session'
-
-            [comboMode.bindings.destination.bindings.destination]
-            type = 'command'
-
-                [comboMode.bindings.destination.bindings.destination.command]
-                actionIdentifier = 'tuna.common-actions/run-text-as-shell-command'
-                behavior = 'run'
-                presentation = 'automatic'
-                subjectIdentifiers = [ 'text:~/.local/bin/rex-open infra ~/dev/moov/infra' ]
-                type = 'savedCommand'
+{{- end }}
 
 [[comboMode.bindings]]
 key = 'e'
 
     [comboMode.bindings.destination]
-    type = 'command'
+    type = 'group'
 
-        [comboMode.bindings.destination.command]
-        actionIdentifier = 'tuna.common-actions/open'
-        behavior = 'run'
-        presentation = 'automatic'
-        subjectIdentifiers = [ 'tuna.applications//Applications/cmux.app' ]
-        type = 'savedCommand'
+        [[comboMode.bindings.destination.bindings]]
+        key = 'e'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/open'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'tuna.applications//Applications/T3 Code (Nightly).app' ]
+                type = 'savedCommand'
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'n'
+        label = 'New Thread'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/run-text-as-shell-command'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'text:~/.local/bin/,t3-open --scratch' ]
+                type = 'savedCommand'
+{{- range $name, $p := $projects }}
+
+        [[comboMode.bindings.destination.bindings]]
+        key = '{{ $p.key }}'
+        label = '{{ $p.label }}'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/run-text-as-shell-command'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'text:~/.local/bin/,t3-open {{ $p.path }}' ]
+                type = 'savedCommand'
+{{- end }}
 
 [[comboMode.bindings]]
 key = 'r'

@@ -1,0 +1,14 @@
+{{- /*
+  This host's projects as JSON: .projects.common, then the section for each
+  extra in .extras order (later wins). Paths come back with ~ expanded.
+  Use: {{ $projects := includeTemplate "projects" . | fromJson }}
+*/ -}}
+{{- $merged := deepCopy .projects.common -}}
+{{- range .extras -}}
+{{-   $merged = mergeOverwrite $merged (deepCopy (get $.projects . | default dict)) -}}
+{{- end -}}
+{{- $out := dict -}}
+{{- range $name, $p := $merged -}}
+{{-   $_ := set $out $name (dict "key" $p.key "label" $p.label "path" (regexReplaceAll "^~" $p.path $.chezmoi.homeDir)) -}}
+{{- end -}}
+{{- $out | toJson -}}

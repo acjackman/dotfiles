@@ -27,7 +27,6 @@ homebrew:
       - felixkratz/formulae
       - github/gh
       - goreleaser/tap
-      - manaflow-ai/cmux
       - mikker/tap
       - nicosuave/tap
       - nikitabobko/tap

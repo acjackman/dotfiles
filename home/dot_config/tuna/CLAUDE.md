@@ -22,6 +22,16 @@ concatenates two raw-Tuna-format fragments from `.chezmoitemplates/tuna/`.
 **Edit bindings:** modify `.chezmoitemplates/tuna/bindings` then `/apply`.
 **Edit hotkeys/theme/clipboard hotkey:** modify `.chezmoitemplates/tuna/settings`.
 
+## Project keys (generated)
+
+`home/.chezmoidata/projects.yaml` lists per-host projects (`common` plus a
+section per extra, merged by `.chezmoitemplates/projects`). The `bindings`
+fragment loops over them twice: `t <key>` → `rex-open <name> <path>` (Rex
+session) and `e <key>` → `,t3-open <path>` (new T3 Code thread draft, adding
+the project if T3 has none). `e e` activates T3, `e n` opens a draft with no
+project. Add a project in the data file, not here. Keys stay semantic across
+groups: `d` dotfiles, `i` infra, `enter` brain, `n` new.
+
 ## Per-machine manual setup
 
 A few pieces of state aren't reachable from dotfiles. Do these once on every

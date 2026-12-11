@@ -27,6 +27,10 @@ uninstall_cask "raycast"
 uninstall_cask "ovim"
 uninstall_cask "hazeover"
 
+# cmux replaced by T3 Code (2026-12).
+uninstall_cask "cmux"
+brew untap manaflow-ai/cmux >/dev/null 2>&1 || true
+
 {{ if not (has "moov" .extras) -}}
 # The Cursor editor (cask grok-build-app, renamed from cursor) is moov-only
 # (Brewfile-moov). Elsewhere T3 Code drives the Grok Build CLI instead

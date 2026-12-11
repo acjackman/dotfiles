@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Open T3 Code, launching the desktop app first if it isn't running.
+#
+#   ,t3-open              bring T3 Code to the front
+#   ,t3-open DIR          new thread draft in DIR's project (T3 adds the
+#                         project if it has none for DIR)
+#   ,t3-open --scratch    new thread draft with no project
+#
+# Used by Tuna's `e` group (projects from .chezmoidata/projects.yaml).
+# T3 has no URL or CLI to open a project, so this goes through `t3 app`,
+# which only reaches a running desktop app.
+set -euo pipefail
+
+PATH="$HOME/.local/bin:$HOME/.t3/bin:$PATH"
+BUNDLE_ID="com.t3tools.t3code"
+
+die() {
+  echo ",t3-open: $*" >&2
+  command -v noti >/dev/null && noti -t ",t3-open" -m "$*" >/dev/null 2>&1 || true
+  exit 1
+}
+
+case "${1:-}" in
+  "")
+    open -b "$BUNDLE_ID"
+    exit 0
+    ;;
+  -h | --help)
+    sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0
+    ;;
+  --scratch) dir="$HOME/.t3/scratch" ;;
+  *) dir="$1" ;;
+esac
+
+[[ -d "$dir" ]] || die "no such directory: $dir"
+
+# `t3 app` fails fast when the app isn't up; launch it and retry until its
+# control socket answers.
+if ! t3 app "$dir" >/dev/null 2>&1; then
+  open -b "$BUNDLE_ID"
+  opened=false
+  for _ in $(seq 1 60); do
+    perl -e 'select(undef, undef, undef, 0.25)'
+    if t3 app "$dir" >/dev/null 2>&1; then
+      opened=true
+      break
+    fi
+  done
+  $opened || die "T3 Code didn't open $dir"
+fi
+open -b "$BUNDLE_ID"

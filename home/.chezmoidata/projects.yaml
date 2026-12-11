@@ -1,0 +1,15 @@
+# Projects that get quick-open keys in Tuna: `e <key>` opens a new T3 Code
+# thread draft in the project, `t <key>` shows a Rex session there (named after
+# the entry). `common` applies everywhere; each section named after an extra
+# (`.extras`: personal, work, moov, ...) merges over it on hosts with that
+# extra, in `.extras` order, later sections winning on matching names.
+# Resolved by .chezmoitemplates/projects.
+#
+# Keys follow the terminal group: d = dotfiles, i = infra, enter = brain.
+projects:
+  common:
+    dotfiles: { key: d, label: Dotfiles, path: ~/.local/share/chezmoi }
+  moov:
+    infra: { key: i, label: Infra, path: ~/dev/moov/infra/main }
+    brain: { key: enter, label: Brain, path: ~/notes/moov }
+  personal: {}

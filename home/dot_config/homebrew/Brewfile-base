@@ -9,7 +9,6 @@ tap "noahgorstein/tap"
 tap "ttscoff/thelab"
 tap "FelixKratz/formulae"
 tap "yqrashawn/goku"
-tap "manaflow-ai/cmux"
 tap "mikker/tap"
 tap "alienxp03/tap"
 tap "nicosuave/tap"
@@ -68,7 +67,6 @@ brew "nicosuave/tap/rex-launch"      # Rex composer: prompt -> worktree + agent 
 # Terminal Emulator
 cask "ghostty"
 cask "alacritty"
-cask "cmux"                          # AI agent terminal (Ghostty-based)
 
 # *Nix utitlites
 brew "coreutils"

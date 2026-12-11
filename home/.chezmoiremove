@@ -173,3 +173,5 @@ Library/LaunchAgents/com.acjackman.herdr-update.plist
 # chrome-personal/chrome-profile → browser-open + ,browser (2026-12)
 .local/bin/chrome-personal
 .local/bin/chrome-profile
+# cmux retired for T3 Code (2026-12)
+.local/state/dotfiles/defaults/cmux.toml
