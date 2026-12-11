@@ -4,10 +4,29 @@
 # the speech post-processing model and codex setupMode are left to T3.
 # T3 writes this one pretty-printed with 2-space indent.
 # Grok Build (driver `cursor`) only on moov, where its CLI is installed
-# (run_after_install-grok-build.sh.tmpl).
+# (run_after_install-grok-build.sh.tmpl). Snooze presets are work hours, so
+# moov only too. Provider instances beyond codex (Claude profiles, Antigravity)
+# and the default/fallback models that point at them are left to T3: they
+# carry per-machine paths and GCP projects.
 set -eu
 managed='{
   "idleCompaction": "onReturn",
+  "agentFeedback": { "mode": "on-request" },
+  "defaultThreadEnvMode": "worktree",
+  "fastWorktreeCheckout": true,
+  "pullRequestMergeMethod": "squash",
+  "removeAgentCreditsOnMerge": true,
+  "sidebarAutoSettleOnMerge": false,
+  "requireConnectDeviceApproval": true,
+{{- if has "moov" .extras }}
+  "snoozePresets": [
+    { "kind": "after", "minutes": 60 },
+    { "kind": "after", "minutes": 180 },
+    { "kind": "at", "day": "tomorrow", "time": "09:00" },
+    { "kind": "at", "day": "monday", "time": "09:00" },
+    { "kind": "at", "day": "today", "time": "18:00" }
+  ],
+{{- end }}
   "providerInstances": {
     "codex": { "driver": "codex", "enabled": true }
 {{- if has "moov" .extras }},
