@@ -110,3 +110,138 @@ def display(ch: str) -> str:
         else:
             out.append(c)
     return " ".join(out)
+
+
+# --- key notations used by terminal tools -----------------------------------
+
+_NAMED = {
+    "cr": "return",
+    "enter": "return",
+    "return": "return",
+    "esc": "escape",
+    "escape": "escape",
+    "tab": "tab",
+    "space": "space",
+    "bs": "delete",
+    "bspace": "delete",
+    "backspace": "delete",
+    "del": "forwarddelete",
+    "dc": "forwarddelete",
+    "delete": "forwarddelete",
+    "lt": "<",
+    "gt": ">",
+    "bar": "|",
+    "bslash": "\\",
+    "up": "up",
+    "down": "down",
+    "left": "left",
+    "right": "right",
+    "home": "home",
+    "end": "end",
+    "pageup": "pageup",
+    "ppage": "pageup",
+    "pagedown": "pagedown",
+    "npage": "pagedown",
+    "insert": "insert",
+    "ic": "insert",
+    "btab": "shift+tab",
+    "s-tab": "shift+tab",
+}
+
+_PREFIX_MODS = {"c": "ctrl", "m": "alt", "a": "alt", "s": "shift", "d": "cmd"}
+
+
+def _named_or_char(key: str) -> str:
+    if key == " ":
+        return "space"
+    low = key.lower()
+    if low in _NAMED:
+        return _NAMED[low]
+    if len(low) > 1 and low[0] == "f" and low[1:].isdigit():
+        return low
+    if len(key) == 1 and key.isalpha() and key.isupper():
+        return f"shift+{key.lower()}"
+    return norm_key(key)
+
+
+def _with_mods(mods: list[str], key: str) -> str:
+    """Join mods onto a key that may already carry shift (``K`` → ``shift+k``)."""
+    *extra, k = key.split("+") if key not in ("+",) else ["+"]
+    return chord([*mods, *extra], k)
+
+
+def dash_chord(token: str) -> str | None:
+    """``C-M-x`` style (tmux, vim inner part); None if not that shape."""
+    parts = token.split("-")
+    if token.endswith("--"):
+        parts = [*token[:-2].split("-"), "-"]
+    if len(parts) < 2 or not parts[-1]:
+        return None
+    mods = parts[:-1]
+    if not all(m.lower() in _PREFIX_MODS for m in mods):
+        return None
+    key = parts[-1]
+    # In C-x the case of x doesn't add shift; S- does that explicitly.
+    base = _NAMED.get(key.lower(), key.lower() if len(key) == 1 else norm_key(key))
+    return _with_mods([_PREFIX_MODS[m.lower()] for m in mods], base)
+
+
+def tmux_key(token: str) -> str:
+    c = dash_chord(token)
+    if c and token[-1].isupper() and token[-2] == "-":
+        c = _with_mods(["shift"], c)  # tmux's C-R is ctrl+shift+r, unlike vim's
+    return c or _named_or_char(token)
+
+
+def vim_keys(text: str, leader: str = "space", localleader: str = "\\") -> str:
+    """Vim key notation (``<leader>f<C-x>K``) to a canonical sequence."""
+    out: list[str] = []
+    i = 0
+    while i < len(text):
+        if text[i] == "<":
+            j = text.find(">", i + 2)
+            if j > 0:
+                tok = text[i + 1 : j]
+                low = tok.lower()
+                done = None
+                if low == "leader":
+                    done = _named_or_char(leader)
+                elif low == "localleader":
+                    done = _named_or_char(localleader)
+                elif (c := dash_chord(tok)) is not None:
+                    done = c
+                elif low in _NAMED or (low[0] == "f" and low[1:].isdigit()):
+                    done = _named_or_char(tok)
+                if done is not None:
+                    out.append(done)
+                    i = j + 1
+                    continue
+        out.append(_named_or_char(text[i]))
+        i += 1
+    return " ".join(out)
+
+
+def caret_keys(text: str) -> str | None:
+    """zsh bindkey notation (``^X^E``, ``^[x``, ``\\ex``); None for raw escape sequences."""
+    out: list[str] = []
+    meta = False
+    i = 0
+    while i < len(text):
+        c = text[i]
+        if text.startswith("^[[", i) or text.startswith("\\e[", i) or text.startswith("^[O", i):
+            return None
+        if text.startswith("^[", i) or text.startswith("\\e", i) or text.startswith("\\M-", i):
+            meta = True
+            i += 3 if text.startswith("\\M-", i) else 2
+            continue
+        if c == "^" and i + 1 < len(text):
+            n = text[i + 1]
+            mods = ["alt"] if meta else []
+            out.append(chord(mods, "delete") if n == "?" else chord(["ctrl", *mods], n.lower()))
+            i += 2
+        else:
+            key = "space" if c == " " else c
+            out.append(chord(["alt"], key) if meta else _named_or_char(key))
+            i += 1
+        meta = False
+    return " ".join(out) or None

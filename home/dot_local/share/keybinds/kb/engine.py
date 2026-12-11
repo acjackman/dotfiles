@@ -33,7 +33,9 @@ class Intended:
     def matches(self, c: Conflict) -> bool:
         if c.chord != self.chord and not c.chord.startswith(self.chord + " "):
             return False
-        return not self.apps or {c.a.app, c.b.app} <= set(self.apps)
+        pair = {c.a.app, c.b.app}
+        # An overlap between two apps doesn't excuse a duplicate inside one.
+        return not self.apps or (pair <= set(self.apps) and (len(pair) == 2 or len(self.apps) == 1))
 
 
 def _set_overlap(
@@ -52,11 +54,29 @@ def _set_overlap(
     return bool(candidates - excluded)
 
 
+# A foreground-process condition only holds inside a terminal emulator.
+TERMINALS = [
+    "com.superlogical.rex",
+    "com.mitchellh.ghostty",
+    "com.apple.Terminal",
+    "com.googlecode.iterm2",
+    "org.alacritty",
+    "net.kovidgoyal.kitty",
+    "com.github.wez.wezterm",
+]
+
+
+def _apps(w: When) -> list[str] | None:
+    if w.app_in is None and w.fg_proc_in:
+        return TERMINALS
+    return w.app_in
+
+
 def overlap(a: When, b: When) -> str | None:
     """None if disjoint, else "confirmed" or "possible"."""
     if a.mode != b.mode:
         return None
-    if not _set_overlap(a.app_in, a.app_not_in, b.app_in, b.app_not_in):
+    if not _set_overlap(_apps(a), a.app_not_in, _apps(b), b.app_not_in):
         return None
     if not _set_overlap(a.fg_proc_in, a.fg_proc_not_in, b.fg_proc_in, b.fg_proc_not_in):
         return None
@@ -92,6 +112,8 @@ def find(rows: list[Row], intended: list[Intended] | None = None) -> list[Confli
     for a, b in combinations(live, 2):
         if not _extras_overlap(a, b):
             continue
+        if a.app == b.app and (a.when.expr or b.when.expr):
+            continue  # the app resolves its own when-clauses
         if a.chord == b.chord:
             if a.action == b.action:
                 continue

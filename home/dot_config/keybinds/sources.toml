@@ -1,0 +1,12 @@
+# Deliberate keybind overlaps, read by `,doctor-keybinds` (deployed copy) and
+# `mise run keybinds` (this file). A chord also covers sequences it starts.
+
+[[intended]]
+chord = "g o"
+apps = ["nvim"]
+reason = "opencode's operator and its linewise form, like gc/gcc"
+
+[[intended]]
+chord = "ctrl+space"
+apps = ["Rex", "tmux"]
+reason = "Rex's config is migrated 1:1 from tmux's, leader included; tmux doesn't run inside Rex"

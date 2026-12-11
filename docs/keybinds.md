@@ -11,9 +11,20 @@ A space separates the keys of a sequence (`ctrl+space x`); `f19+a` means a held 
 
 ## Conflicts
 
+- **confirmed** `-`
+  - nvim: Open pareent directory (when running nvim; n mode)
+  - nvim: Decrement (when running nvim; n mode)
 - **confirmed** `` cmd+` ``
   - Hammerspoon: Cmd+`: show/hide Rex from anywhere
   - Contexts: switcher 2: next window
+- **confirmed** `ctrl+j`
+  - Rex: focus pane (only in com.superlogical.rex; unless running nvim, vim)
+  - lazygit: scrollDownMain-alt1 (when running lazygit)
+- **confirmed** `ctrl+k`
+  - Rex: focus pane (only in com.superlogical.rex; unless running nvim, vim)
+  - lazygit: scrollUpMain-alt1 (when running lazygit)
+- **intended** `ctrl+space -` and 31 more (Rex, tmux): Rex's config is migrated 1:1 from tmux's, leader included; tmux doesn't run inside Rex
+- **intended** `g o` (nvim): opencode's operator and its linewise form, like gc/gcc
 
 ## Leaders and modes
 
@@ -25,6 +36,16 @@ A space separates the keys of a sequence (`ctrl+space x`); `f19+a` means a held 
 | `f18` | Hammerspoon | enter k mode |
 | `f19` | Hammerspoon | enter k mode, tap: escape |
 | `cmd+space` | Tuna | enter combo mode |
+| `\ e` | nvim | group: editmarks |
+| `space a` | nvim | +ai |
+| `space a` | nvim | +ai |
+| `space a` | nvim | +ai |
+| `space a` | nvim | +ai |
+| `space n` | nvim | group: notes |
+| `space r` | nvim | +run |
+| `space r` | nvim | +run |
+| `space r` | nvim | group: run |
+| `ctrl+space` | tmux | tmux prefix |
 
 ## Remaps
 
@@ -200,6 +221,14 @@ Source: `~/.local/state/dotfiles/defaults/contexts.toml`
 | `cmd+tab` | switcher 1: next window | **disabled** |
 | `` shift+cmd+` `` | switcher 2: previous window |  |
 
+### Ghostty
+
+Source: `~/.config/ghostty/config`
+
+| Chord | Action | Where |
+| --- | --- | --- |
+| `` hyper+` `` | toggle_quick_terminal |  |
+
 ### Hammerspoon
 
 Source: `~/.config/hammerspoon/init.lua`
@@ -285,7 +314,171 @@ Source: `~/.config/tuna/config.toml`
 | `cmd+space u h h` | Toggle |  |
 | `cmd+space u s s` | Toggle |  |
 
+## Apps
+
+### Cursor
+
+Source: `~/Library/Application Support/Cursor/User/keybindings.json`
+
+| Chord | Action | Where |
+| --- | --- | --- |
+| `alt+cmd+,` | workbench.action.openGlobalKeybindings | only in com.todesktop.230313mzl4w4u92; *moov only* |
+| `alt+cmd+b` | ~~removed: workbench.action.toggleAuxiliaryBar~~ | only in com.todesktop.230313mzl4w4u92; *moov only* |
+| `alt+cmd+s` | ~~removed: saveAll~~ | only in com.todesktop.230313mzl4w4u92; *moov only* |
+| `alt+cmd+s` | workbench.action.toggleSidebarVisibility | only in com.todesktop.230313mzl4w4u92; *moov only* |
+| `alt+cmd+s` | workbench.action.toggleUnifiedSidebarFromKeyboard | only in com.todesktop.230313mzl4w4u92; when !isAuxiliaryWindowFocusedContext; *moov only* |
+| `alt+shift+cmd+s` | workbench.action.toggleAuxiliaryBar | only in com.todesktop.230313mzl4w4u92; *moov only* |
+| `cmd+b` | ~~removed: workbench.action.toggleSidebarVisibility~~ | only in com.todesktop.230313mzl4w4u92; *moov only* |
+| `cmd+i` | composerMode.agent | only in com.todesktop.230313mzl4w4u92; *moov only* |
+| `ctrl+q` | ~~removed: workbench.action.quickOpenView~~ | only in com.todesktop.230313mzl4w4u92; *moov only* |
+| `ctrl+shift+g` | lazygit-vscode.toggle | only in com.todesktop.230313mzl4w4u92; *moov only* |
+| `ctrl+shift+g` | ~~removed: workbench.view.scm~~ | only in com.todesktop.230313mzl4w4u92; when workbench.scm.active; *moov only* |
+| `shift+cmd+l` | ~~removed: lazygit-vscode.toggle~~ | only in com.todesktop.230313mzl4w4u92; *moov only* |
+| `shift+cmd+s` | ~~removed: workbench.action.files.saveAs~~ | only in com.todesktop.230313mzl4w4u92; *moov only* |
+| `shift+cmd+s` | ~~removed: workbench.action.files.saveLocalFile~~ | only in com.todesktop.230313mzl4w4u92; when remoteFileDialogVisible; *moov only* |
+| `shift+cmd+s` | saveAll | only in com.todesktop.230313mzl4w4u92; *moov only* |
+| `cmd+r cmd+s` | ~~removed: workbench.action.openGlobalKeybindings~~ | only in com.todesktop.230313mzl4w4u92; *moov only* |
+
+### VS Code
+
+Source: `~/Library/Application Support/Code/User/keybindings.json`
+
+| Chord | Action | Where |
+| --- | --- | --- |
+| `-` | magit.reverse-at-point | only in com.microsoft.VSCode; when editorTextFocus && editorLangId == 'magit' && vim.mode =~ /^(?!SearchInProgressMode|CommandlineInProgress).*$/ |
+| `alt+cmd+,` | workbench.action.openSettingsJson | only in com.microsoft.VSCode |
+| `alt+cmd+down` | ~~removed: workbench.action.terminal.focusNextPane~~ | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported |
+| `alt+cmd+left` | ~~removed: workbench.action.previousEditor~~ | only in com.microsoft.VSCode |
+| `alt+cmd+left` | ~~removed: workbench.action.terminal.focusPreviousPane~~ | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported |
+| `alt+cmd+n` | ~~removed: extension.advancedNewFile~~ | only in com.microsoft.VSCode |
+| `alt+cmd+n` | workbench.action.newWindow | only in com.microsoft.VSCode |
+| `alt+cmd+p` | ~~removed: keybindings.editor.toggleSortByPrecedence~~ | only in com.microsoft.VSCode; when inKeybindings |
+| `alt+cmd+p` | ~~removed: projectManager.listProjects~~ | only in com.microsoft.VSCode |
+| `alt+cmd+p` | ~~removed: togglePreserveCase~~ | only in com.microsoft.VSCode; when editorFocus |
+| `alt+cmd+p` | ~~removed: toggleSearchPreserveCase~~ | only in com.microsoft.VSCode; when searchViewletFocus |
+| `alt+cmd+p` | workbench.action.showEditorsInActiveGroup | only in com.microsoft.VSCode |
+| `alt+cmd+r` | ~~removed: revealFileInOS~~ | only in com.microsoft.VSCode; when !editorFocus |
+| `alt+cmd+r` | workbench.files.action.showActiveFileInExplorer | only in com.microsoft.VSCode |
+| `alt+cmd+right` | ~~removed: workbench.action.nextEditor~~ | only in com.microsoft.VSCode |
+| `alt+cmd+right` | ~~removed: workbench.action.terminal.focusNextPane~~ | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported |
+| `alt+cmd+s` | ~~removed: saveAll~~ | only in com.microsoft.VSCode |
+| `alt+cmd+s` | workbench.action.toggleSidebarVisibility | only in com.microsoft.VSCode |
+| `alt+cmd+up` | ~~removed: workbench.action.terminal.focusPreviousPane~~ | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported |
+| `alt+cmd+w` | ~~removed: toggleFindWholeWord~~ | only in com.microsoft.VSCode; when editorFocus |
+| `alt+cmd+w` | ~~removed: toggleSearchEditorWholeWord~~ | only in com.microsoft.VSCode; when inSearchEditor && searchInputBoxFocus |
+| `alt+cmd+w` | ~~removed: toggleSearchWholeWord~~ | only in com.microsoft.VSCode; when searchViewletFocus |
+| `alt+cmd+w` | ~~removed: workbench.action.terminal.toggleFindWholeWord~~ | only in com.microsoft.VSCode; when terminalFindFocused && terminalProcessSupported || terminalFocus && terminalProcessSupported |
+| `alt+cmd+w` | workbench.action.closeEditorsInGroup | only in com.microsoft.VSCode |
+| `alt+shift+cmd+,` | workbench.action.openGlobalKeybindingsFile | only in com.microsoft.VSCode |
+| `alt+shift+cmd+r` | revealFileInOS | only in com.microsoft.VSCode; when !editorFocus |
+| `alt+shift+i` | ~~removed: editor.action.insertCursorAtEndOfEachLineSelected~~ | only in com.microsoft.VSCode; when editorTextFocus |
+| `cmd+b` | ~~removed: workbench.action.toggleSidebarVisibility~~ | only in com.microsoft.VSCode |
+| `cmd+return` | jupyter.runcurrentcell | only in com.microsoft.VSCode; when editorTextFocus && isWorkspaceTrusted && jupyter.hascodecells && !editorHasSelection && !jupyter.havenativecells && !notebookEditorFocused |
+| `cmd+return` | ~~removed: editor.action.insertLineAfter~~ | only in com.microsoft.VSCode; when editorTextFocus && !editorReadonly |
+| `cmd+return` | ~~removed: notebook.cell.insertCodeCellBelow~~ | only in com.microsoft.VSCode; when notebookCellListFocused && !inputFocus |
+| `ctrl+alt+cmd+down` | workbench.action.moveEditorToBelowGroup | only in com.microsoft.VSCode |
+| `ctrl+alt+cmd+down` | workbench.action.terminal.resizePaneDown | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported |
+| `ctrl+alt+cmd+left` | workbench.action.moveEditorToLeftGroup | only in com.microsoft.VSCode |
+| `ctrl+alt+cmd+left` | workbench.action.terminal.resizePaneLeft | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported |
+| `ctrl+alt+cmd+right` | workbench.action.moveEditorToRightGroup | only in com.microsoft.VSCode |
+| `ctrl+alt+cmd+right` | workbench.action.terminal.resizePaneRight | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported |
+| `ctrl+alt+cmd+up` | workbench.action.moveEditorToAboveGroup | only in com.microsoft.VSCode |
+| `ctrl+alt+cmd+up` | workbench.action.terminal.resizePaneUp | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported |
+| `ctrl+alt+p` | workbench.action.quickOpenView | only in com.microsoft.VSCode |
+| `ctrl+cmd+[` | workbench.action.previousEditorInGroup | only in com.microsoft.VSCode |
+| `ctrl+cmd+]` | workbench.action.nextEditorInGroup | only in com.microsoft.VSCode |
+| `ctrl+cmd+down` | ~~removed: workbench.action.terminal.resizePaneDown~~ | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported |
+| `ctrl+cmd+down` | workbench.action.focusBelowGroup | only in com.microsoft.VSCode |
+| `ctrl+cmd+left` | ~~removed: workbench.action.moveEditorToPreviousGroup~~ | only in com.microsoft.VSCode |
+| `ctrl+cmd+left` | ~~removed: workbench.action.terminal.resizePaneLeft~~ | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported |
+| `ctrl+cmd+left` | workbench.action.focusLeftGroup | only in com.microsoft.VSCode |
+| `ctrl+cmd+p` | projectManager.listProjects | only in com.microsoft.VSCode |
+| `ctrl+cmd+return` | macros.execCurLn | only in com.microsoft.VSCode; when editorTextFocus && !editorHasSelection |
+| `ctrl+cmd+return` | workbench.action.terminal.runSelectedText | only in com.microsoft.VSCode; when editorTextFocus && editorHasSelection |
+| `ctrl+cmd+right` | ~~removed: workbench.action.moveEditorToNextGroup~~ | only in com.microsoft.VSCode |
+| `ctrl+cmd+right` | ~~removed: workbench.action.terminal.resizePaneRight~~ | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported |
+| `ctrl+cmd+right` | workbench.action.focusRightGroup | only in com.microsoft.VSCode |
+| `ctrl+cmd+right` | workbench.action.terminal.focusNextPane | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported |
+| `ctrl+cmd+s` | workbench.files.action.saveAllInGroup | only in com.microsoft.VSCode |
+| `ctrl+cmd+t` | workbench.action.toggleTabsVisibility | only in com.microsoft.VSCode |
+| `ctrl+cmd+up` | ~~removed: workbench.action.terminal.resizePaneUp~~ | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported |
+| `ctrl+cmd+up` | workbench.action.focusAboveGroup | only in com.microsoft.VSCode |
+| `ctrl+cmd+up` | workbench.action.terminal.focusPreviousPane | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported |
+| `ctrl+cmd+w` | ~~removed: workbench.action.toggleTabsVisibility~~ | only in com.microsoft.VSCode |
+| `ctrl+cmd+w` | workbench.action.closeUnmodifiedEditors | only in com.microsoft.VSCode |
+| `ctrl+q` | ~~removed: workbench.action.quickOpenView~~ | only in com.microsoft.VSCode |
+| `ctrl+return` | ~~removed: jupyter.runcurrentcell~~ | only in com.microsoft.VSCode; when editorTextFocus && isWorkspaceTrusted && jupyter.hascodecells && !editorHasSelection && !jupyter.havenativecells && !notebookEditorFocused |
+| `ctrl+shift+cmd+down` | workbench.action.splitEditorDown | only in com.microsoft.VSCode |
+| `ctrl+shift+cmd+g` | workbench.view.scm | only in com.microsoft.VSCode; when workbench.scm.active |
+| `ctrl+shift+cmd+g` | workbench.view.scm | only in com.microsoft.VSCode; when workbench.scm.active && !gitlens:disabled && config.gitlens.keymap == 'chorded' |
+| `ctrl+shift+cmd+left` | workbench.action.splitEditorLeft | only in com.microsoft.VSCode |
+| `ctrl+shift+cmd+right` | workbench.action.splitEditorRight | only in com.microsoft.VSCode |
+| `ctrl+shift+cmd+s` | workbench.action.files.saveAll | only in com.microsoft.VSCode |
+| `ctrl+shift+cmd+up` | workbench.action.splitEditorUp | only in com.microsoft.VSCode |
+| `ctrl+shift+g` | ~~removed: workbench.view.scm~~ | only in com.microsoft.VSCode; when workbench.scm.active |
+| `ctrl+shift+g` | ~~removed: workbench.view.scm~~ | only in com.microsoft.VSCode; when workbench.scm.active && !gitlens:disabled && config.gitlens.keymap == 'chorded' |
+| `k` | ~~removed: magit.discard-at-point~~ | only in com.microsoft.VSCode |
+| `shift+-` | magit.reverting | only in com.microsoft.VSCode; when editorTextFocus && editorLangId == 'magit' && vim.mode =~ /^(?!SearchInProgressMode|CommandlineInProgress).*$/ |
+| `shift+cmd+,` | ~~removed: editor.action.inPlaceReplace.up~~ | only in com.microsoft.VSCode; when editorTextFocus && !editorReadonly |
+| `shift+cmd+,` | workbench.action.openGlobalKeybindings | only in com.microsoft.VSCode |
+| `shift+cmd+e` | ~~removed: workbench.view.explorer~~ | only in com.microsoft.VSCode; when viewContainer.workbench.view.explorer.enabled |
+| `shift+cmd+e` | workbench.action.focusActiveEditorGroup | only in com.microsoft.VSCode |
+| `shift+cmd+f` | ~~removed: workbench.action.findInFiles~~ | only in com.microsoft.VSCode |
+| `shift+cmd+f` | ~~removed: workbench.action.terminal.searchWorkspace~~ | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported && terminalProcessSupported && terminalTextSelected |
+| `shift+cmd+f` | ~~removed: workbench.view.search~~ | only in com.microsoft.VSCode; when workbench.view.search.active && neverMatch =~ /doesNotMatch/ |
+| `shift+cmd+f` | workbench.view.explorer | only in com.microsoft.VSCode; when viewContainer.workbench.view.explorer.enabled |
+| `shift+cmd+g` | magit.status | only in com.microsoft.VSCode |
+| `shift+cmd+g` | ~~removed: editor.action.previousMatchFindAction~~ | only in com.microsoft.VSCode; when editorFocus |
+| `shift+cmd+g` | ~~removed: workbench.action.terminal.findPrevious~~ | only in com.microsoft.VSCode; when terminalFindFocused && terminalProcessSupported || terminalFocus && terminalProcessSupported |
+| `shift+cmd+j` | workbench.action.toggleMaximizedPanel | only in com.microsoft.VSCode |
+| `shift+cmd+l` | editor.action.insertCursorAtEndOfEachLineSelected | only in com.microsoft.VSCode; when editorTextFocus |
+| `shift+cmd+l` | ~~removed: editor.action.selectHighlights~~ | only in com.microsoft.VSCode; when editorFocus |
+| `shift+cmd+l` | ~~removed: selectAllSearchEditorMatches~~ | only in com.microsoft.VSCode; when inSearchEditor |
+| `shift+cmd+n` | extension.advancedNewFile | only in com.microsoft.VSCode |
+| `shift+cmd+n` | ~~removed: workbench.action.newWindow~~ | only in com.microsoft.VSCode |
+| `shift+cmd+s` | ~~removed: workbench.action.files.saveAs~~ | only in com.microsoft.VSCode |
+| `shift+cmd+s` | ~~removed: workbench.action.terminal.searchWorkspace~~ | only in com.microsoft.VSCode; when terminalFocus && terminalProcessSupported && terminalProcessSupported && terminalTextSelected |
+| `shift+cmd+s` | workbench.action.findInFiles | only in com.microsoft.VSCode |
+| `shift+cmd+s` | workbench.view.search | only in com.microsoft.VSCode; when workbench.view.search.active && neverMatch =~ /doesNotMatch/ |
+| `shift+cmd+v` | editor.action.clipboardPasteAction | only in com.microsoft.VSCode; when editorTextFocus && !editorReadonly |
+| `shift+cmd+w` | ~~removed: workbench.action.closeWindow~~ | only in com.microsoft.VSCode |
+| `shift+cmd+w` | workbench.action.closeWindow | only in com.microsoft.VSCode |
+| `shift+o` | magit.resetting | only in com.microsoft.VSCode; when editorTextFocus && editorLangId == 'magit' && vim.mode =~ /^(?!SearchInProgressMode|CommandlineInProgress).*$/ |
+| `shift+return` | ~~removed: python.execSelectionInTerminal~~ | only in com.microsoft.VSCode; when editorTextFocus && !findInputFocussed && !jupyter.ownsSelection && !notebookEditorFocused && !replaceInputFocussed && editorLangId == 'python' |
+| `shift+v` | ~~removed: magit.reverting~~ | only in com.microsoft.VSCode |
+| `shift+x` | ~~removed: magit.resetting~~ | only in com.microsoft.VSCode |
+| `tab` | extension.vim_tab | only in com.microsoft.VSCode; when editorFocus && vim.active && !inDebugRepl && vim.mode != 'Insert' && editorLangId != 'magit' |
+| `tab` | ~~removed: extension.vim_tab~~ | only in com.microsoft.VSCode; when editorFocus && vim.active && !inDebugRepl && vim.mode != 'Insert' |
+| `v` | ~~removed: magit.reverse-at-point~~ | only in com.microsoft.VSCode |
+| `x` | magit.discard-at-point | only in com.microsoft.VSCode; when editorTextFocus && editorLangId == 'magit' && vim.mode =~ /^(?!SearchInProgressMode|CommandlineInProgress).*$/ |
+| `x` | ~~removed: magit.reset-mixed~~ | only in com.microsoft.VSCode |
+| `alt+x g` | ~~removed: magit.status~~ | only in com.microsoft.VSCode |
+| `cmd+k alt+cmd+left` | ~~removed: workbench.action.previousEditorInGroup~~ | only in com.microsoft.VSCode |
+| `cmd+k alt+cmd+right` | ~~removed: workbench.action.nextEditorInGroup~~ | only in com.microsoft.VSCode |
+| `cmd+k cmd+down` | ~~removed: workbench.action.focusBelowGroup~~ | only in com.microsoft.VSCode |
+| `cmd+k cmd+left` | ~~removed: workbench.action.focusLeftGroup~~ | only in com.microsoft.VSCode |
+| `cmd+k cmd+right` | ~~removed: workbench.action.focusRightGroup~~ | only in com.microsoft.VSCode |
+| `cmd+k cmd+s` | ~~removed: workbench.action.openGlobalKeybindings~~ | only in com.microsoft.VSCode |
+| `cmd+k cmd+up` | ~~removed: workbench.action.focusAboveGroup~~ | only in com.microsoft.VSCode |
+| `cmd+k u` | ~~removed: workbench.action.closeUnmodifiedEditors~~ | only in com.microsoft.VSCode |
+| `cmd+k w` | ~~removed: workbench.action.closeEditorsInGroup~~ | only in com.microsoft.VSCode |
+| `cmd+l cmd+f` | liveshare.followToTheSideFromActivityBar | only in com.microsoft.VSCode |
+| `ctrl+u x` | ~~removed: magit.reset-hard~~ | only in com.microsoft.VSCode |
+| `escape escape` | ~~removed: workbench.action.exitZenMode~~ | only in com.microsoft.VSCode; when inZenMode |
+| `g g` | cursorTop | only in com.microsoft.VSCode; when editorTextFocus && editorLangId == 'magit' && vim.mode =~ /^(?!SearchInProgressMode|CommandlineInProgress).*$/ |
+| `g r` | magit.refresh | only in com.microsoft.VSCode; when editorTextFocus && editorLangId == 'magit' && vim.mode =~ /^(?!SearchInProgressMode|CommandlineInProgress).*$/ |
+
 ## Terminal
+
+### Ghostty
+
+Source: `~/.config/ghostty/config`
+
+| Chord | Action | Where |
+| --- | --- | --- |
+| `cmd+n` | ~~ignore~~ | only in com.mitchellh.ghostty |
+| `cmd+t` | ~~ignore~~ | only in com.mitchellh.ghostty |
+| `shift+return` | text:\x1b\r | only in com.mitchellh.ghostty |
 
 ### Rex
 
@@ -355,13 +548,221 @@ Source: `~/.config/rex/init.lua`, `~/Library/Application Support/com.superlogica
 | `ctrl+space x` | pane.close | only in com.superlogical.rex |
 | `ctrl+space z` | pane.zoom | only in com.superlogical.rex |
 
+### tmux
+
+Source: `~/.config/tmux/tmux.conf`, `~/.config/tmux/tmux.reset.conf`
+
+| Chord | Action | Where |
+| --- | --- | --- |
+| `ctrl+space` | tmux prefix | when running tmux |
+| `ctrl+c` | send-keys -X cancel | when running tmux; copy-mode mode |
+| `ctrl+c` | send-keys -X cancel | when running tmux; copy-mode-vi mode |
+| `ctrl+v` | send-keys -X rectangle-toggle | when running tmux; copy-mode-vi mode |
+| `escape` | send-keys -X cancel | when running tmux; copy-mode mode |
+| `q` | send-keys -X cancel | when running tmux; copy-mode mode |
+| `q` | send-keys -X cancel | when running tmux; copy-mode-vi mode |
+| `v` | send-keys -X begin-selection | when running tmux; copy-mode-vi mode |
+| `y` | send-keys -X copy-selection-and-cancel | when running tmux; copy-mode-vi mode |
+| `ctrl+space "` | choose-window | when running tmux |
+| `ctrl+space -` | split-window -v -c #{pane_current_path} | when running tmux |
+| `ctrl+space .` | split-window $SHELL --login -i -c 'navi --print \| head -n 1 \| tmux lo… | when running tmux |
+| `ctrl+space 0` | select-window -t:10 | when running tmux |
+| `ctrl+space 1` | select-window -t:1 | when running tmux |
+| `ctrl+space 2` | select-window -t:2 | when running tmux |
+| `ctrl+space 3` | select-window -t:3 | when running tmux |
+| `ctrl+space 4` | select-window -t:4 | when running tmux |
+| `ctrl+space 5` | select-window -t:5 | when running tmux |
+| `ctrl+space 6` | select-window -t:6 | when running tmux |
+| `ctrl+space 7` | select-window -t:7 | when running tmux |
+| `ctrl+space 8` | select-window -t:8 | when running tmux |
+| `ctrl+space 9` | select-window -t:9 | when running tmux |
+| `ctrl+space :` | command-prompt | when running tmux |
+| `ctrl+space <` | run-shell tmux swap-window -t -1; tmux select-window -t $((#{window_i… | when running tmux |
+| `ctrl+space >` | run-shell tmux swap-window -t +1; tmux select-window -t $((#{window_i… | when running tmux |
+| `ctrl+space ?` | list-keys | when running tmux |
+| `ctrl+space ^d` | detach | when running tmux |
+| `ctrl+space ^x` | lock-server | when running tmux |
+| `ctrl+space c` | copy-mode | when running tmux |
+| `ctrl+space ctrl+b` | ~~removed~~ | when running tmux |
+| `ctrl+space ctrl+c` | display-popup -E -w 80% -h 80% ~/.local/share/mise/shims/claude-tmux | when running tmux |
+| `ctrl+space ctrl+down` | select-pane -D | when running tmux |
+| `ctrl+space ctrl+g` | run-shell tmux display-popup -w 80% -h 70% -E "wt-sesh-select --new-w… | when running tmux |
+| `ctrl+space ctrl+left` | select-pane -L | when running tmux |
+| `ctrl+space ctrl+r` | run-shell tmux rename-window "$(~/.config/tmux/rename-from-repo.sh '#… | when running tmux |
+| `ctrl+space ctrl+right` | select-pane -R | when running tmux |
+| `ctrl+space ctrl+shift+r` | run-shell tmux rename-session "$(tmux-session-name '#{pane_current_pa… | when running tmux |
+| `ctrl+space ctrl+space` | send-prefix | when running tmux |
+| `ctrl+space ctrl+t` | run-shell ~/.config/tmux/move-window-to-session.sh '#{pane_current_pa… | when running tmux |
+| `ctrl+space ctrl+u` | set-window-option automatic-rename on | when running tmux |
+| `ctrl+space ctrl+up` | select-pane -U | when running tmux |
+| `ctrl+space d` | detach-client | when running tmux |
+| `ctrl+space g` | run-shell tmux display-popup -w 80% -h 70% -E "wt-sesh-select --windo… | when running tmux |
+| `ctrl+space h` | resize-pane -L 5 | when running tmux |
+| `ctrl+space j` | resize-pane -D 5 | when running tmux |
+| `ctrl+space k` | resize-pane -U 5 | when running tmux |
+| `ctrl+space l` | resize-pane -R 5 | when running tmux |
+| `ctrl+space n` | new-window -c #{pane_current_path} | when running tmux |
+| `ctrl+space o` | display-popup -E -w 100% -h 100% ~/.config/tmux/tmux_launcher.sh | when running tmux |
+| `ctrl+space p` | run-shell ~/.config/tmux/switch-pane-fzf.sh '#{pane_current_path}' '#… | when running tmux |
+| `ctrl+space q` | if-shell [ $(tmux list-clients -t "#S" \| wc -l) -gt 1 ] detach-client… | when running tmux |
+| `ctrl+space r` | command-prompt rename-window %% | when running tmux |
+| `ctrl+space s` | display-popup -w 100% -h 100% -d #{pane_current_path} -E claude-popup | when running tmux |
+| `ctrl+space shift+g` | run-shell tmux display-popup -w 80% -h 70% -E "wt-sesh-select --move-… | when running tmux |
+| `ctrl+space shift+l` | next-layout | when running tmux |
+| `ctrl+space shift+n` | new-window -c $HOME | when running tmux |
+| `ctrl+space shift+q` | run-shell tmux switch-client -n \; kill-session -t "#S" | when running tmux |
+| `ctrl+space shift+r` | command-prompt rename-session %% | when running tmux |
+| `ctrl+space shift+t` | run-shell ~/.config/tmux/detach-to-ghostty.sh '#{pane_current_path}' … | when running tmux |
+| `ctrl+space shift+x` | kill-window | when running tmux |
+| `ctrl+space t` | run-shell ~/.config/tmux/break-pane-and-rename.sh '#{pane_current_pat… | when running tmux |
+| `ctrl+space w` | kill-window | when running tmux |
+| `ctrl+space x` | kill-pane | when running tmux |
+| `ctrl+space z` | resize-pane -Z | when running tmux |
+| `ctrl+space {` | swap-pane -U | when running tmux |
+| `ctrl+space \|` | split-window -h -c #{pane_current_path} | when running tmux |
+| `ctrl+space }` | swap-pane -D | when running tmux |
+
+## TUIs
+
+### gh-dash
+
+Source: `~/.config/gh-dash/config.yml`
+
+| Chord | Action | Where |
+| --- | --- | --- |
+| `g` | lazygit | when running gh-dash |
+| `space` | open branch | when running gh-dash; prs mode |
+| `y` | copy branch name | when running gh-dash; prs mode |
+
+### lazygit
+
+Source: `~/.config/lazygit/config.yml`
+
+| Chord | Action | Where |
+| --- | --- | --- |
+| `ctrl+j` | scrollDownMain-alt1 | when running lazygit |
+| `ctrl+k` | scrollUpMain-alt1 | when running lazygit |
+| `shift+j` | moveDownCommit | when running lazygit; commits mode |
+| `shift+k` | moveUpCommit | when running lazygit; commits mode |
+
+### nvim
+
+Source: `~/.config/nvim/lua/config/keymaps.lua`, `~/.config/nvim/lua/plugins/editmarks.lua`, `~/.config/nvim/lua/plugins/files.lua`, `~/.config/nvim/lua/plugins/fzf.lua`, `~/.config/nvim/lua/plugins/opencode.lua`, `~/.config/nvim/lua/plugins/repolink.lua`, `~/.config/nvim/lua/plugins/sniprun.lua`, `~/.config/nvim/lua/plugins/ui.lua`, `~/.config/nvim/lua/plugins/vscode.lua`, `~/.config/nvim/lua/plugins/which-key.lua`
+
+| Chord | Action | Where |
+| --- | --- | --- |
+| `\ e` | group: editmarks | when running nvim; n mode |
+| `space a` | +ai | when running nvim; n mode |
+| `space a` | +ai | when running nvim; v mode |
+| `space a` | +ai | when running nvim; x mode |
+| `space a` | +ai | when running nvim; t mode |
+| `space n` | group: notes | when running nvim; n mode |
+| `space r` | +run | when running nvim; n mode |
+| `space r` | +run | when running nvim; v mode |
+| `space r` | group: run | when running nvim; n mode |
+| `+` | Increment | when running nvim; n mode |
+| `-` | Decrement | when running nvim; n mode |
+| `-` | Open pareent directory | when running nvim; n mode |
+| `-` | lua function | when running nvim; n mode; when vim.g.vscode |
+| `ctrl+.` | Toggle opencode | when running nvim; n mode |
+| `ctrl+.` | Toggle opencode | when running nvim; t mode |
+| `ctrl+a` | Ask opencode | when running nvim; n mode |
+| `ctrl+a` | Ask opencode | when running nvim; x mode |
+| `ctrl+h` | <Cmd>call VSCodeNotify('workbench.action.navigateLeft')<CR> | when running nvim; n mode; when vim.g.vscode |
+| `ctrl+j` | <Cmd>call VSCodeNotify('workbench.action.navigateDown')<CR> | when running nvim; n mode; when vim.g.vscode |
+| `ctrl+k` | <Cmd>call VSCodeNotify('workbench.action.navigateUp')<CR> | when running nvim; n mode; when vim.g.vscode |
+| `ctrl+l` | <Cmd>call VSCodeNotify('workbench.action.navigateRight')<CR> | when running nvim; n mode; when vim.g.vscode |
+| `ctrl+r` | <Cmd>call VSCodeNotify('redo')<CR> | when running nvim; n mode; when vim.g.vscode |
+| `ctrl+shift+d` | opencode half page down | when running nvim; n mode |
+| `ctrl+shift+u` | opencode half page up | when running nvim; n mode |
+| `ctrl+x` | Execute opencode action… | when running nvim; n mode |
+| `ctrl+x` | Execute opencode action… | when running nvim; x mode |
+| `shift+h` | <Cmd>call VSCodeNotify('workbench.action.previousEditor')<CR> | when running nvim; n mode; when vim.g.vscode |
+| `shift+l` | <Cmd>call VSCodeNotify('workbench.action.nextEditor')<CR> | when running nvim; n mode; when vim.g.vscode |
+| `u` | <Cmd>call VSCodeNotify('undo')<CR> | when running nvim; n mode; when vim.g.vscode |
+| `ctrl+g a` | Editmarks: accept mark | when running nvim; i mode; when ft=org |
+| `ctrl+g c` | Editmarks: comment at cursor | when running nvim; i mode; when ft=org |
+| `ctrl+g i` | Editmarks: insertion at cursor | when running nvim; i mode; when ft=org |
+| `ctrl+g n` | Editmarks: next mark | when running nvim; i mode; when ft=org |
+| `ctrl+g p` | Editmarks: previous mark | when running nvim; i mode; when ft=org |
+| `ctrl+g r` | Editmarks: reject mark | when running nvim; i mode; when ft=org |
+| `g o` | Add range to opencode | when running nvim; n mode |
+| `g o` | Add range to opencode | when running nvim; x mode |
+| `space /` | lua function | when running nvim; n mode; when vim.g.vscode |
+| `space l` | ~~disabled~~ | when running nvim; n mode |
+| `space n` | ~~disabled~~ | when running nvim; i mode |
+| `space n` | ~~disabled~~ | when running nvim; n mode |
+| `space n` | ~~disabled~~ | when running nvim; s mode |
+| `space shift+l` | Lazy | when running nvim; n mode |
+| `space shift+n` | Notification History | when running nvim; n mode |
+| `space space` | <cmd>Find<cr> | when running nvim; n mode; when vim.g.vscode |
+| `g o o` | Add line to opencode | when running nvim; n mode |
+| `space a a` | Ask OpenCode | when running nvim; n mode |
+| `space a a` | Ask OpenCode | when running nvim; x mode |
+| `space a t` | Toggle OpenCode | when running nvim; n mode |
+| `space a t` | Toggle OpenCode | when running nvim; t mode |
+| `space a x` | Execute opencode action… | when running nvim; n mode |
+| `space a x` | Execute opencode action… | when running nvim; x mode |
+| `space b s` | Save buffer | when running nvim; n mode |
+| `space b shift+s` | Save all buffers | when running nvim; n mode |
+| `space f s` | Write buffer | when running nvim; n mode |
+| `space f shift+y` | Yank absolute file path | when running nvim; n mode |
+| `space f y` | Yank relative file path (git root) | when running nvim; n mode |
+| `space g g` | lua function | when running nvim; n mode; when vim.g.vscode |
+| `space g shift+y` | Yank permalink | when running nvim; n mode |
+| `space g y` | Yank url | when running nvim; n mode |
+| `space r c` | Close output | when running nvim; n mode |
+| `space r r` | Run line | when running nvim; n mode |
+| `space r r` | Run selection | when running nvim; v mode |
+| `space r shift+r` | Run (operator) | when running nvim; n mode |
+| `space r x` | Reset | when running nvim; n mode |
+| `space s c` | Commands | when running nvim; n mode |
+| `space s c` | lua function | when running nvim; n mode; when vim.g.vscode |
+| `space s s` | lua function | when running nvim; n mode; when vim.g.vscode |
+| `space s shift+c` | Command History | when running nvim; n mode |
+
+### yazi
+
+Source: `~/.config/yazi/keymap.toml`
+
+| Chord | Action | Where |
+| --- | --- | --- |
+| `!` | Open shell here | when running yazi |
+| `ctrl+p` | shell 'qlmanage -p "$@"' | when running yazi |
+| `shift+r` | New name for selected file(s) | when running yazi |
+
+### zsh
+
+Source: `~/.config/zsh/plugins/k9s.plugin.zsh`, `~/.config/zsh/zshrc.zsh`
+
+| Chord | Action | Where |
+| --- | --- | --- |
+| `ctrl+r` | atuin-search | when running zsh; viins mode |
+| `ctrl+x ctrl+e` | edit-command-line | when running zsh |
+| `ctrl+x ctrl+p` | push-input | when running zsh |
+| `ctrl+x d` | fzf-directory-widget | when running zsh; viins mode |
+| `ctrl+x f` | fzf-file-widget | when running zsh; viins mode |
+| `ctrl+x g` | fzf-git-modified-widget | when running zsh; viins mode |
+| `ctrl+x k` | _k9s_context_picker_widget | when running zsh |
+| `j k` | vi-cmd-mode | when running zsh; viins mode |
+
 ## Coverage
 
 - **Karabiner**: scanned. data/karabiner/karabiner.edn
 - **macOS**: scanned. home/dot_config/macos/run_onchange_after_set-hotkeys.sh.tmpl (live plist not checked yet)
-- **Hammerspoon**: scanned. spoon WheelOfSeasons not scanned; spoon RecursiveBinder not scanned
+- **Hammerspoon**: partial. spoon WheelOfSeasons not scanned; spoon RecursiveBinder not scanned
 - **Tuna**: scanned. ~/.config/tuna/config.toml
 - **AeroSpace**: scanned. ~/.config/aerospace/aerospace.toml
 - **Contexts**: scanned. ~/.local/state/dotfiles/defaults/contexts.toml
+- **VS Code**: scanned. ~/Library/Application Support/Code/User/keybindings.json
+- **Cursor** (moov): scanned. ~/Library/Application Support/Cursor/User/keybindings.json
+- **T3 Code**: not read. ~/.t3/userdata/keybindings.json not found (not managed by chezmoi)
 - **Rex**: partial. dofile /opt/homebrew/opt/raptor/share/raptor/init.lua not scanned; require rex-launch not scanned
 - **Rex settings**: scanned. Shortcuts/shortcuts.json
+- **Ghostty**: scanned. ~/.config/ghostty/config
+- **tmux**: scanned. ~/.config/tmux/tmux.conf
+- **zsh**: scanned. ~/.config/zsh/*.zsh
+- **nvim**: partial. repo keymaps, plugin keys, which-key groups; LazyVim defaults not scanned
+- **lazygit**: scanned. ~/.config/lazygit/config.yml (overrides only)
+- **yazi**: scanned. ~/.config/yazi/keymap.toml (overrides only)
+- **gh-dash**: scanned. ~/.config/gh-dash/config.yml (overrides only)

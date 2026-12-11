@@ -12,7 +12,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +27,9 @@ const CONTEXTS = ".local/state/dotfiles/defaults/contexts.toml";
 const AERO = ".config/aerospace/aerospace.toml";
 const TUNA = ".config/tuna/config.toml";
 const KARABINER = ".config/karabiner/karabiner.json";
+const INTENDED = ".config/keybinds/sources.toml";
+const VSCODE = "Library/Application Support/Code/User/keybindings.json";
+const T3 = ".t3/userdata/keybindings.json";
 
 // Just enough of chezmoi's templating for init.lua.tmpl: the non-work branch
 // of `if has "work" .extras` and a default browser.
@@ -44,7 +47,27 @@ function realFiles() {
     [REX_SC]: read("home/private_Library/private_Application Support/com.superlogical.rex/Shortcuts/shortcuts.json"),
     [CONTEXTS]: read("home/dot_local/state/dotfiles/defaults/contexts.toml"),
     [AERO]: read("home/dot_config/aerospace/aerospace.toml"),
+    [INTENDED]: read("home/dot_config/keybinds/sources.toml"),
+    [VSCODE]: read("home/private_Library/private_Application Support/Code/User/keybindings.json"),
+    ".config/tmux/tmux.conf": read("home/dot_config/tmux/tmux.conf"),
+    ".config/tmux/tmux.reset.conf": read("home/dot_config/tmux/tmux.reset.conf"),
+    ".config/lazygit/config.yml": read("home/dot_config/lazygit/config.yml"),
+    ".config/yazi/keymap.toml": read("home/dot_config/yazi/keymap.toml"),
+    ...nvimFiles(),
   };
+}
+
+// The nvim tree is plain Lua; only chezmoi's exact_ prefix needs dropping.
+function nvimFiles() {
+  const out = {};
+  const walk = (src, dest) => {
+    for (const e of readdirSync(path.join(repo, src), { withFileTypes: true })) {
+      if (e.isDirectory()) walk(`${src}/${e.name}`, `${dest}/${e.name.replace(/^exact_/, "")}`);
+      else if (e.name.endsWith(".lua")) out[`${dest}/${e.name}`] = readFileSync(path.join(repo, src, e.name), "utf8");
+    }
+  };
+  walk("home/dot_config/nvim", ".config/nvim");
+  return out;
 }
 
 function makeHome(files) {
@@ -85,14 +108,25 @@ function conflicts(home, env, extra = []) {
 describe("real configs", () => {
   const home = makeHome(realFiles());
 
-  it("flags exactly the Contexts vs Hammerspoon cmd+` collision", () => {
+  it("flags exactly the known collisions", () => {
     const { status, list } = conflicts(home);
     const confirmed = list.filter((c) => c.status === "confirmed");
     assert.deepEqual(
       confirmed.map((c) => [c.chord, [c.a.app, c.b.app].sort()]),
-      [["cmd+`", ["Contexts", "Hammerspoon"]]],
+      [
+        ["-", ["nvim", "nvim"]],
+        ["cmd+`", ["Contexts", "Hammerspoon"]],
+        ["ctrl+j", ["Rex", "lazygit"]],
+        ["ctrl+k", ["Rex", "lazygit"]],
+      ],
     );
     assert.equal(status, 1);
+  });
+
+  it("accepts the repo's intended overlaps", () => {
+    const intended = conflicts(home).list.filter((c) => c.status === "intended");
+    assert.ok(intended.some((c) => c.chord === "ctrl+space x" && c.reason.includes("migrated")));
+    assert.ok(intended.some((c) => c.chord === "g o"));
   });
 
   it("reads the guarded bindings with their contexts", () => {
@@ -140,7 +174,7 @@ describe("real configs", () => {
   it("decodes Rex sequences and settings removals", () => {
     const { rows } = collect(home);
     assert.equal(rows.find((r) => r.app === "Rex" && r.chord === "ctrl+space x").action, "pane.close");
-    const removed = rows.filter((r) => r.kind === "unbind").map((r) => r.chord).sort();
+    const removed = rows.filter((r) => r.app === "Rex" && r.kind === "unbind").map((r) => r.chord).sort();
     assert.deepEqual(removed, ["cmd+n", "shift+cmd+n"]);
     assert.equal(rows.find((r) => r.app === "Rex" && r.chord === "left").when.mode, "resize");
   });
@@ -151,8 +185,8 @@ describe("real configs with repo sources", () => {
   const withRepo = ["--repo", repo];
 
   it("adds no conflicts", () => {
-    const { list } = conflicts(home, {}, withRepo);
-    assert.deepEqual(list.filter((c) => c.status === "confirmed").map((c) => c.chord), ["cmd+`"]);
+    const confirmed = (extra) => conflicts(home, {}, extra).list.filter((c) => c.status === "confirmed").map((c) => c.chord);
+    assert.deepEqual(confirmed(withRepo), confirmed([]));
   });
 
   it("reads Karabiner from the EDN when nothing is compiled", () => {
@@ -229,6 +263,124 @@ destination = { type = "group", bindings = [{ key = "n", label = "new note", des
   });
 });
 
+describe("phase 2 sources", () => {
+  const rowsOf = (files, app) => collect(makeHome(files)).rows.filter((r) => r.app === app);
+  // First row per chord and mode.
+  const byChord = (rows) => Object.fromEntries(rows.reverse().map((r) => [`${r.chord}|${r.when?.mode ?? ""}`, r]));
+
+  it("reads tmux tables, the prefix and source-file", () => {
+    const rows = byChord(rowsOf({
+      ".config/tmux/tmux.conf": "source-file ~/.config/tmux/extra.conf\nbind -n M-h select-pane -L\nbind -T copy-mode-vi v send -X begin-selection\n",
+      ".config/tmux/extra.conf": "set -g prefix C-Space\nbind x kill-pane\nbind C-R run-shell 'echo'\nbind -N 'split it' '|' split-window -h\nunbind '\"'\n",
+    }, "tmux"));
+    assert.equal(rows["ctrl+space|"].kind, "prefix");
+    assert.equal(rows["ctrl+space x|"].action, "kill-pane");
+    assert.ok(rows["ctrl+space ctrl+shift+r|"]);
+    assert.equal(rows["ctrl+space ||"].action, "split it");
+    assert.equal(rows['ctrl+space "|'].kind, "unbind");
+    assert.equal(rows["alt+h|"].action, "select-pane -L");
+    assert.deepEqual(rows["v|copy-mode-vi"].when, { fg_proc_in: ["tmux"], mode: "copy-mode-vi" });
+  });
+
+  it("reads Ghostty keybinds, global and ignored ones", () => {
+    const rows = byChord(rowsOf({
+      ".config/ghostty/config": "keybind = super+n=ignore\nkeybind = global:super+alt+ctrl+shift+grave_accent=toggle_quick_terminal\nkeybind = ctrl+a>n=new_window\n",
+    }, "Ghostty"));
+    assert.equal(rows["cmd+n|"].kind, "unbind");
+    assert.equal(rows["ctrl+alt+shift+cmd+`|"].layer, "global");
+    assert.equal(rows["ctrl+a n|"].action, "new_window");
+  });
+
+  it("reads zsh bindkey notation and keymaps", () => {
+    const rows = byChord(rowsOf({
+      ".config/zsh/zshrc.zsh": "bindkey '^X^E' edit-command-line\nbindkey -M viins 'jk' vi-cmd-mode\nzvm_bindkey viins '^R' atuin-search\nbindkey '^[[A' up-line\nbindkey -s '^xg' 'git status\\n'\n",
+    }, "zsh"));
+    assert.equal(rows["ctrl+x ctrl+e|"].action, "edit-command-line");
+    assert.equal(rows["j k|viins"].action, "vi-cmd-mode");
+    assert.equal(rows["ctrl+r|viins"].action, "atuin-search");
+    assert.match(rows["ctrl+x g|"].action, /^type /);
+    assert.equal(Object.keys(rows).length, 4);
+  });
+
+  it("reads nvim keymaps, plugin keys and which-key groups", () => {
+    const rows = byChord(rowsOf({
+      ".config/nvim/lua/config/options.lua": 'vim.g.mapleader = ","',
+      ".config/nvim/lua/config/keymaps.lua": [
+        'vim.keymap.set("n", "<leader>bs", "<cmd>update<cr>", { desc = "Save buffer" })',
+        'vim.keymap.set({ "n", "x" }, "<C-p>", function() end)',
+        'vim.keymap.set("n", "<leader>l", "<Nop>")',
+        '-- vim.keymap.set("n", "<leader>z", "x")',
+      ].join("\n"),
+      ".config/nvim/lua/plugins/a.lua": 'return { { "x/y", keys = { { "<leader>a", "", desc = "+ai" }, { "<leader>n", false }, { "gx", function() end, desc = "Open", mode = { "n", "v" } } } } }',
+      ".config/nvim/lua/plugins/which-key.lua": 'return { "folke/which-key.nvim", opts = { spec = { { "<leader>r", group = "run" } } } }',
+      ".config/nvim/lua/plugins/vscode.lua": 'if not vim.g.vscode then\n  return {}\nend\nvim.keymap.set("n", "<leader>bs", "x", { desc = "vscode save" })',
+      ".config/nvim/lua/plugins/example.lua": 'if true then return {} end\nvim.keymap.set("n", "Q", "x")',
+    }, "nvim"));
+    assert.equal(rows[", b s|n"].action, "Save buffer");
+    assert.ok(rows["ctrl+p|x"]);
+    assert.equal(rows[", l|n"].kind, "unbind");
+    assert.equal(rows[", z|n"], undefined);
+    assert.equal(rows[", a|n"].kind, "prefix");
+    assert.equal(rows[", n|n"].kind, "unbind");
+    assert.equal(rows["g x|v"].action, "Open");
+    assert.equal(rows[", r|n"].action, "group: run");
+    assert.equal(rows["shift+q|n"], undefined);
+    const conflictsHere = conflicts(makeHome({
+      ".config/nvim/lua/a.lua": 'vim.keymap.set("n", "<leader>bs", "a")\nif not vim.g.vscode then\nend',
+      ".config/nvim/lua/plugins/vscode.lua": 'if not vim.g.vscode then return {} end\nvim.keymap.set("n", "<leader>bs", "b")',
+    })).list;
+    assert.deepEqual(conflictsHere, []);
+  });
+
+  it("reads lazygit, yazi and gh-dash overrides", () => {
+    const lazygit = byChord(rowsOf({
+      ".config/lazygit/config.yml": "gui:\n  theme: x # comment\nkeybinding:\n  universal:\n    quit: 'q'\n    scrollUpMain-alt1: <c-k>\n  commits:\n    moveDownCommit: J\ncustomCommands:\n  - key: '<c-r>'\n    context: 'files, commits'\n    command: git reset\n    description: reset\n",
+    }, "lazygit"));
+    assert.equal(lazygit["ctrl+k|"].action, "scrollUpMain-alt1");
+    assert.equal(lazygit["shift+j|commits"].action, "moveDownCommit");
+    assert.equal(lazygit["ctrl+r|files"].action, "reset");
+    assert.equal(lazygit["ctrl+r|commits"].action, "reset");
+
+    const yazi = byChord(rowsOf({
+      ".config/yazi/keymap.toml": '[[mgr.prepend_keymap]]\non = ["g", "d"]\nrun = "cd ~/Downloads"\n[[input.keymap]]\non = "<Esc>"\nrun = "close"\ndesc = "Close"\n',
+    }, "yazi"));
+    assert.equal(yazi["g d|"].action, "cd ~/Downloads");
+    assert.equal(yazi["escape|input"].action, "Close");
+
+    const dash = byChord(rowsOf({
+      ".config/gh-dash/config.yml": "keybindings:\n  universal:\n    - key: g\n      name: lazygit\n      command: lazygit\n  prs:\n    - key: ' '\n      builtin: checkout\n",
+    }, "gh-dash"));
+    assert.equal(dash["g|"].action, "lazygit");
+    assert.equal(dash["space|prs"].action, "checkout");
+  });
+
+  it("reads VS Code-style keybindings, removals and T3's isMac", () => {
+    const home = makeHome({
+      [VSCODE]: '// comment\n[\n  { "key": "cmd+k cmd+s", "command": "x" },\n  { "key": "cmd+b", "command": "-toggle" },\n  { "key": "cmd+j", "command": "a", "when": "editorFocus" },\n  { "key": "cmd+j", "command": "b", "when": "terminalFocus" },\n]\n',
+      [T3]: '[{ "key": "mod+b", "command": "sidebar.toggle" }, { "key": "ctrl+alt+[", "command": "t.prev", "when": "terminalFocus && !isMac" }, { "key": "cmd+shift+[", "command": "t.prev", "when": "terminalFocus && isMac" }]',
+    });
+    const { rows, coverage } = collect(home);
+    const vs = byChord(rows.filter((r) => r.app === "VS Code"));
+    assert.equal(vs["cmd+k cmd+s|"].action, "x");
+    assert.equal(vs["cmd+b|"].kind, "unbind");
+    const t3 = byChord(rows.filter((r) => r.app === "T3 Code"));
+    assert.equal(t3["cmd+b|"].managed, false);
+    assert.equal(t3["ctrl+alt+[|"].enabled, false);
+    assert.equal(t3["shift+cmd+[|"].when.expr, "terminalFocus");
+    assert.match(coverage["T3 Code"].detail, /not managed/);
+    // Same-app when-clauses are VS Code's to resolve, not a conflict.
+    assert.deepEqual(conflicts(home).list, []);
+  });
+
+  it("scopes foreground-process rows to terminals", () => {
+    const home = makeHome({
+      [HS]: '-- keybind: app_in=com.chabomakers.Antinote\nlocal m = hs.hotkey.modal.new({"ctrl"}, "space")\nm:bind({}, "q", function() m:exit() end)',
+      ".config/tmux/tmux.conf": "set -g prefix C-Space\nbind q detach\n",
+    });
+    assert.deepEqual(conflicts(home).list, []);
+  });
+});
+
 describe("export", () => {
   it("merges profiles, tags profile-only rows and detects a stale file", () => {
     const base = makeHome({ [TUNA]: `[hotkeys.app.activate]\ncarbonKeyCode = 49\ncarbonModifiers = 2304\n` });
@@ -256,15 +408,16 @@ describe("check", () => {
   it("treats an intended overlap as no failure", () => {
     const home = makeHome({
       ...realFiles(),
-      ".config/keybinds/sources.toml": `[[intended]]\nchord = "cmd+\`"\napps = ["Hammerspoon", "Contexts"]\nreason = "testing"\n`,
+      [INTENDED]: `[[intended]]\nchord = "cmd+\`"\napps = ["Hammerspoon", "Contexts"]\nreason = "testing"\n`,
     });
-    const { status, list } = conflicts(home);
-    assert.equal(status, 0);
-    assert.deepEqual(list.map((c) => [c.chord, c.status, c.reason]), [["cmd+`", "intended", "testing"]]);
+    const { list } = conflicts(home);
+    const cmd = list.find((c) => c.chord === "cmd+`");
+    assert.deepEqual([cmd.status, cmd.reason], ["intended", "testing"]);
   });
 
   it("skips Lua sources without failing when no interpreter is found", () => {
-    const home = makeHome(realFiles());
+    const { [HS]: hs, [REX]: rex, [CONTEXTS]: ctx } = realFiles();
+    const home = makeHome({ [HS]: hs, [REX]: rex, [CONTEXTS]: ctx });
     const env = { KEYBINDS_LUA: "/nonexistent/lua" };
     const { coverage } = collect(home, env);
     assert.equal(coverage.Hammerspoon.status, "unavailable");

@@ -18,6 +18,17 @@ TARGETS=(
 	.config/tuna/config.toml
 	.config/aerospace/aerospace.toml
 	.local/state/dotfiles/defaults/contexts.toml
+	"Library/Application Support/Code/User/keybindings.json"
+	"Library/Application Support/Cursor/User/keybindings.json"
+	.config/ghostty/config
+	.config/tmux/tmux.conf
+	.config/tmux/tmux.reset.conf
+	.config/zsh
+	.config/nvim/init.lua
+	.config/nvim/lua
+	.config/lazygit/config.yml
+	.config/yazi/keymap.toml
+	.config/gh-dash/config.yml
 )
 
 contexts=()
@@ -41,20 +52,18 @@ extras = $extras
 TOML
 	dest="$TMP/$profile"
 	mkdir -p "$dest"
+	cz=(--config "$TMP/$profile.toml" --persistent-state "$TMP/$profile.boltdb"
+		--source "$ROOT/home" --destination "$dest" --no-tty)
+	# Some targets are profile-only (Cursor is moov-only): render the managed ones.
+	managed="$(chezmoi managed "${cz[@]}" --include=files,dirs,symlinks)"
 	targets=()
 	for t in "${TARGETS[@]}"; do
+		grep -qxF "$t" <<<"$managed" || continue
 		# chezmoi stats a target's parent before rendering it.
 		mkdir -p "$(dirname "$dest/$t")"
 		targets+=("$dest/$t")
 	done
-	chezmoi apply \
-		--config "$TMP/$profile.toml" \
-		--persistent-state "$TMP/$profile.boltdb" \
-		--source "$ROOT/home" \
-		--destination "$dest" \
-		--exclude=scripts,externals \
-		--no-tty \
-		"${targets[@]}"
+	chezmoi apply "${cz[@]}" --exclude=scripts,externals "${targets[@]}"
 	contexts+=(--context "$profile=$dest")
 done
 

@@ -26,7 +26,7 @@ def collect(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Cover
     except (RuntimeError, ValueError) as e:
         return [], [Coverage(APP, "unavailable", str(e))]
     rows, notes = build_rows(records, anns, text, label)
-    status = "partial" if any(n.startswith("unread") for n in notes) else "scanned"
+    status = "partial" if notes else "scanned"
     return rows, [Coverage(APP, status, "; ".join(notes) or label, len(rows))]
 
 

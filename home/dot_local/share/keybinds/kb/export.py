@@ -107,12 +107,23 @@ def render(rows: list[Row], coverage: dict[str, list[Coverage]], conflicts: list
     ]
     if not conflicts:
         out += ["None.", ""]
+    # Intended overlaps collapse to one line per reason: the list exists to
+    # spot new collisions, not to re-read accepted ones.
+    accepted: dict[str, list[engine.Conflict]] = {}
     for c in conflicts:
+        if c.status == "intended":
+            accepted.setdefault(c.reason, []).append(c)
+            continue
         note = "" if c.reason in ("", "same chord") else f": {_cell(c.reason)}"
         out.append(f"- **{c.status}** {_code(chords.display(c.chord))}{note}")
         for r in (c.a, c.b):
             where = _where(r)
             out.append(f"  - {r.app}: {_cell(r.action)}{f' ({where})' if where else ''}")
+    for reason, group in accepted.items():
+        apps = ", ".join(sorted({c.a.app for c in group} | {c.b.app for c in group}))
+        chords_ = sorted({c.chord for c in group}, key=lambda s: (len(s), s))
+        shown = _code(chords.display(chords_[0])) + (f" and {len(chords_) - 1} more" if len(chords_) > 1 else "")
+        out.append(f"- **intended** {shown} ({apps}): {_cell(reason)}")
     out.append("")
 
     prefixes = sorted((r for r in rows if r.kind == "prefix"), key=lambda r: (r.app, r.chord))
@@ -145,8 +156,11 @@ def render(rows: list[Row], coverage: dict[str, list[Coverage]], conflicts: list
         for c in covs:
             by_source.setdefault(c.source, {})[ctx] = c
     for source, per in by_source.items():
+        # A profile-only app (Cursor on moov) isn't missing from the others.
+        if any(c.status != "unavailable" for c in per.values()):
+            per = {ctx: c for ctx, c in per.items() if not c.detail.endswith("not found")}
         details = {(c.status, c.detail) for c in per.values()}
-        if len(details) == 1 and len(per) == len(coverage):
+        if len(details) == 1 and (len(per) == len(coverage) or len(per) == 1 and len(coverage) == 1):
             status, detail = details.pop()
             out.append(f"- **{source}**: {marks[status]}. {_cell(detail)}")
         else:

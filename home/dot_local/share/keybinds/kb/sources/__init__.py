@@ -11,9 +11,41 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..model import Coverage, Row
-from . import aerospace, contexts, hammerspoon, karabiner, macos_hotkeys, rex, tuna
+from . import (
+    aerospace,
+    contexts,
+    ghdash,
+    ghostty,
+    hammerspoon,
+    karabiner,
+    lazygit,
+    macos_hotkeys,
+    nvim,
+    rex,
+    tmux,
+    tuna,
+    vscode,
+    yazi,
+    zsh,
+)
 
-SOURCES = (karabiner, macos_hotkeys, hammerspoon, tuna, aerospace, contexts, rex)
+SOURCES = (
+    karabiner,
+    macos_hotkeys,
+    hammerspoon,
+    tuna,
+    aerospace,
+    contexts,
+    vscode,
+    rex,
+    ghostty,
+    tmux,
+    zsh,
+    nvim,
+    lazygit,
+    yazi,
+    ghdash,
+)
 
 
 def collect_all(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Coverage]]:
