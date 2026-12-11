@@ -36,13 +36,34 @@ NSEVENT_MODS = {
 }
 
 
+# Carbon modifier bits (RegisterEventHotKey; Tuna, CleanShot, KeyboardShortcuts).
+CARBON_MODS = {
+    256: "cmd",
+    512: "shift",
+    2048: "alt",
+    4096: "ctrl",
+}
+
+# Keys macOS always reports with the fn flag set; the flag isn't a real modifier there.
+_FN_KEYS = {"left", "right", "up", "down", "home", "end", "pageup", "pagedown", "forwarddelete", "help"}
+
+
 def key_name(code: int) -> str:
     return KEYCODES.get(code, f"keycode{code}")
 
 
+def _chord(mods: list[str], key: str) -> str:
+    if key in _FN_KEYS or (key.startswith("f") and key[1:].isdigit()):
+        mods = [m for m in mods if m != "fn"]
+    return chords.chord(mods, key)
+
+
 def nsevent_chord(keycode: int, flags: int) -> str:
-    mods = [name for bit, name in NSEVENT_MODS.items() if flags & bit]
-    return chords.chord(mods, key_name(keycode))
+    return _chord([name for bit, name in NSEVENT_MODS.items() if flags & bit], key_name(keycode))
+
+
+def carbon_chord(keycode: int, mods: int) -> str:
+    return _chord([name for bit, name in CARBON_MODS.items() if mods & bit], key_name(keycode))
 
 
 def keyed_archive(data: bytes) -> Any:

@@ -69,9 +69,26 @@ def _extras_overlap(a: Row, b: Row) -> bool:
     return not a.extras or not b.extras or bool(set(a.extras) & set(b.extras))
 
 
+def _remapped_away(remaps: list[Row], live: list[Row]) -> list[Conflict]:
+    """Bindings on a key that the remap layer turns into another key everywhere."""
+    gone = {r.chord: r for r in remaps if r.to_chord and r.when == When() and "+" not in r.chord}
+    out = []
+    for r in live:
+        first = r.chord.split(" ")[0]
+        key = first.rsplit("+", 1)[-1] if not first.endswith("++") else "+"
+        if key in gone:
+            g = gone[key]
+            out.append(Conflict(r.chord, g, r, "confirmed", f"unreachable: {g.action}"))
+    return out
+
+
 def find(rows: list[Row], intended: list[Intended] | None = None) -> list[Conflict]:
-    live = [r for r in rows if r.enabled and r.kind != "unbind"]
-    out: list[Conflict] = []
+    enabled = [r for r in rows if r.enabled and r.kind != "unbind"]
+    # The remap layer transforms keys before anything else sees them, so it
+    # never collides chord-for-chord; it can only make bindings unreachable.
+    remaps = [r for r in enabled if r.layer == "remap"]
+    live = [r for r in enabled if r.layer != "remap"]
+    out: list[Conflict] = _remapped_away(remaps, live)
     for a, b in combinations(live, 2):
         if not _extras_overlap(a, b):
             continue
@@ -90,11 +107,11 @@ def find(rows: list[Row], intended: list[Intended] | None = None) -> list[Confli
         status = overlap(a.when, b.when)
         if status is None:
             continue
-        c = Conflict(min(a.chord, b.chord, key=len), a, b, status, kind)
+        out.append(Conflict(min(a.chord, b.chord, key=len), a, b, status, kind))
+    for c in out:
         for i in intended or []:
             if i.matches(c):
                 c.status, c.reason = "intended", i.reason
                 break
-        out.append(c)
     out.sort(key=lambda c: ({"confirmed": 0, "possible": 1, "intended": 2}[c.status], c.chord))
     return out

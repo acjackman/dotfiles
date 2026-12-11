@@ -17,7 +17,7 @@ TARGET = ".local/state/dotfiles/defaults/contexts.toml"
 APP = "Contexts"
 
 
-def collect(home: Path) -> tuple[list[Row], list[Coverage]]:
+def collect(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Coverage]]:
     path = home / TARGET
     if not path.is_file():
         return [], [Coverage(APP, "unavailable", f"~/{TARGET} not found")]
@@ -44,7 +44,7 @@ def build_rows(values: dict[str, Any]) -> list[Row]:
     if search:
         ch = decoders.mas_shortcut(decoders.keyed_archive(search))
         if ch:
-            rows.append(Row("global", APP, ch, "search windows", source=f"{src} CTPreferenceSearchShortcutModal"))
+            rows.append(Row("global", APP, ch, "search windows", source=f"{src}#CTPreferenceSearchShortcutModal"))
     switchers = _data(values, "CTPreferenceSwitchers")
     if switchers:
         for i, sw in enumerate(decoders.keyed_archive(switchers) or [], start=1):
@@ -58,7 +58,7 @@ def build_rows(values: dict[str, Any]) -> list[Row]:
                             APP,
                             ch,
                             f"switcher {i}: {verb} window",
-                            source=f"{src} CTPreferenceSwitchers[{i}].{field}",
+                            source=f"{src}#CTPreferenceSwitchers[{i}].{field}",
                             enabled=enabled,
                         )
                     )

@@ -24,7 +24,7 @@ def parse_keys(keys: str, modes: set[str]) -> tuple[str | None, str]:
     return mode, chords.parse_sequence(keys, sep=">")
 
 
-def collect(home: Path) -> tuple[list[Row], list[Coverage]]:
+def collect(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Coverage]]:
     rows: list[Row] = []
     coverage: list[Coverage] = []
     init = home / INIT
@@ -100,7 +100,7 @@ def build_rows(
 
 def shortcut_rows(data: dict[str, Any]) -> list[Row]:
     layer = data.get("layer") or {}
-    src = "Rex Shortcuts/shortcuts.json"
+    src = f"~/{SHORTCUTS}"
     rows = []
     for b in layer.get("bindings") or []:
         for k in b.get("keys") or []:

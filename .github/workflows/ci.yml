@@ -126,3 +126,32 @@ jobs:
 
       - name: Run tests
         run: node --test tests/**/*.test.mjs
+
+  keybinds:
+    name: Keybinds export
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Cache chezmoi binary
+        id: cache-chezmoi
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.local/bin/chezmoi
+          key: chezmoi-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Install chezmoi
+        if: steps.cache-chezmoi.outputs.cache-hit != 'true'
+        run: sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
+
+      - name: Add chezmoi to PATH
+        run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # The export runs Hammerspoon and Rex configs under a Lua harness.
+      - name: Install Lua
+        run: sudo apt-get install -y --no-install-recommends lua5.4
+
+      # Renders each profile, then fails if docs/keybinds.md differs.
+      - name: Check docs/keybinds.md is current
+        run: .github/scripts/keybinds-export.sh --check

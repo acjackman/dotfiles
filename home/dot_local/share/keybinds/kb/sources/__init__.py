@@ -1,7 +1,9 @@
-"""Keybind sources. Each module exposes ``collect(home) -> (rows, coverage)``.
+"""Keybind sources. Each module exposes ``collect(home, repo) -> (rows, coverage)``.
 
 ``home`` is the directory holding deployed configs (``$HOME`` normally, a
-fixture dir in tests), so the doctor reads what's actually on this machine.
+rendered tree for the export, a fixture dir in tests), so the doctor reads
+what's actually on this machine. ``repo`` is the chezmoi repo root, for
+sources that never deploy (run scripts, goku's EDN); ``None`` skips them.
 """
 
 from __future__ import annotations
@@ -9,16 +11,16 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..model import Coverage, Row
-from . import contexts, hammerspoon, rex
+from . import aerospace, contexts, hammerspoon, karabiner, macos_hotkeys, rex, tuna
 
-SOURCES = (hammerspoon, rex, contexts)
+SOURCES = (karabiner, macos_hotkeys, hammerspoon, tuna, aerospace, contexts, rex)
 
 
-def collect_all(home: Path) -> tuple[list[Row], list[Coverage]]:
+def collect_all(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Coverage]]:
     rows: list[Row] = []
     coverage: list[Coverage] = []
     for src in SOURCES:
-        r, c = src.collect(home)
+        r, c = src.collect(home, repo)
         rows.extend(r)
         coverage.extend(c)
     return rows, coverage

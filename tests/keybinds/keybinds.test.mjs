@@ -24,6 +24,9 @@ const HS = ".config/hammerspoon/init.lua";
 const REX = ".config/rex/init.lua";
 const REX_SC = "Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json";
 const CONTEXTS = ".local/state/dotfiles/defaults/contexts.toml";
+const AERO = ".config/aerospace/aerospace.toml";
+const TUNA = ".config/tuna/config.toml";
+const KARABINER = ".config/karabiner/karabiner.json";
 
 // Just enough of chezmoi's templating for init.lua.tmpl: the non-work branch
 // of `if has "work" .extras` and a default browser.
@@ -40,6 +43,7 @@ function realFiles() {
     [REX]: read("home/dot_config/rex/init.lua"),
     [REX_SC]: read("home/private_Library/private_Application Support/com.superlogical.rex/Shortcuts/shortcuts.json"),
     [CONTEXTS]: read("home/dot_local/state/dotfiles/defaults/contexts.toml"),
+    [AERO]: read("home/dot_config/aerospace/aerospace.toml"),
   };
 }
 
@@ -52,8 +56,11 @@ function makeHome(files) {
   return home;
 }
 
+// Repo-only sources (Karabiner EDN, the macOS hotkeys script) stay off unless
+// a test passes --repo: chezmoi would otherwise find the developer's checkout.
 function run(home, args, env = {}) {
-  const res = spawnSync("python3", ["-I", cli, ...args, "--home", home], {
+  const repoArgs = args.includes("--repo") ? [] : ["--repo", "none"];
+  const res = spawnSync("python3", ["-I", cli, ...args, ...repoArgs, "--home", home], {
     encoding: "utf8",
     env: { ...process.env, ...env },
   });
@@ -61,16 +68,16 @@ function run(home, args, env = {}) {
   return res;
 }
 
-function collect(home, env) {
-  const lines = run(home, ["collect"], env).stdout.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
+function collect(home, env, extra = []) {
+  const lines = run(home, ["collect", ...extra], env).stdout.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
   return {
     rows: lines.filter((l) => l.chord),
     coverage: Object.fromEntries(lines.filter((l) => l.coverage).map((l) => [l.coverage, l])),
   };
 }
 
-function conflicts(home, env) {
-  const res = run(home, ["check", "--json"], env);
+function conflicts(home, env, extra = []) {
+  const res = run(home, ["check", "--json", ...extra], env);
   const list = res.stdout.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
   return { status: res.status, list };
 }
@@ -136,6 +143,112 @@ describe("real configs", () => {
     const removed = rows.filter((r) => r.kind === "unbind").map((r) => r.chord).sort();
     assert.deepEqual(removed, ["cmd+n", "shift+cmd+n"]);
     assert.equal(rows.find((r) => r.app === "Rex" && r.chord === "left").when.mode, "resize");
+  });
+});
+
+describe("real configs with repo sources", () => {
+  const home = makeHome(realFiles());
+  const withRepo = ["--repo", repo];
+
+  it("adds no conflicts", () => {
+    const { list } = conflicts(home, {}, withRepo);
+    assert.deepEqual(list.filter((c) => c.status === "confirmed").map((c) => c.chord), ["cmd+`"]);
+  });
+
+  it("reads Karabiner from the EDN when nothing is compiled", () => {
+    const { rows, coverage } = collect(home, {}, withRepo);
+    assert.equal(coverage.Karabiner.detail, "data/karabiner/karabiner.edn");
+    const caps = rows.find((r) => r.app === "Karabiner" && r.chord === "capslock");
+    assert.equal(caps.to_chord, "f19");
+    const jk = rows.find((r) => r.chord === "j&k");
+    assert.ok(jk.when.app_not_in.includes("com.superlogical.rex"));
+  });
+
+  it("reads the macOS hotkeys script", () => {
+    const { rows, coverage } = collect(home, {}, withRepo);
+    assert.equal(coverage.macOS.status, "scanned");
+    const mac = rows.filter((r) => r.app === "macOS");
+    assert.ok(mac.length > 0);
+    assert.ok(mac.every((r) => r.layer === "os"));
+  });
+
+  it("reads AeroSpace modes as sequences", () => {
+    const { rows } = collect(home);
+    const aero = rows.filter((r) => r.app === "AeroSpace");
+    const prefixes = aero.filter((r) => r.kind === "prefix").map((r) => r.chord);
+    assert.ok(prefixes.length > 0);
+    assert.ok(aero.some((r) => prefixes.some((p) => r.chord.startsWith(`${p} `))));
+  });
+});
+
+describe("sources", () => {
+  it("walks the Tuna combo tree and decodes carbon hotkeys", () => {
+    const toml = `
+[hotkeys.app.comboMode]
+carbonKeyCode = 49
+carbonModifiers = 2304
+
+[[hotkeys.custom]]
+shortcut = { carbonKeyCode = 40, carbonModifiers = 4352 }
+command = { actionIdentifier = "tuna.actions/open", subjectIdentifiers = ["tuna.applications/Rex.app"] }
+
+[[comboMode.bindings]]
+key = "t"
+destination = { type = "group", bindings = [{ key = "n", label = "new note", destination = {} }] }
+`;
+    const { rows } = collect(makeHome({ [TUNA]: toml }));
+    const tuna = Object.fromEntries(rows.filter((r) => r.app === "Tuna").map((r) => [r.chord, r]));
+    assert.equal(tuna["alt+cmd+space"].kind, "prefix");
+    assert.equal(tuna["alt+cmd+space t n"].action, "new note");
+    assert.equal(tuna["ctrl+cmd+k"].action, "open Rex");
+  });
+
+  it("prefers the compiled karabiner.json and flags remapped-away keys", () => {
+    const json = JSON.stringify({
+      profiles: [{
+        selected: true,
+        simple_modifications: [{ from: { key_code: "caps_lock" }, to: [{ key_code: "f19" }] }],
+        // goku writes dashed keys and `key`, as karabiner.json on this Mac has them.
+        complex_modifications: { rules: [{ manipulators: [{
+          type: "basic",
+          from: { simultaneous: [{ key: "j" }, { key: "k" }] },
+          to: [{ key: "right_control" }],
+        }] }] },
+      }],
+    });
+    const home = makeHome({
+      [KARABINER]: json,
+      [HS]: `hs.hotkey.bind({}, "capslock", function() hs.alert.show("caps") end)`,
+    });
+    const { coverage } = collect(home);
+    assert.equal(coverage.Karabiner.detail, `~/${KARABINER}`);
+    assert.ok(collect(home).rows.some((r) => r.chord === "j&k" && r.action === "send right_control"));
+    const { status, list } = conflicts(home);
+    assert.equal(status, 1);
+    assert.deepEqual(list.map((c) => [c.chord, c.b.app, c.reason]), [["capslock", "Hammerspoon", "unreachable: capslock → f19"]]);
+  });
+});
+
+describe("export", () => {
+  it("merges profiles, tags profile-only rows and detects a stale file", () => {
+    const base = makeHome({ [TUNA]: `[hotkeys.app.activate]\ncarbonKeyCode = 49\ncarbonModifiers = 2304\n` });
+    const moov = makeHome({
+      [TUNA]: `[hotkeys.app.activate]\ncarbonKeyCode = 49\ncarbonModifiers = 2304\n[[hotkeys.custom]]\nshortcut = { carbonKeyCode = 40, carbonModifiers = 4352 }\ncommand = { actionIdentifier = "a/open", subjectIdentifiers = ["x"] }\n`,
+    });
+    const out = path.join(mkdtempSync(path.join(tmpdir(), "keybinds-export-")), "keybinds.md");
+    const args = ["export", "--repo", "none", "--context", `base=${base}`, "--context", `moov=${moov}`, "--out", out];
+    const res = spawnSync("python3", ["-I", cli, ...args], { encoding: "utf8" });
+    assert.equal(res.stderr, "");
+    const md = readFileSync(out, "utf8");
+    assert.match(md, /\| `alt\+cmd\+space` \| open Tuna \| +\|/);
+    assert.match(md, /\| `ctrl\+cmd\+k` \| open x \| \*moov only\* \|/);
+
+    const fresh = spawnSync("python3", ["-I", cli, ...args, "--check"], { encoding: "utf8" });
+    assert.equal(fresh.status, 0);
+    writeFileSync(out, md + "edited\n");
+    const stale = spawnSync("python3", ["-I", cli, ...args, "--check"], { encoding: "utf8" });
+    assert.equal(stale.status, 1);
+    assert.match(stale.stdout + stale.stderr, /mise run keybinds/);
   });
 });
 

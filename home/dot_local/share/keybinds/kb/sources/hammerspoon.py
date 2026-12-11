@@ -12,7 +12,7 @@ TARGET = ".config/hammerspoon/init.lua"
 APP = "Hammerspoon"
 
 
-def collect(home: Path) -> tuple[list[Row], list[Coverage]]:
+def collect(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Coverage]]:
     path = home / TARGET
     label = f"~/{TARGET}"
     if not path.is_file():

@@ -6,3 +6,7 @@ _.path = [
 [tasks.test]
 description = "Run all tests"
 run = "node --test tests/**/*.test.mjs"
+
+[tasks.keybinds]
+description = "Regenerate docs/keybinds.md from every profile's keybinds"
+run = ".github/scripts/keybinds-export.sh"
