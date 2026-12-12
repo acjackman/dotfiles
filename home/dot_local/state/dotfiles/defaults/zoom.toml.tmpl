@@ -1,0 +1,13 @@
+{{ if has "moov" .extras -}}
+# Zoom's keyboard shortcuts that act outside a meeting window, turned off:
+# they're unused and claim keys other tools bind. Zoom is moov-only
+# (Brewfile-moov). Restart Zoom to pick up changes.
+domain = "us.zoom.xos.Hotkey"
+
+[values]
+# Global: show/hide the meeting controls
+"[gHK@state]-HotkeyShowHideFitbar" = false
+
+# Hold Space to unmute while muted
+"[HK@state]-HotkeyPushToTalk" = false
+{{- end }}
