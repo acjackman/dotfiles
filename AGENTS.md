@@ -101,7 +101,7 @@ Plugins come from `home/dot_claude/plugins.json` `.extras` for the profile's nam
 
 App settings that live in a `defaults` domain are one TOML file per app (or per domain) in `home/dot_local/state/dotfiles/defaults/<app>.toml`, not `defaults write` scripts. (`home/dot_config/macos/run_onchange_darwin-defaults.sh.tmpl` stays a script: it has logic, dicts and `killall`s.) The file is `domain = "..."` plus a `[values]` table:
 
-- **listed** `"key" = value`: managed, set by apply. Values: strings (`"…"` or `'…'`), bools, ints, floats, one-line arrays of those, `{ data = "<hex>" }` for raw bytes
+- **listed** `"key" = value`: managed, set by apply. Values: strings (`"…"` or `'…'`), bools, ints, floats, one-line arrays of those, `{ data = "<hex>" }` for raw bytes, `{}` for an empty dict ("no shortcut" for a MASShortcut-style key; a dict the app fills in shows as drift, and only `{}` can be written back)
 - **`"key" = { unset = true }`**: managed, deleted by apply
 - **not listed**: ignored (window frames, runtime toggles, app state)
 

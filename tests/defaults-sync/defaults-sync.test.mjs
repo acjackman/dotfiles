@@ -135,3 +135,42 @@ describe("apply", () => {
     assert.equal(r.stderr, "");
   });
 });
+
+describe("dict values", () => {
+  // MASShortcut-style keys (Itsycal's GlobalShortcut) hold a dict; `{}` is "no
+  // shortcut". A non-empty dict must snapshot as drift, never crash the hook.
+  const call = (expr) => {
+    const code = `
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("ds", ${JSON.stringify(script)})
+ds = importlib.util.module_from_spec(spec); spec.loader.exec_module(ds)
+try:
+    print(json.dumps(${expr}))
+except ds.FormatError as e:
+    print(json.dumps({"error": str(e)}))
+`;
+    const r = spawnSync("python3", ["-I", "-B", "-c", code], { encoding: "utf8" });
+    assert.equal(r.stderr, "");
+    return JSON.parse(r.stdout);
+  };
+
+  it("parses, formats and writes an empty dict", () => {
+    assert.deepEqual(call('ds.parse_value("{}")'), {});
+    assert.equal(call("ds.format_value({})"), "{}");
+    assert.deepEqual(call("ds.write_args({})"), ["-dict"]);
+    assert.equal(call('ds.same(ds.parse_value("{}"), {})'), true);
+  });
+
+  it("formats a non-empty dict for diffing but won't write it", () => {
+    const text = call('ds.format_value({"keyCode": 40, "modifierFlags": 1048576})');
+    assert.equal(text, '{ "keyCode" = 40, "modifierFlags" = 1048576 }');
+    assert.deepEqual(call(`ds.parse_value(${JSON.stringify(text)})`), { keyCode: 40, modifierFlags: 1048576 });
+    assert.equal(call('ds.same(ds.parse_value("{}"), {"keyCode": 40})'), false);
+    assert.match(call('ds.write_args({"keyCode": 40})').error, /only an empty dict/);
+  });
+
+  it("still reads the reserved data and unset forms", () => {
+    assert.equal(call('ds.parse_value("{ unset = true }") is ds.UNSET'), true);
+    assert.deepEqual(call('ds.format_value(ds.parse_value(\'{ data = "00ff" }\'))'), '{ data = "00ff" }');
+  });
+});

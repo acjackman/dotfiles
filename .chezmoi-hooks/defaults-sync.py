@@ -46,8 +46,9 @@ distinct content), per the repo's replaced-copies convention.
 Stdlib only, no tomllib: this runs from a chezmoi hook, possibly on macOS's
 Python 3.9 before any newer one is installed. The TOML is limited to the subset
 above: one `domain` line, then `[values]` with one entry per line (basic or
-literal string, bool, int, float, array of those, `{ data = "<hex>" }`, or
-`{ unset = true }`), comments allowed.
+literal string, bool, int, float, array of those, `{ data = "<hex>" }`,
+`{ unset = true }`, or a one-line table of scalars for a dict, of which only
+`{}` can be written), comments allowed.
 
 Usage: defaults-sync.py snapshot | apply
 """
@@ -132,6 +133,24 @@ def parse_scalar(text):
     raise FormatError(f"unsupported value: {text}")
 
 
+TABLE_ITEM = re.compile(r"""\s*("(?:[^"\\]|\\.)*"|[A-Za-z0-9_-]+)\s*=\s*("(?:[^"\\]|\\.)*"|'[^']*'|[^,\s}]+)\s*(?:,|$)""")
+
+
+def parse_table(text):
+    """A one-line inline table of scalars: a plist dict (`{}` is an empty one)."""
+    if not text.endswith("}"):
+        raise FormatError(f"tables must fit on one line: {text}")
+    inner, out, pos = text[1:-1].strip(), {}, 0
+    while pos < len(inner):
+        m = TABLE_ITEM.match(inner, pos)
+        if not m or m.end() == pos:
+            raise FormatError(f"bad table: {text}")
+        key = json.loads(m.group(1)) if m.group(1).startswith('"') else m.group(1)
+        out[key] = parse_scalar(m.group(2))
+        pos = m.end()
+    return out
+
+
 ARRAY_ITEM = re.compile(r"""\s*("(?:[^"\\]|\\.)*"|'[^']*'|[^,\s\]]+)\s*(?:,|$)""")
 
 
@@ -141,6 +160,8 @@ def parse_value(text):
         return UNSET
     if m := re.fullmatch(r'\{\s*data\s*=\s*"([0-9a-fA-F]*)"\s*\}', text):
         return bytes.fromhex(m.group(1))
+    if text.startswith("{"):
+        return parse_table(text)
     if text.startswith("["):
         if not text.endswith("]"):
             raise FormatError(f"arrays must fit on one line: {text}")
@@ -168,6 +189,13 @@ def format_value(value):
         return f'{{ data = "{value.hex()}" }}'
     if isinstance(value, list):
         return "[" + ", ".join(format_value(v) for v in value) + "]"
+    if isinstance(value, dict):
+        # Shown so a dict the app wrote reads as drift, not a crash. Only `{}`
+        # can be written back (write_args).
+        if not value:
+            return "{}"
+        items = ", ".join(f"{json.dumps(k, ensure_ascii=False)} = {format_value(v)}" for k, v in value.items())
+        return "{ " + items + " }"
     raise FormatError(f"unsupported plist type {type(value).__name__}")
 
 
@@ -379,7 +407,9 @@ def write_args(value):
                 raise FormatError("arrays hold strings, numbers and bools only")
             args += write_args(item)
         return args
-    raise FormatError(f"can't write {type(value).__name__}")
+    if value == {}:
+        return ["-dict"]  # an empty dict: "no shortcut" for MASShortcut-style keys
+    raise FormatError(f"can't write {type(value).__name__} (only an empty dict, `{{}}`)")
 
 
 def apply():
