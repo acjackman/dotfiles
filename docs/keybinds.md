@@ -11,9 +11,6 @@ A space separates the keys of a sequence (`ctrl+space x`); `f19+a` means a held 
 
 ## Conflicts
 
-- **confirmed** `` cmd+` ``
-  - Hammerspoon: Cmd+`: show/hide Rex from anywhere
-  - Contexts: switcher 2: next window
 - **confirmed** `ctrl+j`
   - Rex: focus pane (only in com.superlogical.rex; unless running nvim, vim)
   - lazygit: scrollDownMain-alt1 (when running lazygit)
@@ -213,14 +210,6 @@ Source: `~/.local/state/dotfiles/defaults/contexts.toml`
 | `cmd+tab` | switcher 1: next window | **disabled** |
 | `` shift+cmd+` `` | switcher 2: previous window |  |
 
-### Ghostty
-
-Source: `~/.config/ghostty/config`
-
-| Chord | Action | Where |
-| --- | --- | --- |
-| `` hyper+` `` | toggle_quick_terminal |  |
-
 ### Hammerspoon
 
 Source: `~/.config/hammerspoon/init.lua`
@@ -230,8 +219,8 @@ Source: `~/.config/hammerspoon/init.lua`
 | `ctrl+space` | enter antinoteQuit mode | only in com.chabomakers.Antinote |
 | `f18` | enter k mode |  |
 | `f19` | enter k mode, tap: escape |  |
-| `` cmd+` `` | Cmd+`: show/hide Rex from anywhere |  |
 | `cmd+h` | Disable hide |  |
+| `` hyper+` `` | Hyper+`: show/hide Rex from anywhere |  |
 | `f19+1` | send hyper+1 |  |
 | `f19+2` | send hyper+2 |  |
 | `f19+3` | send hyper+3 |  |

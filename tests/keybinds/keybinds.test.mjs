@@ -115,7 +115,6 @@ describe("real configs", () => {
     assert.deepEqual(
       confirmed.map((c) => [c.chord, [c.a.app, c.b.app].sort()]),
       [
-        ["cmd+`", ["Contexts", "Hammerspoon"]],
         ["ctrl+j", ["Rex", "lazygit"]],
         ["ctrl+k", ["Rex", "lazygit"]],
       ],
@@ -584,12 +583,13 @@ describe("export", () => {
 describe("check", () => {
   it("treats an intended overlap as no failure", () => {
     const home = makeHome({
-      ...realFiles(),
+      [CONTEXTS]: realFiles()[CONTEXTS],
+      [HS]: 'hs.hotkey.bind("cmd", "`", function() hs.application.launchOrFocus("Rex") end)',
       [INTENDED]: `[[intended]]\nchord = "cmd+\`"\napps = ["Hammerspoon", "Contexts"]\nreason = "testing"\n`,
     });
-    const { list } = conflicts(home);
-    const cmd = list.find((c) => c.chord === "cmd+`");
-    assert.deepEqual([cmd.status, cmd.reason], ["intended", "testing"]);
+    const { status, list } = conflicts(home);
+    assert.equal(status, 0);
+    assert.deepEqual(list.map((c) => [c.chord, c.status, c.reason]), [["cmd+`", "intended", "testing"]]);
   });
 
   it("skips Lua sources without failing when no interpreter is found", () => {

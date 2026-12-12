@@ -332,10 +332,10 @@ end)
 --
 -- hs.hotkey.bind(shift_hyper, "space", spoon.RecursiveBinder.recursiveBind(keyMap))
 
--- Cmd+`: show/hide Rex from anywhere. Rex has no dropdown quick terminal, so
+-- Hyper+`: show/hide Rex from anywhere. Rex has no dropdown quick terminal, so
 -- this is the closest thing (what Rex's own client.visibility.toggle does).
--- Ghostty's quick terminal stays on Cmd+Alt+Ctrl+Shift+`.
-hs.hotkey.bind("cmd", "`", function()
+-- Not Cmd+`: Contexts keeps that, as macOS's next-window-of-this-app key.
+hs.hotkey.bind(shift_hyper, "`", function()
   local app = hs.application.get(terminal)
   if app and app:isFrontmost() then
     app:hide()
