@@ -1,0 +1,6 @@
+# Itsycal. Quit and reopen it to pick up changes.
+domain = "com.mowglii.ItsycalApp"
+
+[values]
+# No global shortcut to open the calendar (an empty MASShortcut dict)
+"GlobalShortcut" = {}
