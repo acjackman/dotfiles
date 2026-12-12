@@ -45,7 +45,9 @@ def build_rows(
     ann_action = {a.target: a.action for a in anns if a.chord is None and a.action}
 
     for hk in hotkeys:
-        hk["chord"] = chords.chord(hk.get("mods", []), hk["key"])
+        hk["chord"] = " ".join(
+            chords.chord(s.get("mods", []), s["key"]) for s in [hk, *(hk.get("seq") or [])]
+        )
         hk["when"] = by_line.get(hk.get("line") or -1, When())
 
     # How each modal is entered: held (press enters, release exits) beats a
@@ -81,6 +83,11 @@ def build_rows(
             # A context from an annotation means a watcher enables it there.
             enabled = True
         kind, action, to_chord = describe(hk, modal_names)
+        if hk.get("group"):
+            kind = "prefix"
+        # RecursiveBinder and bindHotkeys give a name; keep what the callback did too.
+        if name := hk.get("label"):
+            action = name if hk.get("group") or not action else f"{name} ({action})"
         action = ann_action.get(line) or action or annotations.preceding_comment(text, line or 0)
         action = action or hk.get("message") or "lua callback"
         rows.append(
@@ -118,8 +125,10 @@ def build_rows(
             continue
         if r["kind"] == "eventtap" and r.get("line") not in standalone_targets:
             notes.append(f"unread event tap at line {r.get('line')} (add a -- keybind: annotation)")
-        elif r["kind"] == "spoon":
-            notes.append(f"spoon {r['name']} not scanned")
+        elif r["kind"] == "spoon" and not r.get("found"):
+            notes.append(f"spoon {r['name']} not found")
+        elif r["kind"] == "spoon" and r.get("binds") and not r.get("bound"):
+            notes.append(f"spoon {r['name']} binds keys itself (not read)")
     return rows, notes
 
 

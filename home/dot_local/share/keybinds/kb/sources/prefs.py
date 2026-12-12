@@ -5,9 +5,10 @@ libraries write: KeyboardShortcuts' ``{"carbonKeyCode", "carbonModifiers"}``
 JSON, MASShortcut archives, ``{"keyCode", "modifierFlags"}`` JSON,
 CleanShot's ``LAVA*`` carbon JSON and Raycast's ``Command-122``. Anything
 else is skipped unread, and values are never printed, since prefs also hold
-license keys and tokens. Only apps installed in the app dirs count, so
-leftover prefs of removed apps stay out. Apps with their own source, and
-sandboxed apps (their prefs live in containers), aren't scanned here.
+license keys and tokens. Only apps installed in the app dirs (and their
+helper apps) count, so leftover prefs of removed apps stay out. Sandboxed
+apps' prefs come from ``defaults export``, since their containers are
+closed to other processes. Apps with their own source aren't scanned here.
 """
 
 from __future__ import annotations
@@ -16,6 +17,8 @@ import json
 import os
 import plistlib
 import re
+import shutil
+import subprocess
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -50,18 +53,43 @@ def app_dirs(home: Path) -> list[Path]:
     return [Path("/Applications"), Path("/Applications/Setapp"), home / "Applications"]
 
 
+# Helper apps inside a bundle keep their own prefs (Timing's shortcut lives in
+# TimingHelper's); they count as the parent app.
+HELPERS = ("Contents/Library/LoginItems", "Contents/Helpers", "Contents/Library/Helpers")
+
+
+def _bundle(app: Path) -> tuple[str | None, str]:
+    try:
+        info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+    except (OSError, plistlib.InvalidFileException, ValueError):
+        return None, app.stem
+    return info.get("CFBundleIdentifier"), info.get("CFBundleDisplayName") or info.get("CFBundleName") or app.stem
+
+
 def installed(home: Path) -> dict[str, str]:
-    """Bundle id → app name for apps in the app dirs."""
+    """Bundle id → app name for apps in the app dirs, helpers included."""
     out: dict[str, str] = {}
     for d in app_dirs(home):
         for app in d.glob("*.app") if d.is_dir() else []:
-            try:
-                info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
-            except (OSError, plistlib.InvalidFileException, ValueError):
-                continue
-            if bid := info.get("CFBundleIdentifier"):
-                out[bid] = info.get("CFBundleDisplayName") or info.get("CFBundleName") or app.stem
+            bid, name = _bundle(app)
+            if bid:
+                out[bid] = name
+            for h in HELPERS:
+                for helper in (app / h).glob("*.app"):
+                    hid, _ = _bundle(helper)
+                    if hid:
+                        out.setdefault(hid, name)
     return out
+
+
+def _via_cfprefsd(domain: str) -> dict | None:
+    """A sandboxed app's prefs: its container is closed to other apps, cfprefsd isn't."""
+    try:
+        res = subprocess.run(["defaults", "export", domain, "-"], capture_output=True, timeout=10, check=False)
+        data = plistlib.loads(res.stdout) if res.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, plistlib.InvalidFileException, ValueError):
+        return None
+    return data if isinstance(data, dict) and data else None
 
 
 def managed_keys(home: Path) -> dict[str, set[str]]:
@@ -138,13 +166,23 @@ def collect(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Cover
     rows: list[Row] = []
     seen: set[tuple[str, str, str]] = set()
     found: set[str] = set()
-    for f in sorted(prefs.glob("*.plist")):
-        domain = f.stem
-        if domain in SKIP or domain not in apps:
+    direct = {f.stem: f for f in prefs.glob("*.plist")}
+    # cfprefsd answers for the real user only, not a fixture home.
+    live_user = home.resolve() == Path.home().resolve()
+    for domain in sorted(apps):
+        if domain in SKIP:
             continue
-        try:
-            data = plistlib.loads(f.read_bytes())
-        except (OSError, plistlib.InvalidFileException, ValueError):
+        f = direct.get(domain)
+        if f is not None:
+            try:
+                data = plistlib.loads(f.read_bytes())
+            except (OSError, plistlib.InvalidFileException, ValueError):
+                continue
+            where = f"~/{PREFS}/{f.name}"
+        elif live_user and shutil.which("defaults"):
+            data = _via_cfprefsd(domain)
+            where = f"defaults {domain}"
+        else:
             continue
         if not isinstance(data, dict):
             continue
@@ -169,8 +207,8 @@ def collect(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Cover
             when = When(app_in=[domain], expr="in-app context") if local else When()
             rows.append(Row(
                 "app" if local else "global", name, chord, action, when=when,
-                source=f"~/{PREFS}/{f.name}#{key}", managed=key in managed.get(domain, set()),
+                source=f"{where}#{key}", managed=key in managed.get(domain, set()),
             ))
             found.add(name)
-    detail = f"{', '.join(sorted(found)) or 'nothing'} (sandboxed apps' containers not scanned)"
+    detail = f"{', '.join(sorted(found)) or 'nothing'}" + ("" if live_user else " (sandboxed apps not read: not the live user)")
     return rows, [Coverage(COVERAGE, "scanned", detail, len(rows))]

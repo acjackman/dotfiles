@@ -80,7 +80,8 @@ def build_rows(
             args = b.get("args") or {}
             if args:
                 action += " " + " ".join(f"{k}={v}" for k, v in sorted(args.items()))
-        rows.append(Row(layer="terminal", app=APP, chord=chord, action=action, when=when, source=f"~/{INIT}:{line}"))
+        src = b.get("file") or f"~/{INIT}:{line}"
+        rows.append(Row(layer="terminal", app=APP, chord=chord, action=action, when=when, source=src))
     for a in anns:
         if a.chord is not None:
             rows.append(
@@ -94,7 +95,11 @@ def build_rows(
                 )
             )
     rows.sort(key=lambda r: (int(r.source.rsplit(":", 1)[1]), r.chord))
-    notes = [f"{r['kind']} {r['name']} (line {r.get('line')}) not scanned" for r in records if r["type"] == "external"]
+    notes = [
+        f"{r['kind']} {r['name']} (line {r.get('line')}) " + ("failed: " + r["error"][:80] if r.get("error") else "not found")
+        for r in records
+        if r["type"] == "external"
+    ]
     return rows, notes
 
 

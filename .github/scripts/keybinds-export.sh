@@ -13,7 +13,9 @@ trap 'rm -rf "$TMP"' EXIT
 
 TARGETS=(
 	.config/hammerspoon/init.lua
+	.config/hammerspoon/Spoons
 	.config/rex/init.lua
+	.config/rex/rex-launch.lua
 	"Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json"
 	.config/tuna/config.toml
 	.config/aerospace/aerospace.toml

@@ -44,6 +44,7 @@ function realFiles() {
   return {
     [HS]: renderHammerspoon(read("home/dot_config/hammerspoon/init.lua.tmpl")),
     [REX]: read("home/dot_config/rex/init.lua"),
+    ".config/rex/rex-launch.lua": read("home/dot_config/rex/rex-launch.lua"),
     [REX_SC]: read("home/private_Library/private_Application Support/com.superlogical.rex/Shortcuts/shortcuts.json"),
     [CONTEXTS]: read("home/dot_local/state/dotfiles/defaults/contexts.toml"),
     [AERO]: read("home/dot_config/aerospace/aerospace.toml"),
@@ -162,10 +163,13 @@ describe("real configs", () => {
     assert.equal(rows.find((r) => r.chord === "f19+t").action, "launch Rex");
   });
 
-  it("reports Rex's external configs as partial coverage", () => {
-    const { coverage } = collect(home);
-    assert.equal(coverage.Rex.status, "partial");
-    assert.match(coverage.Rex.detail, /raptor/);
+  it("runs Rex's plugins, listing only the ones not installed", () => {
+    const { rows, coverage } = collect(home);
+    assert.ok(rows.some((r) => r.app === "Rex" && r.action.startsWith("rex-launch")));
+    // Raptor comes from Homebrew: read where installed, listed where not.
+    const raptor = existsSync("/opt/homebrew/opt/raptor/share/raptor/init.lua");
+    assert.equal(coverage.Rex.status, raptor ? "scanned" : "partial");
+    if (!raptor) assert.match(coverage.Rex.detail, /dofile \/opt\/homebrew\/opt\/raptor\/share\/raptor\/init\.lua \(line \d+\) not found/);
     assert.equal(coverage.Contexts.status, "scanned");
   });
 
@@ -469,6 +473,88 @@ describe("live sources", () => {
     assert.match(second.stdout, /since last check: \+1 -1/);
     assert.match(second.stdout, /\+ Hammerspoon: alt\+cmd\+k → /);
     assert.doesNotMatch(run(home, ["check"]).stdout, /since last check/);
+  });
+});
+
+describe("coverage gaps", () => {
+  const SPOONS = ".config/hammerspoon/Spoons";
+
+  it("reads Spoons: RecursiveBinder trees, bindHotkeys, and flags Spoons that bind alone", () => {
+    const home = makeHome({
+      [`${SPOONS}/Quiet.spoon/init.lua`]: "local obj = {} function obj:start() end return obj",
+      [`${SPOONS}/Sneaky.spoon/init.lua`]: 'local obj = {} function obj:start() hs.hotkey.bind({"cmd"}, "z", nil) end return obj',
+      [`${SPOONS}/Fake.spoon/init.lua`]: "local obj = {} function obj:bindHotkeys(m) hs.hotkey.bind(m.go[1], m.go[2], nil) end return obj",
+      [HS]: [
+        'hs.loadSpoon("RecursiveBinder")',
+        'hs.loadSpoon("Quiet")',
+        'hs.loadSpoon("Sneaky")',
+        'hs.loadSpoon("Fake")',
+        'hs.loadSpoon("Missing")',
+        'spoon.Fake:bindHotkeys({ go = { {"ctrl", "alt"}, "g" } })',
+        "local sk = spoon.RecursiveBinder.singleKey",
+        'hs.hotkey.bind({"alt"}, "space", spoon.RecursiveBinder.recursiveBind({',
+        '  [sk("o", "open+")] = { [sk("l", "linear")] = function() hs.application.launchOrFocus("Linear") end },',
+        '  [sk("D", "desk")] = function() end,',
+        "}))",
+      ].join("\n"),
+    });
+    const { rows, coverage } = collect(home);
+    const hs = Object.fromEntries(rows.filter((r) => r.app === "Hammerspoon").map((r) => [r.chord, r]));
+    assert.equal(hs["alt+space"].kind, "prefix");
+    assert.equal(hs["alt+space o"].kind, "prefix");
+    assert.equal(hs["alt+space o l"].action, "linear (launch Linear)");
+    assert.equal(hs["alt+space shift+d"].action, "desk");
+    assert.equal(hs["ctrl+alt+g"].action, "Fake: go");
+    assert.equal(coverage.Hammerspoon.detail, "spoon Sneaky binds keys itself (not read); spoon Missing not found");
+  });
+
+  it("runs Rex's dofile and require targets in the sandbox", () => {
+    const home = makeHome({
+      ".config/rex/plug.lua": 'local M = {} function M.setup(o) rex.bind(o.key or "cmd+shift+n", "new_task") end return M',
+      [REX]: 'require("plug").setup{ key = "cmd+k" }\ndofile("/nonexistent/raptor.lua")\n',
+    });
+    const { rows, coverage } = collect(home);
+    const bind = rows.find((r) => r.app === "Rex" && r.chord === "cmd+k");
+    assert.equal(bind.action, "new_task");
+    assert.match(bind.source, /plug\.lua:1$/);
+    assert.equal(coverage.Rex.status, "partial");
+    assert.match(coverage.Rex.detail, /dofile \/nonexistent\/raptor\.lua \(line 2\) not found/);
+  });
+
+  const hasNvim = spawnSync("nvim", ["--version"]).status === 0;
+  it("reads live nvim maps and flags a repo map overridden at runtime", { skip: !hasNvim && "no nvim" }, () => {
+    const home = makeHome({
+      ".local/share/nvim/lazy/lazy.nvim/.keep": "",
+      ".config/nvim/init.lua": [
+        'vim.g.mapleader = " "',
+        'vim.keymap.set("n", "-", "<cmd>echo 1<cr>", { desc = "Open parent directory" })',
+        'vim.keymap.set("n", "-", "<C-x>", { desc = "Decrement" })',
+        'vim.keymap.set("n", "<leader>ff", "<cmd>echo 2<cr>", { desc = "Find files" })',
+        'vim.keymap.set("n", "gc", "<cmd>echo 3<cr>", { desc = "Comment" })',
+        'vim.keymap.set("n", "gcc", "<cmd>echo 4<cr>", { desc = "Comment line" })',
+      ].join("\n"),
+    });
+    const { rows, coverage } = collect(home);
+    assert.equal(coverage["nvim live"].status, "scanned");
+    assert.equal(coverage.nvim, undefined);
+    assert.ok(rows.some((r) => r.chord === "space f f" && r.action === "Find files"));
+    const { list } = conflicts(home);
+    assert.deepEqual(list.map((c) => [c.chord, [c.a.action, c.b.action].sort()]), [["-", ["Decrement", "Open parent directory"]]]);
+  });
+
+  it("counts helper apps as their parent app", () => {
+    const apps = makeHome({
+      "Timing.app/Contents/Info.plist": plist({ CFBundleIdentifier: "com.example.Timing", CFBundleName: "Timing" }),
+      "Timing.app/Contents/Library/LoginItems/TimingHelper.app/Contents/Info.plist": plist({ CFBundleIdentifier: "com.example.TimingHelper" }),
+    });
+    const home = makeHome({
+      "Library/Preferences/com.example.TimingHelper.plist": plist({
+        startTaskShortcutJSON: Buffer.from('{"shortcut":{"modifierFlags":1835008,"keyCode":17}}'),
+      }),
+    });
+    const { rows } = collect(home, { KEYBINDS_APP_DIRS: apps });
+    const r = rows.find((x) => x.app === "Timing");
+    assert.deepEqual([r.chord, r.action], ["ctrl+alt+cmd+t", "start task"]);
   });
 });
 

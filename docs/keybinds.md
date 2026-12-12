@@ -488,7 +488,7 @@ Source: `~/.config/rex/init.lua`, `~/Library/Application Support/com.superlogica
 
 | Chord | Action | Where |
 | --- | --- | --- |
-| `alt+cmd+n` | raptor_worktree_new | only in com.superlogical.rex |
+| `alt+cmd+n` | Raptor: Create Worktree | only in com.superlogical.rex |
 | `cmd+[` | client.navigate.back | only in com.superlogical.rex |
 | `cmd+]` | client.navigate.forward | only in com.superlogical.rex |
 | `cmd+b` | client.sidebar.toggle | only in com.superlogical.rex |
@@ -509,10 +509,10 @@ Source: `~/.config/rex/init.lua`, `~/Library/Application Support/com.superlogica
 | `return` | client.mode.exit | only in com.superlogical.rex; resize mode |
 | `right` | pane.resize direction=right | only in com.superlogical.rex; resize mode |
 | `shift+cmd+.` | navi: Cheatsheet | only in com.superlogical.rex |
-| `shift+cmd+c` | raptor_pr_open | only in com.superlogical.rex |
-| `shift+cmd+g` | raptor | only in com.superlogical.rex |
-| `shift+cmd+n` | new_task | only in com.superlogical.rex |
+| `shift+cmd+c` | Checkout pull request | only in com.superlogical.rex |
+| `shift+cmd+g` | Raptor | only in com.superlogical.rex |
 | `shift+cmd+n` | ~~removed: session.new~~ | only in com.superlogical.rex |
+| `shift+cmd+n` | rex-launch: new task | only in com.superlogical.rex |
 | `up` | pane.resize direction=up | only in com.superlogical.rex; resize mode |
 | `ctrl+space -` | pane.split direction=down | only in com.superlogical.rex |
 | `ctrl+space .` | navi: Cheatsheet | only in com.superlogical.rex |
@@ -733,14 +733,14 @@ Source: `~/.config/zsh/plugins/k9s.plugin.zsh`, `~/.config/zsh/zshrc.zsh`
 
 - **Karabiner**: scanned. data/karabiner/karabiner.edn
 - **macOS**: scanned. home/dot_config/macos/run_onchange_after_set-hotkeys.sh.tmpl
-- **Hammerspoon**: partial. spoon WheelOfSeasons not scanned; spoon RecursiveBinder not scanned
+- **Hammerspoon**: scanned. ~/.config/hammerspoon/init.lua
 - **Tuna**: scanned. ~/.config/tuna/config.toml
 - **AeroSpace**: scanned. ~/.config/aerospace/aerospace.toml
 - **Contexts**: scanned. ~/.local/state/dotfiles/defaults/contexts.toml
 - **VS Code**: scanned. ~/Library/Application Support/Code/User/keybindings.json
 - **Cursor** (moov): scanned. ~/Library/Application Support/Cursor/User/keybindings.json
 - **T3 Code**: scanned. ~/.t3/userdata/keybindings.json
-- **Rex**: partial. dofile /opt/homebrew/opt/raptor/share/raptor/init.lua not scanned; require rex-launch not scanned
+- **Rex**: scanned. ~/.config/rex/init.lua
 - **Rex settings**: scanned. Shortcuts/shortcuts.json
 - **Ghostty**: scanned. ~/.config/ghostty/config
 - **tmux**: scanned. ~/.config/tmux/tmux.conf

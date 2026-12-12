@@ -70,6 +70,7 @@ end
 
 local effects = nil -- list being filled while a callback runs
 local externals = {}
+local externals_bound = {}
 
 local function record(e)
   if effects then
@@ -137,6 +138,15 @@ local function caller_line()
   return nil
 end
 
+-- The external file (dofile/require target) a call came from, if not the config.
+local function caller_file()
+  local info = debug.getinfo(3, "Sl")
+  if info and info.source ~= "@config" and info.source:sub(1, 5) == "@ext:" then
+    return info.source:sub(6) .. ":" .. tostring(info.currentline)
+  end
+  return nil
+end
+
 local function as_list(mods)
   if type(mods) == "string" then
     return { mods }
@@ -153,6 +163,8 @@ end
 -- Hammerspoon mock -----------------------------------------------------------
 
 local hotkeys, modals, is_hotkey = {}, {}, {}
+-- RecursiveBinder menus: the function recursiveBind returns → its key tree.
+local rb_trees = setmetatable({}, { __mode = "k" })
 
 local function new_hotkey(line, modal, enabled, mods, key, a, b, c, d)
   local msg
@@ -238,11 +250,50 @@ local function hammerspoon_env()
   rawset(hs.application, "launchOrFocus", function(name)
     record({ t = "launch", app = plain(name) })
   end)
+  local spoons = proxy("spoon")
   rawset(hs, "loadSpoon", function(name)
-    externals[#externals + 1] = { kind = "spoon", name = tostring(name), line = caller_line() }
-    return proxy("spoon." .. tostring(name))
+    name = tostring(name)
+    local line = caller_line()
+    -- Read the Spoon's own code (outside the sandbox) to see if it can bind keys.
+    local dir = path:match("^(.*)/[^/]*$") or "."
+    local fh = io.open(dir .. "/Spoons/" .. name .. ".spoon/init.lua", "r")
+    local text = fh and fh:read("*a") or nil
+    if fh then
+      fh:close()
+    end
+    local binds = text and (text:find("hs%.hotkey") or text:find("hs%.eventtap") or text:find("bindHotkeys")) and true
+    local s = proxy("spoon." .. name)
+    if name == "RecursiveBinder" then
+      binds, text = false, text or "" -- modelled below
+      rawset(s, "singleKey", function(key, label)
+        key = tostring(key)
+        if key:match("^%u$") then
+          return { { "shift" }, key:lower(), plain(label) }
+        end
+        return { {}, key, plain(label) }
+      end)
+      rawset(s, "recursiveBind", function(tree)
+        local fn = function() end
+        rb_trees[fn] = tree
+        return fn
+      end)
+    end
+    rawset(s, "bindHotkeys", function(self, mapping)
+      local l = caller_line()
+      for action, spec in pairs(type(mapping) == "table" and mapping or {}) do
+        if type(spec) == "table" and spec[2] ~= nil then
+          local hk = new_hotkey(l, nil, true, spec[1], spec[2])
+          hk.label = name .. ": " .. tostring(action)
+        end
+      end
+      externals_bound[name] = true
+      return self
+    end)
+    externals[#externals + 1] = { kind = "spoon", name = name, line = line, found = text ~= nil, binds = binds }
+    rawset(spoons, name, s)
+    return s
   end)
-  return { hs = hs, spoon = proxy("spoon") }
+  return { hs = hs, spoon = spoons }
 end
 
 -- Rex mock ------------------------------------------------------------------
@@ -252,7 +303,7 @@ local rex_binds, rex_modes, rex_actions = {}, {}, {}
 local function rex_env()
   local rex = proxy("rex")
   rawset(rex, "bind", function(keys, action, args)
-    local b = { keys = tostring(keys), line = caller_line(), args = plain(args) }
+    local b = { keys = tostring(keys), line = caller_line(), file = caller_file(), args = plain(args) }
     if type(action) == "string" then
       b.action = action
     else
@@ -325,6 +376,59 @@ local function sandbox(extra)
     end,
   }
   env._G = env
+  -- Run dofile/require targets that exist, in this same sandbox, so their
+  -- binds count; anything missing stays an external the source reports.
+  local dir = path:match("^(.*)/[^/]*$") or "."
+  local loaded = {}
+  local function run_file(kind, name, file, line)
+    local fh = file and io.open(file, "r")
+    if not fh then
+      externals[#externals + 1] = { kind = kind, name = tostring(name), line = line }
+      return proxy(kind .. "(" .. tostring(name) .. ")")
+    end
+    local code = fh:read("*a"):gsub("^#[^\n]*", "--")
+    fh:close()
+    local f, err
+    if setfenv and loadstring then
+      f, err = loadstring(code, "@ext:" .. file)
+      if f then
+        setfenv(f, env)
+      end
+    else
+      f, err = load(code, "@ext:" .. file, "t", env)
+    end
+    local ok, res = false, err
+    if f then
+      ok, res = pcall(f)
+    end
+    if not ok then
+      externals[#externals + 1] = { kind = kind, name = tostring(name), line = line, error = tostring(res) }
+      return proxy(kind .. "(" .. tostring(name) .. ")")
+    end
+    return res == nil and true or res
+  end
+  env.dofile = function(name)
+    name = tostring(name)
+    return run_file("dofile", name, name:sub(1, 1) == "/" and name or (dir .. "/" .. name), caller_line())
+  end
+  env.require = function(name)
+    name = tostring(name)
+    local line = caller_line()
+    if loaded[name] == nil then
+      local rel = name:gsub("%.", "/")
+      local file
+      for _, cand in ipairs({ dir .. "/" .. rel .. ".lua", dir .. "/lua/" .. rel .. ".lua" }) do
+        local fh = io.open(cand, "r")
+        if fh then
+          fh:close()
+          file = cand
+          break
+        end
+      end
+      loaded[name] = run_file("require", name, file, line)
+    end
+    return loaded[name]
+  end
   for k, v in pairs(extra) do
     env[k] = v
   end
@@ -382,6 +486,7 @@ end
 
 for _, e in ipairs(externals) do
   e.type = "external"
+  e.bound = externals_bound[e.name] or nil
   emit(e)
 end
 
@@ -418,8 +523,48 @@ for name, v in pairs(env) do
   end
 end
 
+-- Flatten a RecursiveBinder tree into key paths under its hotkey.
+local function rb_walk(hk, tree, seq)
+  for k, v in pairs(tree) do
+    if type(k) == "table" and k[2] ~= nil then
+      local step = { mods = as_list(k[1]), key = tostring(k[2]) }
+      local path = {}
+      for i, s in ipairs(seq) do
+        path[i] = s
+      end
+      path[#path + 1] = step
+      local group = type(v) == "table" and getmetatable(v) == nil
+      emit({
+        type = "hotkey",
+        mods = hk.mods,
+        key = hk.key,
+        line = hk.line,
+        seq = path,
+        label = k[3] and tostring(k[3]) or nil,
+        group = group or nil,
+        enabled = hk.enabled,
+        pressed = (not group) and run_callback(v) or nil,
+      })
+      if group then
+        rb_walk(hk, v, path)
+      end
+    end
+  end
+end
+
+for _, hk in ipairs(hotkeys) do
+  if rb_trees[hk.pressed] then
+    rb_walk(hk, rb_trees[hk.pressed], {})
+    hk.label = hk.label or "RecursiveBinder menu"
+    hk.group = true
+    hk.pressed = nil
+  end
+end
+
 for _, hk in ipairs(hotkeys) do
   emit({
+    label = hk.label,
+    group = hk.group,
     type = "hotkey",
     mods = hk.mods,
     key = hk.key,

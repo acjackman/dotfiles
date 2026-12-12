@@ -54,6 +54,9 @@ def _set_overlap(
     return bool(candidates - excluded)
 
 
+# Apps that wait for the rest of a sequence before acting on a shorter map.
+WAITS_FOR_SEQUENCE = {"nvim"}
+
 # A foreground-process condition only holds inside a terminal emulator.
 TERMINALS = [
     "com.superlogical.rex",
@@ -114,6 +117,9 @@ def find(rows: list[Row], intended: list[Intended] | None = None) -> list[Confli
             continue
         if a.app == b.app and (a.when.expr or b.when.expr):
             continue  # the app resolves its own when-clauses
+        prefix_pair = a.chord != b.chord
+        if prefix_pair and a.app == b.app and a.app in WAITS_FOR_SEQUENCE:
+            continue  # vim waits (timeoutlen) for the longer map: gc/gcc, a/af
         if a.chord == b.chord:
             if a.action == b.action:
                 continue
