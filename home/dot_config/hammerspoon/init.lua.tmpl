@@ -332,18 +332,6 @@ end)
 --
 -- hs.hotkey.bind(shift_hyper, "space", spoon.RecursiveBinder.recursiveBind(keyMap))
 
--- Hyper+`: show/hide Rex from anywhere. Rex has no dropdown quick terminal, so
--- this is the closest thing (what Rex's own client.visibility.toggle does).
--- Not Cmd+`: Contexts keeps that, as macOS's next-window-of-this-app key.
-hs.hotkey.bind(shift_hyper, "`", function()
-  local app = hs.application.get(terminal)
-  if app and app:isFrontmost() then
-    app:hide()
-  else
-    hs.application.launchOrFocus(terminal)
-  end
-end)
-
 -- Ghostty Cmd+Shift+N: open a new window with the sesh/tmux picker. Plain
 -- Cmd+N is left to Ghostty. Uses an event tap to reliably intercept the key
 -- only when Ghostty is focused

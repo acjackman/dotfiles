@@ -220,7 +220,6 @@ Source: `~/.config/hammerspoon/init.lua`
 | `f18` | enter k mode |  |
 | `f19` | enter k mode, tap: escape |  |
 | `cmd+h` | Disable hide |  |
-| `` hyper+` `` | Hyper+`: show/hide Rex from anywhere |  |
 | `f19+1` | send hyper+1 |  |
 | `f19+2` | send hyper+2 |  |
 | `f19+3` | send hyper+3 |  |
