@@ -87,6 +87,13 @@ export function buildConfig(extras) {
     });
   }
 
+  if (extras.youtube_browser) {
+    handlers.push({
+      match: (url) => /(^|\.)youtube\.com$/.test(url.host) || url.host === "youtu.be",
+      browser: extras.youtube_browser,
+    });
+  }
+
   if (extras.claude_personal_oauth && extras.claude_personal_oauth.org_uuid && extras.claude_personal_oauth.browser) {
     // Claude Code's `forceLoginOrgUUID` appends `orgUUID=<uuid>` to the OAuth authorize URL.
     const orgUuid = extras.claude_personal_oauth.org_uuid;
@@ -118,6 +125,10 @@ export function buildConfig(extras) {
 
   return {
     defaultBrowser,
+    // One file per launch in ~/Library/Logs/Finicky (path is hardcoded in
+    // Finicky), which chezmoi symlinks to ~/.local/state/finicky/logs. Lines
+    // are JSON; "URL received" and "Starting browser" show where a link went.
+    options: { logRequests: true },
     handlers,
     // Finicky v4 hands rewriters a URL instance and only accepts a string, a
     // URL, or a legacy object with a string `host` back; anything else is

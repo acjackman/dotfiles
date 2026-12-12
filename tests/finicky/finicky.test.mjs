@@ -202,6 +202,34 @@ for (const { name, data } of fixtures) {
       });
     });
 
+    describe("YouTube (moov)", () => {
+      const youtubeUrls = [
+        "https://www.youtube.com/watch?v=JQ9DVTD6fGw",
+        "https://youtube.com/shorts/Ggb_1y9cSPI",
+        "https://m.youtube.com/watch?v=JQ9DVTD6fGw",
+        "https://music.youtube.com/watch?v=JQ9DVTD6fGw",
+        "https://youtu.be/JQ9DVTD6fGw",
+      ];
+      for (const url of youtubeUrls) {
+        if (data.youtube_browser) {
+          it(`routes ${url} to fixture-specified browser/profile`, () => {
+            const h = resolveHandler(config, url);
+            assert.ok(h, "expected a handler match");
+            assert.equal(h.browser.name, data.youtube_browser.name);
+            assert.equal(h.browser.profile, data.youtube_browser.profile);
+          });
+        } else {
+          it(`${url} falls through to default browser`, () => {
+            assert.equal(routesTo(config, url), null);
+          });
+        }
+      }
+      it("leaves lookalike hosts alone", () => {
+        assert.equal(routesTo(config, "https://notyoutube.com/watch"), null);
+        assert.equal(routesTo(config, "https://example.com/?u=youtube.com"), null);
+      });
+    });
+
     describe("Claude personal OAuth (moov)", () => {
       const personalUuid = data.claude_personal_oauth?.org_uuid ?? "00000000-0000-0000-0000-000000000001";
       const otherUuid = "99999999-9999-9999-9999-999999999999";
@@ -414,6 +442,12 @@ for (const { name, data } of fixtures) {
       it("leaves unknown workspaces for the browser", () => {
         const out = applyRewrites(config, "https://nope.slack.com/archives/C1/p1700000000000000");
         assert.equal(out.protocol, "https:");
+      });
+    });
+
+    describe("Options", () => {
+      it("logs requests to disk", () => {
+        assert.equal(config.options?.logRequests, true);
       });
     });
 

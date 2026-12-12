@@ -1,0 +1,26 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+# Finicky hardcodes its log dir to ~/Library/Logs/Finicky. Point it at
+# ~/.local/state/finicky/logs with a symlink, moving any existing logs over.
+#
+# This script owns the symlink rather than a chezmoi symlink_ entry: chezmoi
+# replaces a real directory with the symlink (deleting its contents) before a
+# run_before script in the same directory gets to move them.
+set -euo pipefail
+
+old="${HOME}/Library/Logs/Finicky"
+new="${HOME}/.local/state/finicky/logs"
+
+mkdir -p "$new"
+
+if [ -d "$old" ] && [ ! -L "$old" ]; then
+  find "$old" -mindepth 1 -maxdepth 1 -exec mv -n {} "$new"/ \;
+  if ! rmdir "$old" 2>/dev/null; then
+    echo "✗ $old still has files also in $new; move them by hand, then re-apply" >&2
+    exit 1
+  fi
+  echo "Moved Finicky logs to $new"
+fi
+
+[ -L "$old" ] || ln -s "$new" "$old"
+{{ end -}}

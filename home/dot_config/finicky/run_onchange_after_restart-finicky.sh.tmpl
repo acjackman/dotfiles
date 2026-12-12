@@ -8,8 +8,16 @@
 
 # Finicky watches only its entry file, not the files it imports, and it loses
 # even that watch when chezmoi replaces the file (chezmoi writes a temp file and
-# renames it over the target). Touching the file afterwards doesn't help, so
-# the only reliable reload is quit + relaunch.
+# renames it over the target). So reload by quit + relaunch.
+#
+# A relaunch alone isn't enough: Finicky reuses its bundled config
+# (~/Library/Caches/Finicky/config_cache_*.json) while the entry file's mtime is
+# unchanged, and imports don't count. Without the touch, buildConfig.js and
+# extras.json edits never take effect (Dec 2026: four commits sat unloaded).
+#
+# With logRequests on, each launch writes ~/Library/Logs/Finicky/Finicky_*.log
+# (symlinked to ~/.local/state/finicky/logs); a config error shows up there as
+# "Fatal error" — the same message the app window shows as "no config found".
 
 function show-header() {
   if command -v gum &>/dev/null; then
@@ -29,18 +37,42 @@ if ! is_running; then
 fi
 
 echo "Restarting Finicky to load config changes"
+touch "${HOME}/.config/finicky/finicky.js"
 osascript -e 'tell application "Finicky" to quit' || true
 for _ in $(seq 1 40); do
   is_running || break
   sleep 0.25
 done
 
+log_dir="${HOME}/Library/Logs/Finicky"
+marker=$(mktemp)
+trap 'rm -f "$marker"' EXIT
+
 # Relaunching while the old instance is still exiting fails with -600.
+launched=
 for _ in $(seq 1 10); do
-  open -g -a Finicky 2>/dev/null && exit 0
+  if open -g -a Finicky 2>/dev/null; then launched=1; break; fi
   sleep 0.5
 done
+if [ -z "$launched" ]; then
+  echo "✗ Could not relaunch Finicky; open it by hand"
+  exit 1
+fi
 
-echo "✗ Could not relaunch Finicky; open it by hand"
-exit 1
+# Wait for this launch's log, then surface a config error if there is one.
+for _ in $(seq 1 20); do
+  log=$(find "$log_dir/" -maxdepth 1 -name 'Finicky_*.log' -newer "$marker" 2>/dev/null | sort | tail -1)
+  [ -n "$log" ] && grep -q '"Listening for events' "$log" && break
+  sleep 0.25
+done
+if [ -z "$log" ]; then
+  echo "? No new Finicky log; check the app window"
+  exit 0
+fi
+if grep -q '"level":"ERROR"' "$log"; then
+  echo "✗ Finicky config error (see $log):"
+  grep '"level":"ERROR"' "$log"
+  exit 1
+fi
+echo "✓ Finicky loaded config"
 {{ end -}}

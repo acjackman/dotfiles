@@ -8,6 +8,7 @@
   "github_browser": {{ if $isMoov }}{ "name": "Google Chrome", "profile": "Moov" }{{ else }}null{{ end }},
   "spacelift_browser": {{ if $isMoov }}{ "name": "Google Chrome", "profile": "Moov" }{{ else }}null{{ end }},
   "aws_console_browser": {{ if $isMoov }}{ "name": "Google Chrome", "profile": "SU" }{{ else }}null{{ end }},
+  "youtube_browser": {{ if $isMoov }}{ "name": "Google Chrome", "profile": "Personal" }{{ else }}null{{ end }},
   "claude_personal_oauth": {{ if and $isMoov $personalOrgUUID }}{ "org_uuid": {{ $personalOrgUUID | toJson }}, "browser": { "name": "Google Chrome", "profile": "Personal" } }{{ else }}null{{ end }},
   "meet_app_path": {{ printf "%s/Applications/OpenMeetInChrome.app" .chezmoi.homeDir | toJson }}
 }

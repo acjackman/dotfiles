@@ -5,6 +5,7 @@
   "github_browser": { "name": "Google Chrome", "profile": "Moov" },
   "spacelift_browser": { "name": "Google Chrome", "profile": "Moov" },
   "aws_console_browser": { "name": "Google Chrome", "profile": "SU" },
+  "youtube_browser": { "name": "Google Chrome", "profile": "Personal" },
   "claude_personal_oauth": {
     "org_uuid": "00000000-0000-0000-0000-000000000001",
     "browser": { "name": "Google Chrome", "profile": "Personal" }
