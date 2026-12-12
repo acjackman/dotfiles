@@ -9,6 +9,8 @@
 #   - Pin thread moves from mod+shift+p to mod+alt+p to make room.
 #   - Sidebar also on ctrl+cmd+s, right panel on ctrl+cmd+i: macOS's sidebar
 #     and inspector keys, which Rex uses for its sidebar and activity panel.
+#   - Usage-page periods on bare 1-4, like its c/t/l: CleanShot holds
+#     mod+shift+1-4 globally, so T3's defaults never fire.
 set -eu
 added='[
   {"key": "mod+shift+p", "command": "commandPalette.toggle"},
@@ -19,7 +21,9 @@ live=$(cat)
 [ -n "$live" ] || live='[]'
 printf '%s\n' "$live" | jq --argjson add "$added" '
   map(if .command == "thread.pin" and .key == "mod+shift+p"
-      then .key = "mod+alt+p" else . end)
+      then .key = "mod+alt+p"
+      elif (.command | startswith("usage.period.")) and (.key | test("^mod\\+shift\\+[1-4]$"))
+      then .key = (.key | ltrimstr("mod+shift+")) else . end)
   | reduce $add[] as $b (.;
       if any(.[]; .key == $b.key and .command == $b.command) then . else . + [$b] end)
 '
