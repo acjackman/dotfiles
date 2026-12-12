@@ -109,17 +109,11 @@ function conflicts(home, env, extra = []) {
 describe("real configs", () => {
   const home = makeHome(realFiles());
 
-  it("flags exactly the known collisions", () => {
+  it("finds no collisions", () => {
     const { status, list } = conflicts(home);
     const confirmed = list.filter((c) => c.status === "confirmed");
-    assert.deepEqual(
-      confirmed.map((c) => [c.chord, [c.a.app, c.b.app].sort()]),
-      [
-        ["ctrl+j", ["Rex", "lazygit"]],
-        ["ctrl+k", ["Rex", "lazygit"]],
-      ],
-    );
-    assert.equal(status, 1);
+    assert.deepEqual(confirmed.map((c) => [c.chord, [c.a.app, c.b.app].sort()]), []);
+    assert.equal(status, 0);
   });
 
   it("accepts the repo's intended overlaps", () => {

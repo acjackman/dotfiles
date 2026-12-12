@@ -26,10 +26,9 @@ authorColors:
   "*": "#b4befe"
 
 keybinding:
-  universal:
-    scrollUpMain-alt1: <c-k>
-    scrollDownMain-alt1: <c-j>
-
+  # Rex takes ctrl+h/j/k/l for pane focus (outside nvim), so lazygit never
+  # sees them: moving commits leaves its ctrl+j/k default for J/K. The diff
+  # still scrolls with J/K elsewhere, ctrl+u/ctrl+d, or pgup/pgdown.
   commits:
     moveDownCommit: J
     moveUpCommit: K

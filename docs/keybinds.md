@@ -11,12 +11,6 @@ A space separates the keys of a sequence (`ctrl+space x`); `f19+a` means a held 
 
 ## Conflicts
 
-- **confirmed** `ctrl+j`
-  - Rex: focus pane (only in com.superlogical.rex; unless running nvim, vim)
-  - lazygit: scrollDownMain-alt1 (when running lazygit)
-- **confirmed** `ctrl+k`
-  - Rex: focus pane (only in com.superlogical.rex; unless running nvim, vim)
-  - lazygit: scrollUpMain-alt1 (when running lazygit)
 - **intended** `ctrl+space -` and 31 more (Rex, tmux): Rex's config is migrated 1:1 from tmux's, leader included; tmux doesn't run inside Rex
 
 ## Leaders and modes
@@ -634,8 +628,6 @@ Source: `~/.config/lazygit/config.yml`
 
 | Chord | Action | Where |
 | --- | --- | --- |
-| `ctrl+j` | scrollDownMain-alt1 | when running lazygit |
-| `ctrl+k` | scrollUpMain-alt1 | when running lazygit |
 | `shift+j` | moveDownCommit | when running lazygit; commits mode |
 | `shift+k` | moveUpCommit | when running lazygit; commits mode |
 
