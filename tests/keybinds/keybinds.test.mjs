@@ -364,10 +364,9 @@ describe("phase 2 sources", () => {
     assert.equal(vs["cmd+k cmd+s|"].action, "x");
     assert.equal(vs["cmd+b|"].kind, "unbind");
     const t3 = byChord(rows.filter((r) => r.app === "T3 Code"));
-    assert.equal(t3["cmd+b|"].managed, false);
     assert.equal(t3["ctrl+alt+[|"].enabled, false);
     assert.equal(t3["shift+cmd+[|"].when.expr, "terminalFocus");
-    assert.match(coverage["T3 Code"].detail, /not managed/);
+    assert.equal(coverage["T3 Code"].status, "scanned");
     // Same-app when-clauses are VS Code's to resolve, not a conflict.
     assert.deepEqual(conflicts(home).list, []);
   });

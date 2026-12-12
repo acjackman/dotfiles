@@ -339,6 +339,16 @@ Source: `~/Library/Application Support/Cursor/User/keybindings.json`
 | `shift+cmd+s` | saveAll | only in com.todesktop.230313mzl4w4u92; *moov only* |
 | `cmd+r cmd+s` | ~~removed: workbench.action.openGlobalKeybindings~~ | only in com.todesktop.230313mzl4w4u92; *moov only* |
 
+### T3 Code
+
+Source: `~/.t3/userdata/keybindings.json`
+
+| Chord | Action | Where |
+| --- | --- | --- |
+| `ctrl+cmd+i` | rightPanel.toggle | only in com.t3tools.t3code |
+| `ctrl+cmd+s` | sidebar.toggle | only in com.t3tools.t3code |
+| `shift+cmd+p` | commandPalette.toggle | only in com.t3tools.t3code |
+
 ### VS Code
 
 Source: `~/Library/Application Support/Code/User/keybindings.json`
@@ -487,12 +497,16 @@ Source: `~/.config/rex/init.lua`, `~/Library/Application Support/com.superlogica
 | Chord | Action | Where |
 | --- | --- | --- |
 | `alt+cmd+n` | raptor_worktree_new | only in com.superlogical.rex |
+| `cmd+[` | client.navigate.back | only in com.superlogical.rex |
+| `cmd+]` | client.navigate.forward | only in com.superlogical.rex |
+| `cmd+b` | client.sidebar.toggle | only in com.superlogical.rex |
 | `cmd+n` | ~~removed: client.window.new~~ | only in com.superlogical.rex |
 | `ctrl+alt+h` | Smart Splits: Resize Pane direction=left key=ctrl+alt+h | only in com.superlogical.rex |
 | `ctrl+alt+j` | Smart Splits: Resize Pane direction=down key=ctrl+alt+j | only in com.superlogical.rex |
 | `ctrl+alt+k` | Smart Splits: Resize Pane direction=up key=ctrl+alt+k | only in com.superlogical.rex |
 | `ctrl+alt+l` | Smart Splits: Resize Pane direction=right key=ctrl+alt+l | only in com.superlogical.rex |
 | `ctrl+cmd+c` | pane.copy_mode.enter | only in com.superlogical.rex |
+| `ctrl+cmd+s` | client.sidebar.toggle | only in com.superlogical.rex |
 | `ctrl+h` | focus pane | only in com.superlogical.rex; unless running nvim, vim |
 | `ctrl+j` | focus pane | only in com.superlogical.rex; unless running nvim, vim |
 | `ctrl+k` | focus pane | only in com.superlogical.rex; unless running nvim, vim |
@@ -756,7 +770,7 @@ Source: `~/.config/zsh/plugins/k9s.plugin.zsh`, `~/.config/zsh/zshrc.zsh`
 - **Contexts**: scanned. ~/.local/state/dotfiles/defaults/contexts.toml
 - **VS Code**: scanned. ~/Library/Application Support/Code/User/keybindings.json
 - **Cursor** (moov): scanned. ~/Library/Application Support/Cursor/User/keybindings.json
-- **T3 Code**: not read. ~/.t3/userdata/keybindings.json not found (not managed by chezmoi)
+- **T3 Code**: scanned. ~/.t3/userdata/keybindings.json
 - **Rex**: partial. dofile /opt/homebrew/opt/raptor/share/raptor/init.lua not scanned; require rex-launch not scanned
 - **Rex settings**: scanned. Shortcuts/shortcuts.json
 - **Ghostty**: scanned. ~/.config/ghostty/config

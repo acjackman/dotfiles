@@ -2,7 +2,9 @@
 
 Each entry is ``{key, command, when}``; a ``-command`` entry removes a
 default. ``when`` clauses become expressions, so overlaps they gate come out
-as possible, not confirmed. T3 Code's file isn't managed by chezmoi.
+as possible, not confirmed. T3 Code's file is T3's own default list with a
+chezmoi ``modify_`` script patching a few entries in, so the doctor sees
+everything live and the export only the patched entries.
 """
 
 from __future__ import annotations
@@ -20,13 +22,12 @@ class App(NamedTuple):
     name: str
     target: str
     bundle: str
-    managed: bool = True
 
 
 APPS = (
     App("VS Code", "Library/Application Support/Code/User/keybindings.json", "com.microsoft.VSCode"),
     App("Cursor", "Library/Application Support/Cursor/User/keybindings.json", "com.todesktop.230313mzl4w4u92"),
-    App("T3 Code", ".t3/userdata/keybindings.json", "com.t3tools.t3code", managed=False),
+    App("T3 Code", ".t3/userdata/keybindings.json", "com.t3tools.t3code"),
 )
 
 
@@ -57,7 +58,7 @@ def rows_for(app: App, text: str, label: str) -> list[Row]:
             "app", app.name, chord, f"removed: {action}" if removed else action,
             kind="unbind" if removed else "bind",
             when=When(app_in=[app.bundle], expr=expr),
-            source=label, managed=app.managed, enabled=enabled,
+            source=label, enabled=enabled,
         ))
     return rows
 
@@ -69,8 +70,7 @@ def collect(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Cover
         path = home / app.target
         label = f"~/{app.target}"
         if not path.is_file():
-            note = "" if app.managed else " (not managed by chezmoi)"
-            cov.append(Coverage(app.name, "unavailable", f"{label} not found{note}"))
+            cov.append(Coverage(app.name, "unavailable", f"{label} not found"))
             continue
         try:
             r = rows_for(app, path.read_text(), label)
@@ -78,5 +78,5 @@ def collect(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Cover
             cov.append(Coverage(app.name, "unavailable", f"cannot parse: {e}"))
             continue
         rows.extend(r)
-        cov.append(Coverage(app.name, "scanned", label + ("" if app.managed else " (live, not managed)"), len(r)))
+        cov.append(Coverage(app.name, "scanned", label, len(r)))
     return rows, cov

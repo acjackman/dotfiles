@@ -20,6 +20,7 @@ TARGETS=(
 	.local/state/dotfiles/defaults/contexts.toml
 	"Library/Application Support/Code/User/keybindings.json"
 	"Library/Application Support/Cursor/User/keybindings.json"
+	.t3/userdata/keybindings.json
 	.config/ghostty/config
 	.config/tmux/tmux.conf
 	.config/tmux/tmux.reset.conf
