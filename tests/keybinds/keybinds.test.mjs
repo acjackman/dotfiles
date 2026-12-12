@@ -114,7 +114,6 @@ describe("real configs", () => {
     assert.deepEqual(
       confirmed.map((c) => [c.chord, [c.a.app, c.b.app].sort()]),
       [
-        ["-", ["nvim", "nvim"]],
         ["cmd+`", ["Contexts", "Hammerspoon"]],
         ["ctrl+j", ["Rex", "lazygit"]],
         ["ctrl+k", ["Rex", "lazygit"]],
@@ -126,7 +125,6 @@ describe("real configs", () => {
   it("accepts the repo's intended overlaps", () => {
     const intended = conflicts(home).list.filter((c) => c.status === "intended");
     assert.ok(intended.some((c) => c.chord === "ctrl+space x" && c.reason.includes("migrated")));
-    assert.ok(intended.some((c) => c.chord === "g o"));
   });
 
   it("reads the guarded bindings with their contexts", () => {

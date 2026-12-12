@@ -11,9 +11,6 @@ A space separates the keys of a sequence (`ctrl+space x`); `f19+a` means a held 
 
 ## Conflicts
 
-- **confirmed** `-`
-  - nvim: Open pareent directory (when running nvim; n mode)
-  - nvim: Decrement (when running nvim; n mode)
 - **confirmed** `` cmd+` ``
   - Hammerspoon: Cmd+`: show/hide Rex from anywhere
   - Contexts: switcher 2: next window
@@ -24,7 +21,6 @@ A space separates the keys of a sequence (`ctrl+space x`); `f19+a` means a held 
   - Rex: focus pane (only in com.superlogical.rex; unless running nvim, vim)
   - lazygit: scrollUpMain-alt1 (when running lazygit)
 - **intended** `ctrl+space -` and 31 more (Rex, tmux): Rex's config is migrated 1:1 from tmux's, leader included; tmux doesn't run inside Rex
-- **intended** `g o` (nvim): opencode's operator and its linewise form, like gc/gcc
 
 ## Leaders and modes
 
@@ -37,10 +33,6 @@ A space separates the keys of a sequence (`ctrl+space x`); `f19+a` means a held 
 | `f19` | Hammerspoon | enter k mode, tap: escape |
 | `cmd+space` | Tuna | enter combo mode |
 | `\ e` | nvim | group: editmarks |
-| `space a` | nvim | +ai |
-| `space a` | nvim | +ai |
-| `space a` | nvim | +ai |
-| `space a` | nvim | +ai |
 | `space n` | nvim | group: notes |
 | `space r` | nvim | +run |
 | `space r` | nvim | +run |
@@ -661,36 +653,22 @@ Source: `~/.config/lazygit/config.yml`
 
 ### nvim
 
-Source: `~/.config/nvim/lua/config/keymaps.lua`, `~/.config/nvim/lua/plugins/editmarks.lua`, `~/.config/nvim/lua/plugins/files.lua`, `~/.config/nvim/lua/plugins/fzf.lua`, `~/.config/nvim/lua/plugins/opencode.lua`, `~/.config/nvim/lua/plugins/repolink.lua`, `~/.config/nvim/lua/plugins/sniprun.lua`, `~/.config/nvim/lua/plugins/ui.lua`, `~/.config/nvim/lua/plugins/vscode.lua`, `~/.config/nvim/lua/plugins/which-key.lua`
+Source: `~/.config/nvim/lua/config/keymaps.lua`, `~/.config/nvim/lua/plugins/editmarks.lua`, `~/.config/nvim/lua/plugins/files.lua`, `~/.config/nvim/lua/plugins/fzf.lua`, `~/.config/nvim/lua/plugins/repolink.lua`, `~/.config/nvim/lua/plugins/sniprun.lua`, `~/.config/nvim/lua/plugins/ui.lua`, `~/.config/nvim/lua/plugins/vscode.lua`, `~/.config/nvim/lua/plugins/which-key.lua`
 
 | Chord | Action | Where |
 | --- | --- | --- |
 | `\ e` | group: editmarks | when running nvim; n mode |
-| `space a` | +ai | when running nvim; n mode |
-| `space a` | +ai | when running nvim; v mode |
-| `space a` | +ai | when running nvim; x mode |
-| `space a` | +ai | when running nvim; t mode |
 | `space n` | group: notes | when running nvim; n mode |
 | `space r` | +run | when running nvim; n mode |
 | `space r` | +run | when running nvim; v mode |
 | `space r` | group: run | when running nvim; n mode |
-| `+` | Increment | when running nvim; n mode |
-| `-` | Decrement | when running nvim; n mode |
 | `-` | Open pareent directory | when running nvim; n mode |
 | `-` | lua function | when running nvim; n mode; when vim.g.vscode |
-| `ctrl+.` | Toggle opencode | when running nvim; n mode |
-| `ctrl+.` | Toggle opencode | when running nvim; t mode |
-| `ctrl+a` | Ask opencode | when running nvim; n mode |
-| `ctrl+a` | Ask opencode | when running nvim; x mode |
 | `ctrl+h` | <Cmd>call VSCodeNotify('workbench.action.navigateLeft')<CR> | when running nvim; n mode; when vim.g.vscode |
 | `ctrl+j` | <Cmd>call VSCodeNotify('workbench.action.navigateDown')<CR> | when running nvim; n mode; when vim.g.vscode |
 | `ctrl+k` | <Cmd>call VSCodeNotify('workbench.action.navigateUp')<CR> | when running nvim; n mode; when vim.g.vscode |
 | `ctrl+l` | <Cmd>call VSCodeNotify('workbench.action.navigateRight')<CR> | when running nvim; n mode; when vim.g.vscode |
 | `ctrl+r` | <Cmd>call VSCodeNotify('redo')<CR> | when running nvim; n mode; when vim.g.vscode |
-| `ctrl+shift+d` | opencode half page down | when running nvim; n mode |
-| `ctrl+shift+u` | opencode half page up | when running nvim; n mode |
-| `ctrl+x` | Execute opencode action… | when running nvim; n mode |
-| `ctrl+x` | Execute opencode action… | when running nvim; x mode |
 | `shift+h` | <Cmd>call VSCodeNotify('workbench.action.previousEditor')<CR> | when running nvim; n mode; when vim.g.vscode |
 | `shift+l` | <Cmd>call VSCodeNotify('workbench.action.nextEditor')<CR> | when running nvim; n mode; when vim.g.vscode |
 | `u` | <Cmd>call VSCodeNotify('undo')<CR> | when running nvim; n mode; when vim.g.vscode |
@@ -700,8 +678,6 @@ Source: `~/.config/nvim/lua/config/keymaps.lua`, `~/.config/nvim/lua/plugins/edi
 | `ctrl+g n` | Editmarks: next mark | when running nvim; i mode; when ft=org |
 | `ctrl+g p` | Editmarks: previous mark | when running nvim; i mode; when ft=org |
 | `ctrl+g r` | Editmarks: reject mark | when running nvim; i mode; when ft=org |
-| `g o` | Add range to opencode | when running nvim; n mode |
-| `g o` | Add range to opencode | when running nvim; x mode |
 | `space /` | lua function | when running nvim; n mode; when vim.g.vscode |
 | `space l` | ~~disabled~~ | when running nvim; n mode |
 | `space n` | ~~disabled~~ | when running nvim; i mode |
@@ -710,13 +686,6 @@ Source: `~/.config/nvim/lua/config/keymaps.lua`, `~/.config/nvim/lua/plugins/edi
 | `space shift+l` | Lazy | when running nvim; n mode |
 | `space shift+n` | Notification History | when running nvim; n mode |
 | `space space` | <cmd>Find<cr> | when running nvim; n mode; when vim.g.vscode |
-| `g o o` | Add line to opencode | when running nvim; n mode |
-| `space a a` | Ask OpenCode | when running nvim; n mode |
-| `space a a` | Ask OpenCode | when running nvim; x mode |
-| `space a t` | Toggle OpenCode | when running nvim; n mode |
-| `space a t` | Toggle OpenCode | when running nvim; t mode |
-| `space a x` | Execute opencode action… | when running nvim; n mode |
-| `space a x` | Execute opencode action… | when running nvim; x mode |
 | `space b s` | Save buffer | when running nvim; n mode |
 | `space b shift+s` | Save all buffers | when running nvim; n mode |
 | `space f s` | Write buffer | when running nvim; n mode |
