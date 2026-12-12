@@ -2,6 +2,9 @@
 # permissions hash: {{ include "dot_claude/permissions.json" | sha256sum }}
 # hooks hash: {{ include "dot_claude/hooks.json" | sha256sum }}
 # sandbox hash: {{ include "dot_claude/sandbox.json" | sha256sum }}
+{{ if has "moov" .extras -}}
+# moov sandbox hash: {{ include "dot_claude/sandbox-moov.json" | sha256sum }}
+{{ end -}}
 # statusline hash: {{ include "dot_claude/statusline.json.tmpl" | sha256sum }}
 # defaults hash: {{ include "dot_claude/settings-defaults.json" | sha256sum }}
 # settings hash: {{ output "sh" "-c" (print "cat " (joinPath .chezmoi.homeDir ".claude/settings.json") " " (joinPath .chezmoi.homeDir ".config/claude/profiles/*/settings.json") " 2>/dev/null | sha256sum || echo none") | trim | splitList " " | first }}
@@ -159,16 +162,30 @@ apply_honeycomb_env() {
     echo "Merged Honeycomb OTEL env: $settings_file"
 }
 
-# Bash sandbox off for work profiles: from 2026-11-19 to 2026-12-01, 23-36% of
-# their Bash calls set dangerouslyDisableSandbox anyway (gh, gcloud, spacectl,
-# mvctl and git all need network, sockets or writes outside the worktree), so
-# it cost prompts and retries without containing the commands that matter.
-# The rest of sandbox.json stays, so re-enabling is one flag.
-disable_sandbox() {
+# Work profiles widen the Bash sandbox with sandbox-moov.json: the hosts, Unix
+# sockets and paths that gh, git, gcloud, aws, spacectl, mvctl, tofu and rex
+# need. Writes cover ~/dev/moov because the bare-repo layout keeps each git dir
+# (and sibling worktrees) outside the session's cwd; git hooks and config, and
+# the aws and kube config files (which can name commands to run), stay denied.
+# Of the credential dirs the sandbox hides, only gcloud's and aws's reopen.
+# Objects merge, arrays union, scalars override. Socket paths get ~ expanded
+# here: allowUnixSockets is not known to expand it.
+moov_sandbox() {
     local settings_file="$1"
-    jq '.sandbox.enabled = false' \
-        "$settings_file" > "$settings_file.tmp" && mv "$settings_file.tmp" "$settings_file"
-    echo "Disabled Bash sandbox: $settings_file"
+    jq -e --slurpfile moov "$SOURCE_DIR/sandbox-moov.json" --arg home "${HOME%/}" '
+        def merge($a; $b):
+            reduce ($b | keys_unsorted[]) as $k ($a;
+                .[$k] = if ($a[$k] | type) == "object" and ($b[$k] | type) == "object" then merge($a[$k]; $b[$k])
+                        elif ($a[$k] | type) == "array" and ($b[$k] | type) == "array" then $a[$k] + $b[$k] | unique
+                        else $b[$k] end);
+        .sandbox = merge(.sandbox // {}; $moov[0])
+        | (.sandbox.network.allowUnixSockets // empty) |= map(if startswith("~/") then $home + .[1:] else . end)
+    ' "$settings_file" > "$settings_file.tmp" && mv "$settings_file.tmp" "$settings_file" || {
+        rm -f "$settings_file.tmp"
+        echo "Failed to merge moov Bash sandbox: $settings_file" >&2
+        return 1
+    }
+    echo "Merged moov Bash sandbox: $settings_file"
 }
 {{ end }}
 # Pin how a config dir may sign in: "console" (API usage billing) or "claudeai"
@@ -204,7 +221,7 @@ for profile_dir in "$HOME/.config/claude/profiles"/*/; do
     case "$(basename "$profile_dir")" in
         moov-*)
             apply_honeycomb_env "${profile_dir}settings.json"
-            disable_sandbox "${profile_dir}settings.json"
+            moov_sandbox "${profile_dir}settings.json" || exit 1
             ;;
     esac
 {{- end }}

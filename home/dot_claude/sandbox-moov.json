@@ -1,0 +1,45 @@
+{
+  "enabled": true,
+  "network": {
+    "allowedDomains": [
+      "api.github.com",
+      "github.com",
+      "objects.githubusercontent.com",
+      "release-assets.githubusercontent.com",
+      "moovfinancial.app.spacelift.io",
+      "*.googleapis.com",
+      "us-docker.pkg.dev",
+      "*.amazonaws.com",
+      "registry.opentofu.org",
+      "registry.terraform.io",
+      "releases.hashicorp.com",
+      "api.honeycomb.io",
+      "api.incident.io"
+    ],
+    "allowUnixSockets": [
+      "~/Library/Application Support/rex/server.sock"
+    ],
+    "allowLocalBinding": true
+  },
+  "filesystem": {
+    "allowRead": [
+      "~/.config/gcloud",
+      "~/.aws"
+    ],
+    "allowWrite": [
+      "~/dev/moov",
+      "~/.config/gcloud",
+      "~/.aws",
+      "~/.kube",
+      "/private/tmp/mvctl-apply"
+    ],
+    "denyWrite": [
+      "~/dev/moov/*/.bare/hooks",
+      "~/dev/moov/*/.bare/config",
+      "~/dev/moov/*/.git/hooks",
+      "~/dev/moov/*/.git/config",
+      "~/.aws/config",
+      "~/.kube/config"
+    ]
+  }
+}

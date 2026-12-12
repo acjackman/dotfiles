@@ -19,6 +19,11 @@
 # Installed by `rex skill setup` (run_after_ensure-rex-agent-setup.sh) inside the exact agents/skills dir
 .config/agents/skills/rex
 
+# Work-profile sandbox overlay, read from the source dir by the settings generator
+{{ if not (has "moov" .extras) -}}
+.claude/sandbox-moov.json
+{{ end -}}
+
 # Cursor editor (cask grok-build-app) is moov-only: see Brewfile-moov
 {{ if not (has "moov" .extras) -}}
 Library/Application Support/Cursor
