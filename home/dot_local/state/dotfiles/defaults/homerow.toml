@@ -1,0 +1,13 @@
+# Homerow. Quit and reopen it to pick up changes.
+domain = "com.superultra.Homerow"
+
+[values]
+# Search mode: Shift + Cmd + /
+"KeyboardShortcuts_searchMode" = '{"carbonKeyCode":44,"carbonModifiers":768,"mouseButtonNumbers":[],"modifierKeyCodes":[]}'
+
+# Click mode: Shift + Cmd + Space
+"KeyboardShortcuts_clickMode" = '{"carbonKeyCode":49,"carbonModifiers":768,"mouseButtonNumbers":[],"modifierKeyCodes":[]}'
+
+# The labels Homerow shows for those two
+"search-shortcut" = "⇧⌘/"
+"non-search-shortcut" = "⇧⌘Space"
