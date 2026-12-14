@@ -23,6 +23,7 @@ When reporting information to me, be extremely concise and sacrifice grammar for
 - Default branch naming: kebab-case (e.g., `add-user-auth`, `fix-login-bug`)
 - Project-level config can override — check the project's CLAUDE.md or AGENTS.md first
 - **Never branch or commit in the trunk (`main/`) checkout of a bare-layout repo** — `wt switch --create <branch>` and work there. A `PreToolUse` hook denies it; treat the denial as the signal, not an obstacle
+- **Worktree lifecycle**: `wt remove <branch>` `wt` worktrees you created this session once merged (unmerged: leave, say so); never remove other worktrees or their branches (incl. `~/.t3/worktrees/`), or call them stale, unless asked (see `topics/git.md`)
 - **Worktree-aware searching**: Always scope searches to the worktree, not the full repo
   - Worktree root: `git rev-parse --show-toplevel`
   - Repo (bare) root: `git rev-parse --git-common-dir` (resolves to `.bare/`)

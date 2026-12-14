@@ -19,9 +19,16 @@ Worktrees are managed by `worktrunk` (`wt`), not raw `git worktree` commands.
 wt switch --create feature-name   # Create worktree and branch
 wt switch feature-name            # Switch to existing worktree
 wt list                           # Show all worktrees with status
-wt remove                         # Remove worktree; delete branch if merged
-wt merge                          # Merge current branch into target
+wt remove feature-name            # Remove worktree; delete branch if merged (only ones you created, see below)
+wt merge                          # Merge into target, then remove worktree + branch (only ones you created; else --no-remove)
 ```
+
+## Worktree Lifecycle
+
+- Never remove a worktree or its branch that you didn't create this session, unless the user asks.
+- Worktrees under `~/.t3/worktrees/` (and their branches) are T3 Code's to remove, yours included.
+- Created a `wt` worktree yourself (e.g. thread on `main`)? `wt remove <branch>` once merged (`wt merge` already does), before finishing. Unmerged: leave it, say so.
+- Don't call other worktrees stale or offer cleanup unless the user asks about worktrees.
 
 ## The Trunk Checkout Is Read-Only For Branch Work
 
