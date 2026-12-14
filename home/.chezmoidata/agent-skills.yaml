@@ -8,9 +8,10 @@
 # Don't `npx skills add -g` — it writes into the managed dir and apply wipes it.
 agentSkills:
   t3dotgg/tstack:
-    ref: 11e37a74d0a6868c121cd0910ab2b3bd9873b92a
+    ref: b4260d887cf22bd26617cdf86847138577d46414
     skills:
       babysit-pr: skills/babysit-pr
+      catch-up: skills/catch-up
       council: skills/council
       file-pr: skills/file-pr
       full-send: skills/full-send
