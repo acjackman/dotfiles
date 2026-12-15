@@ -1,0 +1,235 @@
+#!/usr/bin/env bash
+# menubar-autohide — check, and if stuck fix, menu bar auto-hide on macOS 27.
+#
+# On macOS 27 the menu bar is one window drawn by MenuBarAgent. Chest (the
+# menu bar item hider) can leave it pinned open: auto-hide is on in System
+# Settings but the bar never slides away. Quitting Chest, restarting
+# MenuBarAgent and reopening Chest clears it (first seen 2026-12-14).
+#
+# Every run appends one JSON line (pre snapshot, action, post snapshot,
+# result) to $XDG_STATE_HOME/menubar-autohide/log.jsonl, so the pattern of
+# when it sticks can be read back later.
+#
+# Usage: menubar-autohide [--check] [--force] [--history [N]] [--log]
+#   (none)       check; fix if the bar is stuck visible
+#   --check      check and log only, never fix (exit 1 if stuck)
+#   --force      fix even if the check looks healthy
+#   --history N  show the last N runs (default 20)
+#   --no-shots   skip the screenshots
+#   --log        print the log path
+#
+# Before and after a fix it screenshots the top strip of every screen (menu
+# bar + SketchyBar) into the state dir's shots/, keeping the newest
+# $MENUBAR_AUTOHIDE_KEEP_SHOTS (default 200). Needs Screen Recording
+# permission for whatever runs it (the terminal app).
+#
+# Exit: 0 healthy or fixed, 1 still stuck, 2 usage.
+
+set -euo pipefail
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/menubar-autohide"
+log="$state_dir/log.jsonl"
+mode=fix
+force=false
+shots=true
+shot_dir="$state_dir/shots"
+strip_h=80 # points: menu bar (~30) + SketchyBar (40) + slack
+
+while (($#)); do
+  case "$1" in
+    --check) mode=check ;;
+    --force) force=true ;;
+    --no-shots) shots=false ;;
+    --log) echo "$log"; exit 0 ;;
+    --history)
+      n=20
+      [[ ${2:-} =~ ^[0-9]+$ ]] && { n=$2; shift; }
+      [[ -f $log ]] || { echo "no runs logged yet"; exit 0; }
+      tail -n "$n" "$log" | jq -r '[.ts, .mode, .pre.verdict, .action, (.post.verdict // "-"), .result,
+        ("chest " + (.pre.procs.Chest.version // "?")), ("mba up " + (.pre.procs.MenuBarAgent.start // "?"))] | @tsv'
+      exit 0 ;;
+    -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+mkdir -p "$state_dir"
+
+# A pref value, or null when unset.
+pref() {
+  local v
+  v=$(defaults read "$1" "$2" 2>/dev/null) || { echo null; return; }
+  if [[ $v =~ ^-?[0-9]+$ ]]; then echo "$v"; else jq -Rn --arg v "$v" '$v'; fi
+}
+
+proc() { # name, app path → {pid, start, version} or null
+  local pid start ver
+  pid=$(pgrep -x "$1" | head -1) || true
+  if [[ -z $pid ]]; then echo null; return; fi
+  start=$(ps -o lstart= -p "$pid" | sed 's/^ *//; s/ *$//')
+  ver=$(defaults read "$2/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo "")
+  jq -n --argjson pid "$pid" --arg start "$start" --arg version "$ver" '{pid: $pid, start: $start, version: $version}'
+}
+
+# Windows on the menu bar layer and Chest's own, the screens, the mouse,
+# and the front app, as JSON. CG window coords are top-left origin on the
+# main screen; NSScreen frames are bottom-left, so convert for comparison.
+gui_snapshot() {
+  osascript -l JavaScript - <<'EOF'
+ObjC.import('AppKit'); ObjC.import('CoreGraphics');
+const raw = ObjC.deepUnwrap(ObjC.castRefToObject(
+  $.CGWindowListCopyWindowInfo($.kCGWindowListOptionAll, 0))) || [];
+const screens = ObjC.unwrap($.NSScreen.screens).map(s => {
+  const f = s.frame;
+  return {name: ObjC.unwrap(s.localizedName), x: f.origin.x, y: f.origin.y, w: f.size.width, h: f.size.height};
+});
+const mainH = screens.length ? screens[0].h : 0;
+screens.forEach(s => { s.cgTop = mainH - (s.y + s.h); });
+const windows = raw
+  .filter(w => w.kCGWindowLayer === 24 || w.kCGWindowOwnerName === 'Chest')
+  .map(w => ({owner: w.kCGWindowOwnerName, name: w.kCGWindowName || '', layer: w.kCGWindowLayer,
+              onscreen: !!w.kCGWindowIsOnscreen, alpha: w.kCGWindowAlpha, bounds: w.kCGWindowBounds}));
+// The Window Server "Menubar" window sits at its screen's top when shown
+// and above it (negative offset) when hidden.
+const bars = windows.filter(w => w.owner === 'Window Server' && w.name === 'Menubar').map(w => {
+  const b = w.bounds;
+  const s = screens.find(s => b.X >= s.x && b.X < s.x + s.w) || screens[0];
+  return {screen: s ? s.name : null, offset: s ? b.Y - s.cgTop : b.Y, shown: s ? b.Y >= s.cgTop : b.Y >= 0};
+});
+const m = $.NSEvent.mouseLocation;
+const ms = screens.find(s => m.x >= s.x && m.x < s.x + s.w && m.y >= s.y && m.y <= s.y + s.h);
+const mouse = {x: m.x, y: m.y, screen: ms ? ms.name : null,
+               fromTop: ms ? Math.round(ms.y + ms.h - m.y) : null};
+const front = $.NSWorkspace.sharedWorkspace.frontmostApplication;
+JSON.stringify({screens, mouse, front: front ? ObjC.unwrap(front.localizedName) : null, bars, windows});
+EOF
+}
+
+snapshot() {
+  local hide fs gui
+  hide=$(pref -g _HIHideMenuBar)
+  fs=$(pref -g AppleMenuBarVisibleInFullscreen)
+  gui=$(gui_snapshot 2>/dev/null || echo '{"error":"gui snapshot failed"}')
+  jq -n \
+    --arg os "$(sw_vers -productVersion) ($(sw_vers -buildVersion))" \
+    --argjson hide "$hide" --argjson fs "$fs" \
+    --argjson cc "$(pref com.apple.controlcenter AutoHideMenuBarOption)" \
+    --argjson blur "$(pref -g SLSMenuBarUseBlurredAppearance)" \
+    --argjson mba "$(proc MenuBarAgent /System/Library/CoreServices/MenuBarAgent.app)" \
+    --argjson chest "$(proc Chest /Applications/Chest.app)" \
+    --argjson cc_proc "$(proc ControlCenter /System/Library/CoreServices/ControlCenter.app)" \
+    --argjson gui "$gui" '
+    # _HIHideMenuBar 1 = Always / On Desktop Only; AppleMenuBarVisibleInFullscreen 1 = desktop only.
+    ($hide == 1) as $autohide
+    | {os: $os,
+       prefs: {_HIHideMenuBar: $hide, AppleMenuBarVisibleInFullscreen: $fs,
+               controlcenter_AutoHideMenuBarOption: $cc, SLSMenuBarUseBlurredAppearance: $blur},
+       setting: (if $hide != 1 then "never/fullscreen-only" elif $fs == 1 then "desktop-only" else "always" end),
+       procs: {MenuBarAgent: $mba, Chest: $chest, ControlCenter: $cc_proc}}
+    + $gui
+    | .verdict = (
+        if .error then "unknown"
+        elif ($autohide | not) then "autohide-off"
+        elif (.bars | length) == 0 then "unknown"
+        elif (.mouse.fromTop != null and .mouse.fromTop < 50) then "mouse-at-top"
+        elif any(.bars[]; .shown) then "stuck"
+        else "ok" end)'
+}
+
+# Screenshot each screen's top strip; print a JSON array of
+# {screen, path} or {screen, error}. CG coords: top-left origin, points.
+shoot() { # label, snapshot json
+  $shots || { echo '[]'; return; }
+  mkdir -p "$shot_dir"
+  local label=$1 snap=$2 stamp out=() i name x y w path slug err
+  stamp=$(date +%Y%m%dT%H%M%S)
+  local n
+  n=$(jq '.screens // [] | length' <<<"$snap")
+  for ((i = 0; i < n; i++)); do
+    read -r x y w name < <(jq -r --argjson i "$i" '.screens[$i] | "\(.x|floor) \(.cgTop|floor) \(.w|floor) \(.name)"' <<<"$snap")
+    slug=$(tr -cs '[:alnum:]' '-' <<<"$name" | sed 's/-*$//')
+    path="$shot_dir/$stamp-$label-$i-$slug.png"
+    if err=$(screencapture -x -t png -R "$x,$y,$w,$strip_h" "$path" 2>&1) && [[ -s $path ]]; then
+      out+=("$(jq -cn --arg s "$name" --arg p "$path" '{screen: $s, path: $p}')")
+    else
+      out+=("$(jq -cn --arg s "$name" --arg e "${err:-empty file}" '{screen: $s, error: $e}')")
+    fi
+  done
+  # Prune to the newest N.
+  find "$shot_dir" -name '*.png' -type f -print0 | xargs -0 ls -1t 2>/dev/null \
+    | tail -n +"$((${MENUBAR_AUTOHIDE_KEEP_SHOTS:-200} + 1))" | tr '\n' '\0' | xargs -0 rm -f
+  printf '%s\n' "${out[@]}" | jq -cs .
+}
+
+with_shots() { # label, snapshot json → snapshot with .shots
+  jq -c --argjson s "$(shoot "$1" "$2")" '.shots = $s' <<<"$2"
+}
+
+say() { printf '%s\n' "$*" >&2; }
+
+fix() {
+  local chest_was_running=false
+  if pgrep -x Chest >/dev/null; then
+    chest_was_running=true
+    say "quitting Chest"
+    osascript -e 'quit app "Chest"' >/dev/null 2>&1 || true
+    for _ in {1..50}; do pgrep -x Chest >/dev/null || break; sleep 0.1; done
+    pgrep -x Chest >/dev/null && { say "Chest didn't quit; killing it"; killall Chest 2>/dev/null || true; }
+  fi
+  say "restarting MenuBarAgent"
+  killall MenuBarAgent 2>/dev/null || true
+  for _ in {1..50}; do pgrep -x MenuBarAgent >/dev/null && break; sleep 0.1; done
+  if $chest_was_running || [[ -d /Applications/Chest.app ]]; then
+    say "reopening Chest"
+    open -ga Chest
+  fi
+}
+
+ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+pre=$(snapshot)
+pre=$(with_shots pre "$pre")
+verdict=$(jq -r .verdict <<<"$pre")
+say "menu bar: setting=$(jq -r .setting <<<"$pre") verdict=$verdict chest=$(jq -r '.procs.Chest.version // "not running"' <<<"$pre")"
+
+action=none
+post=null
+result=$verdict
+status=0
+jq -r '.shots[]? | if .path then "shot: \(.path)" else "shot failed (\(.screen)): \(.error)" end' <<<"$pre" >&2
+
+case "$verdict" in
+  ok|autohide-off) result=healthy ;;
+  mouse-at-top) say "mouse is at the top of a screen, so the bar is meant to show; move it away and re-run" ;;
+  unknown) say "couldn't read the menu bar window; see the log" ;;
+  stuck) status=1 ;;
+esac
+
+if [[ $mode == fix ]] && { [[ $verdict == stuck ]] || $force; }; then
+  action=restart-chest-and-menubaragent
+  fix
+  # Give the bar time to slide away; poll rather than wait a fixed time.
+  for _ in {1..20}; do
+    sleep 0.5
+    post=$(snapshot)
+    [[ $(jq -r .verdict <<<"$post") == stuck ]] || break
+  done
+  post=$(with_shots post "$post")
+  pv=$(jq -r .verdict <<<"$post")
+  case "$pv" in
+    ok|autohide-off)
+      status=0
+      if [[ $verdict == stuck ]]; then result=fixed; say "fixed: menu bar hides again"
+      else result=forced-ok; say "restarted (forced); menu bar hides"; fi ;;
+    stuck) result=still-stuck; status=1; say "still stuck after restart; check other menu bar apps (log: $log)" ;;
+    *) result="post-$pv"; status=0; say "after restart: $pv" ;;
+  esac
+elif [[ $verdict == stuck ]]; then
+  say "stuck (check only, not fixing)"
+fi
+
+jq -cn --arg ts "$ts" --arg mode "$mode" --argjson force "$force" --arg action "$action" \
+  --arg result "$result" --argjson pre "$pre" --argjson post "$post" \
+  '{ts: $ts, mode: $mode, force: $force, action: $action, result: $result, pre: $pre, post: $post}' >>"$log"
+
+exit "$status"

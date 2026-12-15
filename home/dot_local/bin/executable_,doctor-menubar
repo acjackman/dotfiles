@@ -1,0 +1,10 @@
+#!/bin/bash
+# ,doctor-menubar — Fix menu bar auto-hide when it sticks open (macOS 27).
+#
+# Wraps `menubar-autohide`: checks whether the bar is pinned visible while
+# auto-hide is on and, if so, quits Chest, restarts MenuBarAgent and reopens
+# Chest. Logs every run to ~/.local/state/menubar-autohide/log.jsonl.
+# `--check` reports only; `--force` fixes regardless; `--history` shows runs.
+
+set -euo pipefail
+exec menubar-autohide "$@"
