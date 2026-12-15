@@ -30,7 +30,7 @@ fragment loops over them twice: `t <key>` → `rex-open <name> <path>` (Rex
 session) and `e <key>` → `,t3-open <path>` (new T3 Code thread draft, adding
 the project if T3 has none). `e e` activates T3, `e n` opens a draft with no
 project. Add a project in the data file, not here. Keys stay semantic across
-groups: `d` dotfiles, `i` infra, `enter` brain, `n` new.
+groups: `d` dotfiles, `i` infra, `enter` brain, `space` XO, `n` new.
 
 ## Per-machine manual setup
 

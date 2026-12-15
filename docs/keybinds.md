@@ -264,6 +264,7 @@ Source: `~/.config/tuna/config.toml`
 | `cmd+space e i` | Infra | *moov only* |
 | `cmd+space e n` | New Thread |  |
 | `cmd+space e return` | Brain | *moov only* |
+| `cmd+space e space` | XO | *moov only* |
 | `cmd+space o e` | open Mail |  |
 | `cmd+space o i` | open Music |  |
 | `cmd+space o m` | open Messages |  |
@@ -279,6 +280,7 @@ Source: `~/.config/tuna/config.toml`
 | `cmd+space t n` | New Rex Window |  |
 | `cmd+space t return` | Brain Session | *moov only* |
 | `cmd+space t s` | New Window + Sesh |  |
+| `cmd+space t space` | XO Session | *moov only* |
 | `cmd+space t t` | open Rex |  |
 | `cmd+space u d` | Toggle Dark Mode |  |
 | `cmd+space u p` | Toggle DeskPad |  |
