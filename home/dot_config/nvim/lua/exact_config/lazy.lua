@@ -39,8 +39,17 @@ require("lazy").setup({
     -- version = "*", -- try installing the latest stable version for plugins that support semver
   },
   -- Plugins marked dev = true load from a local checkout when one exists;
-  -- otherwise lazy installs them from GitHub as usual.
-  dev = { path = "~/dev/jackman", fallback = true },
+  -- otherwise lazy installs them from GitHub as usual. Repos under ~/dev/jackman
+  -- use the bare worktree layout (,gr-clone), so the checkout is <repo>/main;
+  -- a plain clone at <repo> works too. Dev plugins stay out of lazy-lock.json,
+  -- so set up the checkout on every machine to keep the lock file the same.
+  dev = {
+    path = function(plugin)
+      local repo = vim.fn.expand("~/dev/jackman/" .. plugin.name)
+      return vim.uv.fs_stat(repo .. "/main") and repo .. "/main" or repo
+    end,
+    fallback = true,
+  },
   install = { colorscheme = { "tokyonight", "habamax" } },
   checker = {
     enabled = false, -- disable automatically checking plugin updates
