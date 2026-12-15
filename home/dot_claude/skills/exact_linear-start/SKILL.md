@@ -1,7 +1,7 @@
 ---
 description: Start work on a Linear issue with the Linear start prompt, in this thread when it's fresh and in the issue's repo, else in a new T3 worktree thread (stands in for Linear's removed "Work on issue" button).
 disable-model-invocation: true
-argument-hint: <ISSUE-ID> [repo path] [extra instructions]
+argument-hint: <ISSUE-ID or URL> [--repo <path>] [extra instructions]
 ---
 
 # Linear start
@@ -10,13 +10,19 @@ Start one Linear issue with the start prompt, in exactly one working thread, usi
 
 ## Arguments
 
-`$ARGUMENTS`: an issue ID (`INFRA-123`) or Linear issue URL, optionally a repo path, optionally extra instructions for the work.
+`$ARGUMENTS`: an issue ID (`INFRA-123`) or Linear issue URL, optionally `--repo <path>`, then optional extra instructions for the work.
+
+## Terms
+
+- **Fresh**: this thread was opened for this launch. `/linear-start` (or `$linear-start`) is the first user message of this conversation, and `t3_thread_read` on `currentThreadId` shows `runCount` 1, `pinned` false and `pullRequestCount` 0. A long-lived thread (XO, a working thread) is never fresh, even after a context reset.
+- **`<default>`**: the repo's default branch: `git -C <repo> symbolic-ref --short refs/remotes/origin/HEAD` minus `origin/`, else `main`.
+- **Git steps** below write the repo's shared git dir, outside this worktree, which the Bash sandbox blocks (`could not write config file … Operation not permitted`; a half-applied rename leaves the branch config behind). Run each one with `dangerouslyDisableSandbox: true` from the first try: a deliberate exception to sandbox-first.
 
 ## Steps
 
 1. **Fetch the issue** with the Linear MCP `get_issue` (`includeRelations: true`). Done when you hold its identifier, title, full description, `gitBranchName`, team, project (if any) and relations.
 2. **Render the message**:
-   - [`prompt.md`](prompt.md) with `{{issue}}` replaced by the identifier. Any extra instructions from the arguments go after it as their own paragraph.
+   - [`prompt.md`](prompt.md) with `{{issue}}` replaced by the identifier. Any extra instructions go after it as their own paragraph.
    - A blank line, then the issue as Linear's context block renders it, description verbatim:
 
      ```xml
@@ -27,36 +33,38 @@ Start one Linear issue with the start prompt, in exactly one working thread, usi
      </description>
      <team name="Infra"/>
      <project name="…"/>            <!-- only when set -->
-     <issue-relations>               <!-- only when it has relations -->
-     <related>
-     <issue-ref identifier="INFRA-1" title="…"/>
-     </related>
+     <issue-relations>               <!-- only the kinds it has -->
+     <blocks>…</blocks> <blocked-by>…</blocked-by> <related>…</related> <duplicate-of>…</duplicate-of>
+     <!-- each holds <issue-ref identifier="INFRA-1" title="…"/> lines -->
      </issue-relations>
      </issue>
      ```
 3. **Find the repo**, first hit wins:
-   1. a repo path in the arguments;
-   2. the maps `~/.local/state/linear-start/repos.toml` (remembered picks), then `~/.config/linear-start/repos.toml`: `[projects]` keyed by Linear project name beats `[teams]` keyed by team key (`INFRA`);
-   3. this thread's repo, when this thread is fresh (`/linear-start` is the first message of this conversation);
-   4. ask the user, offering the repos of `t3_project_list`. Record the answer as `teams.<KEY>` in the remembered map (`K=… V=… yq -i -p toml -o toml '.teams[strenv(K)] = strenv(V)'`).
+   1. `--repo` in the arguments;
+   2. `[projects]` (keyed by Linear project name) in `~/.local/state/linear-start/repos.toml` (remembered picks), then `~/.config/linear-start/repos.toml`;
+   3. `[teams]` (keyed by team key, `INFRA`) in the same two files. When this fresh thread sits in a different repo, or the issue names another repo as where the change goes, `AskUserQuestion` between them instead of picking;
+   4. this thread's repo, when it is fresh;
+   5. `AskUserQuestion`, offering the repos of `t3_project_list` and the checkouts under `~/dev/*/*`. Remember the answer (outside the sandbox): `mkdir -p ~/.local/state/linear-start && touch ~/.local/state/linear-start/repos.toml && K=<TEAM> V=<repo> yq -i -p toml -o toml '.teams[strenv(K)] = strenv(V)' ~/.local/state/linear-start/repos.toml`.
 
    A repo is the parent of `git -C <path> rev-parse --path-format=absolute --git-common-dir`.
-4. **Find its T3 project**: the `t3_project_list` entry whose workspace root is the repo or a checkout inside it. With none, `t3_project_create` it at a checkout (the repo root, or for a bare-layout repo its default-branch worktree) with `scripts`: `[{"id":"wt-hooks","name":"Worktrunk hooks","command":"t3-worktree-hooks","icon":"configure","runOnWorktreeCreate":true,"async":false}]`.
-5. **Find an existing thread**: `t3_thread_search` for the `gitBranchName`, then the issue ID; a hit counts when `list_thread_issues` shows the issue or its branch is `gitBranchName`.
+4. **Find its T3 project**: the `t3_project_list` entry whose workspace root is the repo or a checkout inside it (page through all). With none, `t3_project_create` with `title` the repo's basename, `workspaceRoot` a checkout (the repo root when `git -C <repo> rev-parse --is-inside-work-tree` is true, else its `<default>` worktree from `git worktree list`), and `scripts`: `[{"id":"wt-hooks","name":"Worktrunk hooks","command":"t3-worktree-hooks","icon":"configure","runOnWorktreeCreate":true,"async":false}]`.
+5. **Find an existing thread**, never counting `currentThreadId`:
+   - `t3_thread_search` with that project's `projectId`, for the `gitBranchName`, then the issue ID. A hit counts when `t3_thread_read` shows `branch` = `gitBranchName` or `list_thread_issues` shows the issue.
+   - Then git: `git -C <repo> worktree list` with `gitBranchName` checked out is that thread's worktree (find it by `worktreePath`). A local `gitBranchName` branch with no worktree, or `origin/<gitBranchName>`, is earlier work: `AskUserQuestion` before going on.
 6. **Choose**. Reuse only when all hold:
    - this thread is fresh;
    - no existing thread;
-   - this thread is in that project;
-   - its worktree (`t3_worktree_status`), if any, is clean with no commits beyond `origin/<default>`.
+   - this thread's `projectId` (from `t3_thread_read`) is the step-4 project;
+   - if `t3_worktree_status` shows a worktree: after `git fetch origin <default>`, `git status --porcelain` is empty and `git rev-list origin/<default>..HEAD` is empty.
 
    Anything else is a redirect.
 
 ### Reuse
 
-7. **Put the thread on the issue branch**, from a fresh `origin/<default>`:
-   - **Worktree attached:** in the worktree, `git fetch origin <default>`, `git branch -m <gitBranchName>` (a rename carries T3's `t3-merge-base` keys in the branch config to the new name), then `git reset --hard origin/<default>` (safe: step 6 checked it is clean with no commits of its own). The rename writes the repo's shared git config, which the moov Bash sandbox denies (`could not write config file … Operation not permitted`); run it outside the sandbox.
+7. **Put the thread on the issue branch**, one git step in the worktree:
+   - **Worktree attached:** `git fetch origin <default> && git branch -m <gitBranchName> && git merge --ff-only origin/<default>`. The rename carries T3's `t3-merge-base` keys; check `git config --get-regexp '^branch\.<gitBranchName>\.'` lists them, and stop and report on any failure. Never `-M`.
    - **No worktree:** step 9 hands the thread into one.
-8. **Label** it: `link_issue` with key `<ID>` (no threadId), and `t3_thread_update` with `regenerate_title`.
+8. **Label** it: `link_issue` with key `<ID>` (no threadId), and `t3_thread_update` `rename` to the issue title, shortened, without the ID.
 9. **Start the work**:
    - **Worktree attached:** follow the rendered message as the user's request, in this thread, now.
    - **No worktree:** `t3_worktree_handoff` with `branch` `<gitBranchName>`, `baseRef` `origin/<default>`, `startFromOrigin: true`, and the rendered message as `continuationPrompt`. It is the last call of the turn; the thread resumes in the worktree with the message.
@@ -64,7 +72,15 @@ Start one Linear issue with the start prompt, in exactly one working thread, usi
 ### Redirect
 
 7. **Open the work thread**:
-   - **Existing thread:** that's the one; give its link.
-   - **Otherwise:** `t3_thread_launch` with the project's `projectId`, the rendered message, `generateTitle: true`, a placeholder `title` (the branch slug without any `user/` prefix or issue ID, dashes as spaces; the linked issue shows the key), and `workspaceStrategy` `{type: "worktree", baseRef: "origin/<default>", branch: "<gitBranchName>", startFromOrigin: true}`. Then `link_issue` with its `threadId` and key `<ID>`.
+   - **Existing thread:** that's the one; `t3_thread_organize` `unsettle` it if settled. Extra instructions are not sent to it; say so.
+   - **Otherwise:** `t3_thread_launch` with:
+     - the project's `projectId`, the rendered message, `generateTitle: true`, and a placeholder `title`: the issue title, without the ID;
+     - `workspaceStrategy` `{type: "worktree", baseRef: "origin/<default>", branch: "<gitBranchName>", startFromOrigin: true}`;
+     - `modelSelection`: the project's `defaultModelSelection` when set; else, for a repo under `~/dev/moov/`, `{instanceId: "moov-team", model: "claude-opus-5-5"}` unless this thread already runs on a `moov-*` instance; else omit (inherit);
+     - a `clientRequestId` of `linear-start-<ID>`, reused on retry.
+
+     Then `link_issue` with the returned `threadId` and key `<ID>`.
 8. **Report** the thread's `link`.
-9. **Settle this thread** when it is fresh: `t3_thread_organize` with action `settle` and no `threadId`. A thread that held other work before (XO, a working thread) stays as it is.
+9. **Settle this thread** when it is fresh and step 7 succeeded:
+   - If it has a worktree that passed step 6's clean check, free it in one git step: `git switch --detach origin/<default> && git branch -d <its t3/… branch>`. The directory stays for the turn's end; `,g-cleanup-wt` reaps a clean detached worktree on the default branch.
+   - `t3_thread_organize` with action `settle` and no `threadId`.
