@@ -54,7 +54,7 @@ Start one Linear issue with the start prompt, in exactly one working thread, usi
 ### Reuse
 
 7. **Put the thread on the issue branch**, from a fresh `origin/<default>`:
-   - **Worktree attached:** `git fetch origin <default>`, `git switch -C <gitBranchName> origin/<default>` in the worktree, then delete the old empty branch.
+   - **Worktree attached:** in the worktree, `git fetch origin <default>`, `git branch -m <gitBranchName>` (a rename carries T3's `t3-merge-base` keys in the branch config to the new name), then `git reset --hard origin/<default>` (safe: step 6 checked it is clean with no commits of its own). The rename writes the repo's shared git config, which the moov Bash sandbox denies (`could not write config file … Operation not permitted`); run it outside the sandbox.
    - **No worktree:** step 9 hands the thread into one.
 8. **Label** it: `link_issue` with key `<ID>` (no threadId), and `t3_thread_update` with `regenerate_title`.
 9. **Start the work**:
@@ -65,6 +65,6 @@ Start one Linear issue with the start prompt, in exactly one working thread, usi
 
 7. **Open the work thread**:
    - **Existing thread:** that's the one; give its link.
-   - **Otherwise:** `t3_thread_launch` with the project's `projectId`, the rendered message, `generateTitle: true`, a placeholder `title` (the branch slug, dashes as spaces), and `workspaceStrategy` `{type: "worktree", baseRef: "origin/<default>", branch: "<gitBranchName>", startFromOrigin: true}`. Then `link_issue` with its `threadId` and key `<ID>`.
+   - **Otherwise:** `t3_thread_launch` with the project's `projectId`, the rendered message, `generateTitle: true`, a placeholder `title` (the branch slug without any `user/` prefix or issue ID, dashes as spaces; the linked issue shows the key), and `workspaceStrategy` `{type: "worktree", baseRef: "origin/<default>", branch: "<gitBranchName>", startFromOrigin: true}`. Then `link_issue` with its `threadId` and key `<ID>`.
 8. **Report** the thread's `link`.
 9. **Settle this thread** when it is fresh: `t3_thread_organize` with action `settle` and no `threadId`. A thread that held other work before (XO, a working thread) stays as it is.
