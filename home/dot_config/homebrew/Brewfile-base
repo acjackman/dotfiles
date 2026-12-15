@@ -201,6 +201,7 @@ cask "contexts"                            # Window switcher
 brew "FelixKratz/formulae/sketchybar"      # Custom Menu bar
 cask "boringbar/chest/chest"               # Hide menubar items (replaces Ice, broken on macOS 27)
 cask "stats"                               # Menubar stats
+cask "mac-performance-monitor"             # Menubar per-process memory history
 cask "steipete/tap/codexbar"               # AI coding assistant menubar
 # cask "hpedrorodrigues/tools/dockutil"    # Control dock positions
 
