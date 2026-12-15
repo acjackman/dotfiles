@@ -13,3 +13,12 @@ domain = "com.google.Chrome"
 
 # Expand the print dialog by default
 "PMPrintingExpandedStateForPrint2" = true
+
+# Memory Saver (Settings > Performance): unload tabs idle in the background.
+# These are Chrome policies (HighEfficiencyModeEnabled is still the on/off key;
+# MemorySaverModeSavings 0 moderate, 1 balanced, 2 maximum). Written to the
+# user domain, unforced, Chrome reads them as *recommended* policies: on by
+# default, but a choice made in Settings wins. Forcing them takes a profile in
+# /Library/Managed Preferences, which JumpCloud owns on moov machines.
+"HighEfficiencyModeEnabled" = true
+"MemorySaverModeSavings" = 1

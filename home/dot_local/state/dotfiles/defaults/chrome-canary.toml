@@ -6,3 +6,5 @@ domain = "com.google.Chrome.canary"
 "AppleEnableMouseSwipeNavigateWithScrolls" = false
 "DisablePrintPreview" = true
 "PMPrintingExpandedStateForPrint2" = true
+"HighEfficiencyModeEnabled" = true
+"MemorySaverModeSavings" = 1
