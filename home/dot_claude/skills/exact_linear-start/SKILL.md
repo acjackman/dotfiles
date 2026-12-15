@@ -22,25 +22,8 @@ Start one Linear issue with the start prompt, in exactly one working thread, usi
 
 ## Steps
 
-1. **Fetch the issue** with the Linear MCP `get_issue` (`includeRelations: true`). Done when you hold its identifier, title, full description, `gitBranchName`, team, project (if any) and relations.
-2. **Render the message**:
-   - [`prompt.md`](prompt.md) with `{{issue}}` replaced by the identifier. Any extra instructions go after it as their own paragraph.
-   - A blank line, then the issue as Linear's context block renders it, description verbatim:
-
-     ```xml
-     <issue identifier="INFRA-123">
-     <title>…</title>
-     <description>
-     …
-     </description>
-     <team name="Infra"/>
-     <project name="…"/>            <!-- only when set -->
-     <issue-relations>               <!-- only the kinds it has -->
-     <blocks>…</blocks> <blocked-by>…</blocked-by> <related>…</related> <duplicate-of>…</duplicate-of>
-     <!-- each holds <issue-ref identifier="INFRA-1" title="…"/> lines -->
-     </issue-relations>
-     </issue>
-     ```
+1. **Fetch the issue** with the Linear MCP `get_issue`, for its identifier, title, `gitBranchName`, team and project (if any).
+2. **Render the message**: [`prompt.md`](prompt.md) with `{{issue}}` replaced by the identifier, plus any extra instructions as their own paragraph. The issue itself stays out: the working thread reads it, comments included, through the Linear MCP.
 3. **Find the repo**, first hit wins:
    1. `--repo` in the arguments;
    2. `[projects]` (keyed by Linear project name) in `~/.local/state/linear-start/repos.toml` (remembered picks), then `~/.config/linear-start/repos.toml`;
