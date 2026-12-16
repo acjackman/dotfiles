@@ -19,9 +19,9 @@ unset brew_path
 [ -d "$HOME/.kiri/bin" ] && export PATH="$HOME/.kiri/bin:$PATH"
 
 # Golang — GOPATH/bin prepended so locally-installed Go tools win over Homebrew shims.
-# $HOMEBREW_PREFIX/opt rather than `brew --prefix`, which costs a subprocess per shell.
+# GOPATH itself is set in env.sh. $HOMEBREW_PREFIX/opt rather than `brew --prefix`,
+# which costs a subprocess per shell.
 export GOROOT="$HOMEBREW_PREFIX/opt/go/libexec"
-export GOPATH="$HOME/.local/go"
 export PATH="${GOPATH}/bin:$PATH:${GOROOT}/bin"
 
 # Rust
