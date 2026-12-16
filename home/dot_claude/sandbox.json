@@ -9,7 +9,16 @@
       "~/Library/Caches",
       "~/Library/Application Support/rtk",
       "~/.local/state/nvim",
-      "~/.local/state/nvim-roam"
+      "~/.local/state/nvim-roam",
+      "~/.local/go/pkg/mod",
+      "~/.local/go/pkg/sumdb"
+    ]
+  },
+  "network": {
+    "allowedDomains": [
+      "proxy.golang.org",
+      "sum.golang.org",
+      "storage.googleapis.com"
     ]
   }
 }

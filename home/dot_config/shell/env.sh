@@ -10,6 +10,11 @@ export COOKIECUTTER_CONFIG="${XDG_CONFIG_HOME}/cookiecutter/cookiecutter.yaml"
 export GOKU_EDN_CONFIG_FILE="${XDG_CONFIG_HOME}/karabiner/karabiner.edn"
 export CODEX_HOME="${XDG_CONFIG_HOME}/codex"
 
+# Go — here, not path.sh, so non-login shells (agent shell snapshots) get it
+# too; otherwise go falls back to ~/go, a second module cache the Claude Bash
+# sandbox can't write. sandbox.json allows writes to its pkg/mod and pkg/sumdb.
+export GOPATH="$HOME/.local/go"
+
 # Homebrew — see https://docs.brew.sh/Manpage#environment
 export HOMEBREW_NO_ENV_HINTS=1
 export HOMEBREW_NO_AUTO_UPDATE=1
