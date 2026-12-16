@@ -22,7 +22,10 @@ unset brew_path
 # GOPATH itself is set in env.sh. $HOMEBREW_PREFIX/opt rather than `brew --prefix`,
 # which costs a subprocess per shell.
 export GOROOT="$HOMEBREW_PREFIX/opt/go/libexec"
-export PATH="${GOPATH:-$HOME/.local/go}/bin:$PATH:${GOROOT}/bin"
+# First GOPATH entry only: go install writes there, and env.sh keeps a caller's list.
+_gopath="${GOPATH:-$HOME/.local/go}"
+export PATH="${_gopath%%:*}/bin:$PATH:${GOROOT}/bin"
+unset _gopath
 
 # Rust
 export PATH="$PATH:$HOME/.cargo/bin"
