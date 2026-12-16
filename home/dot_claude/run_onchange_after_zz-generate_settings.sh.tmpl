@@ -110,17 +110,22 @@ apply_settings() {
     # 1. Start with defaults (lowest priority)
     # 2. Overlay existing settings (preserves Claude-managed values, incl.
     #    enabledPlugins / extraKnownMarketplaces owned by install-plugins)
-    # 3. Force-set managed fields (permissions, sandbox, statusline, mod dirs)
+    # 3. Force-set managed fields (permissions, sandbox, statusline, mod dirs,
+    #    GOPATH). GOPATH is pinned here because sandbox.json can only open the
+    #    module cache at a fixed path; a session whose parent never read env.sh
+    #    would otherwise fall back to ~/go, which the sandbox can't write.
     jq --argjson defaults "$DEFAULTS" \
        --argjson perms "$PERMISSIONS" \
        --argjson sandbox "$SANDBOX" \
        --argjson statusline "$STATUSLINE" \
        --arg mods "$MOD_DIRS" \
+       --arg gopath "$GOPATH_DIR" \
        '$defaults + . |
         .permissions = $perms |
         .sandbox = $sandbox |
         .statusLine = $statusline |
         .autoUpdaterStatus = "disabled" |
+        .env = ((.env // {}) + {GOPATH: $gopath}) |
         if $mods != "" then
             .env = ((.env // {}) + {CLAUDE_CODE_PLUGIN_DIRS: $mods})
         elif .env then
@@ -204,6 +209,11 @@ set_login_org() {
     jq --arg o "$org" '.forceLoginOrgUUID = $o' \
         "$settings_file" > "$settings_file.tmp" && mv "$settings_file.tmp" "$settings_file"
 }
+
+# sandbox.json opens only pkg/mod and pkg/sumdb under GOPATH; Go's MkdirAll
+# can't create their parents inside the sandbox, so make them up front.
+GOPATH_DIR="$HOME/.local/go"
+mkdir -p "$GOPATH_DIR/pkg/mod" "$GOPATH_DIR/pkg/sumdb"
 
 apply_settings "$HOME/.claude/settings.json"
 {{ if has "moov" .extras -}}
