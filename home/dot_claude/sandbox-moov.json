@@ -31,7 +31,8 @@
       "~/.config/gcloud",
       "~/.aws",
       "~/.kube",
-      "/private/tmp/mvctl-apply"
+      "/private/tmp/mvctl-apply",
+      "~/notes/xo/decisions"
     ],
     "denyWrite": [
       "~/dev/moov/*/.bare/hooks",
