@@ -90,18 +90,20 @@ function legacyURLObjectToString(o) {
   return `${o.protocol ? o.protocol.replace(":", "") : "https"}://${o.username}${o.password ? ":" + o.password : ""}${o.username || o.password ? "@" : ""}${o.host}${o.port ? ":" + o.port : ""}${o.pathname}${o.search ? "?" + o.search : ""}${o.hash ? "#" + o.hash : ""}`;
 }
 
-function rewriteUrl(rewrite, url) {
+function rewriteUrl(rewrite, url, opener = null) {
   if (typeof rewrite === "string") return new URL(rewrite);
-  if (typeof rewrite === "function") return rewriteUrl(rewrite(url, { opener: null }), url);
+  if (typeof rewrite === "function") return rewriteUrl(rewrite(url, { opener }), url, opener);
   if (rewrite instanceof URL) return new URL(rewrite.href);
   if (isLegacyURLObject(rewrite)) return new URL(legacyURLObjectToString(rewrite));
   return url;
 }
 
-function applyRewrites(config, urlString) {
+// Finicky passes the same { opener } to rewrite matchers and rewriters as
+// to handlers.
+function applyRewrites(config, urlString, opener = null) {
   let url = new URL(urlString);
   for (const r of config.rewrite ?? []) {
-    if (isMatch(r.match, url)) url = rewriteUrl(r.url, url);
+    if (isMatch(r.match, url, opener)) url = rewriteUrl(r.url, url, opener);
   }
   return url;
 }
@@ -113,7 +115,7 @@ function resolveHandlerForUrl(config, url, opener = null) {
 // Full pipeline, as Finicky runs it: rewrites first, then the first handler.
 // `opener` mimics Finicky's { name, bundleId, path } for the launching app.
 function resolveHandler(config, urlString, opener = null) {
-  return resolveHandlerForUrl(config, applyRewrites(config, urlString), opener);
+  return resolveHandlerForUrl(config, applyRewrites(config, urlString, opener), opener);
 }
 
 function browserName(handler) {
@@ -318,6 +320,69 @@ for (const { name, data } of fixtures) {
       it("still routes workspace links from other apps to Linear", () => {
         const slack = { name: "Slack", bundleId: "com.tinyspeck.slackmacgap", path: "/Applications/Slack.app" };
         assert.equal(routesTo(config, "https://linear.app/moov/issue/INFRA-4513", slack), "Linear");
+      });
+
+      describe("GitHub pull requests", () => {
+        const slack = { name: "Slack", bundleId: "com.tinyspeck.slackmacgap", path: "/Applications/Slack.app" };
+        const t3 = { name: "T3 Code (Nightly)", bundleId: "com.t3tools.t3code", path: "/Applications/T3 Code (Nightly).app" };
+        const target = "linear://linear.app/review/moovfinancial/infra/pull/55725";
+        const prUrls = [
+          "https://github.com/moovfinancial/infra/pull/55725",
+          "https://github.com/moovfinancial/infra/pull/55725/files",
+          "https://github.com/moovfinancial/infra/pull/55725#discussion_r123",
+          "https://www.github.com/moovfinancial/infra/pull/55725",
+        ];
+        for (const url of prUrls) {
+          it(`rewrites ${url.replace("https://", "")} from Slack to its Linear review`, () => {
+            assert.equal(applyRewrites(config, url, slack).href, target);
+          });
+        }
+
+        it("opens the Linear review in the Linear app", () => {
+          assert.equal(routesTo(config, prUrls[0], slack), "Linear");
+        });
+
+        it("rewrites PRs from any other app (or no opener) too", () => {
+          assert.equal(applyRewrites(config, prUrls[0], null).href, target);
+        });
+
+        it("leaves PR links opened by Linear or T3 Code on GitHub", () => {
+          assert.equal(applyRewrites(config, prUrls[0], linearOpener).href, prUrls[0]);
+          assert.equal(applyRewrites(config, prUrls[0], t3).href, prUrls[0]);
+        });
+
+        it("leaves non-PR GitHub pages alone", () => {
+          for (const url of [
+            "https://github.com/moovfinancial/infra",
+            "https://github.com/moovfinancial/infra/pulls",
+            "https://github.com/moovfinancial/infra/issues/12",
+            "https://github.com/moovfinancial/infra/pull/new/some-branch",
+            "https://gist.github.com/x/pull/1",
+          ]) {
+            assert.equal(applyRewrites(config, url, slack).href, url, url);
+          }
+        });
+
+        it("rewrites PRs in moov-io too, case-insensitively", () => {
+          assert.equal(
+            applyRewrites(config, "https://github.com/moov-io/ach/pull/42", slack).href,
+            "linear://linear.app/review/moov-io/ach/pull/42",
+          );
+          assert.equal(
+            applyRewrites(config, "https://github.com/MoovFinancial/infra/pull/7", slack).href,
+            "linear://linear.app/review/MoovFinancial/infra/pull/7",
+          );
+        });
+
+        it("leaves PRs in other orgs on GitHub", () => {
+          for (const url of [
+            "https://github.com/acjackman/dotfiles/pull/12",
+            "https://github.com/moov-io-fork/ach/pull/1",
+            "https://github.com/cli/cli/pull/9000",
+          ]) {
+            assert.equal(applyRewrites(config, url, slack).href, url, url);
+          }
+        });
       });
 
       it("opens OAuth authorize links in the browser", () => {

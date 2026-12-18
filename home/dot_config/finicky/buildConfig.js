@@ -16,7 +16,16 @@ const SLACK_TEAM_IDS = {
   "moov-io": "TAG0V15PC",
 };
 
+// GitHub orgs whose PRs open as Linear reviews (lowercase). Linear's GitHub
+// integration only reaches these; other PRs would load an empty review.
+const LINEAR_REVIEW_ORGS = ["moovfinancial", "moov-io"];
+
 export function buildConfig(extras) {
+  const defaultBrowser = { name: extras.default_browser_name };
+  if (extras.default_browser_profile) {
+    defaultBrowser.profile = extras.default_browser_profile;
+  }
+
   const handlers = [
     {
       match: "*.donotreply.biz*",
@@ -42,6 +51,12 @@ export function buildConfig(extras) {
     {
       match: /meet\.google\.com\/.+/,
       browser: extras.meet_app_path,
+    },
+    {
+      // linear:// deep links (the GitHub PR rewrite below makes them). The
+      // app strips `linear.app/` and opens the rest as a path.
+      match: (url) => url.protocol === "linear:",
+      browser: "Linear",
     },
     {
       match: (url, options) => {
@@ -118,11 +133,6 @@ export function buildConfig(extras) {
     browser: "/Applications/Slack.app",
   });
 
-  const defaultBrowser = { name: extras.default_browser_name };
-  if (extras.default_browser_profile) {
-    defaultBrowser.profile = extras.default_browser_profile;
-  }
-
   return {
     defaultBrowser,
     // One file per launch in ~/Library/Logs/Finicky (path is hardcoded in
@@ -134,6 +144,28 @@ export function buildConfig(extras) {
     // URL, or a legacy object with a string `host` back; anything else is
     // silently dropped. Return strings (or the url untouched).
     rewrite: [
+      {
+        // GitHub PR links open as reviews in the Linear app. Linear documents
+        // swapping github.com for linear.review, which 302s to
+        // linear.app/review/<same path>; the app's deep-link handler takes
+        // linear://linear.app/review/<owner>/<repo>/pull/<n>. Only the PR
+        // itself: subpages (/files, /checks) and comment anchors have no
+        // Linear equivalent. Links opened by Linear ("Open in GitHub") or T3
+        // Code stay on GitHub. A rewrite, not a handler `url`: Finicky v4
+        // handlers only pick the browser.
+        match: (url, options) => {
+          if (url.host !== "github.com" && url.host !== "www.github.com") return false;
+          const pr = url.pathname.match(/^\/([^/]+)\/[^/]+\/pull\/\d+(\/|$)/);
+          if (!pr || !LINEAR_REVIEW_ORGS.includes(pr[1].toLowerCase())) return false;
+          const opener = options && options.opener;
+          const bundleId = (opener && opener.bundleId) || "";
+          return bundleId !== "com.linear" && !bundleId.startsWith("com.t3tools.");
+        },
+        url: (url) => {
+          const pr = url.pathname.match(/^\/([^/]+)\/([^/]+)\/pull\/(\d+)/);
+          return `linear://linear.app/review/${pr[1]}/${pr[2]}/pull/${pr[3]}`;
+        },
+      },
       {
         match: (url) => url.search !== "",
         url: (url) => {
