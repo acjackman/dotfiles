@@ -323,28 +323,35 @@ for (const { name, data } of fixtures) {
       describe("GitHub pull requests", () => {
         const slack = { name: "Slack", bundleId: "com.tinyspeck.slackmacgap", path: "/Applications/Slack.app" };
         const t3 = { name: "T3 Code (Nightly)", bundleId: "com.t3tools.t3code", path: "/Applications/T3 Code (Nightly).app" };
-        const target = "linear://linear.app/review/moovfinancial/infra/pull/55725";
+        const target = "https://linear.app/review/moovfinancial/infra/pull/55725";
+        const expectedBrowser = data.github_browser ?? config.defaultBrowser;
         const prUrls = [
           "https://github.com/moovfinancial/infra/pull/55725",
           "https://github.com/moovfinancial/infra/pull/55725/files",
           "https://github.com/moovfinancial/infra/pull/55725#discussion_r123",
           "https://www.github.com/moovfinancial/infra/pull/55725",
         ];
+        // Only this rule rewrites with a function; the result is a Linear URL.
+        const linearTarget = (url, opener) => {
+          const h = resolveHandler(config, url, opener);
+          return h && typeof h.url === "function" ? h.url(new URL(url), { opener }) : null;
+        };
+
         for (const url of prUrls) {
-          it(`opens ${url.replace("https://", "")} from Slack in Linear Reviews`, () => {
+          it(`opens ${url.replace("https://", "")} from Slack as a Linear review in the GitHub browser`, () => {
             const h = resolveHandler(config, url, slack);
-            assert.equal(browserName(h), "Linear");
-            assert.equal(h.url(new URL(url), { opener: slack }), target);
+            assert.deepEqual(h.browser, expectedBrowser);
+            assert.equal(linearTarget(url, slack), target);
           });
         }
 
-        it("opens PRs from any other app (or no opener) in Linear too", () => {
-          assert.equal(routesTo(config, prUrls[0]), "Linear");
+        it("rewrites PRs from any other app (or no opener) too", () => {
+          assert.equal(linearTarget(prUrls[0], null), target);
         });
 
-        it("keeps PR links opened by Linear or T3 Code out of Linear", () => {
-          assert.notEqual(routesTo(config, prUrls[0], linearOpener), "Linear");
-          assert.notEqual(routesTo(config, prUrls[0], t3), "Linear");
+        it("leaves PR links opened by Linear or T3 Code on GitHub", () => {
+          assert.equal(linearTarget(prUrls[0], linearOpener), null);
+          assert.equal(linearTarget(prUrls[0], t3), null);
         });
 
         it("leaves non-PR GitHub pages alone", () => {
@@ -355,7 +362,7 @@ for (const { name, data } of fixtures) {
             "https://github.com/moovfinancial/infra/pull/new/some-branch",
             "https://gist.github.com/x/pull/1",
           ]) {
-            assert.notEqual(routesTo(config, url, slack), "Linear", url);
+            assert.equal(linearTarget(url, slack), null, url);
           }
         });
       });

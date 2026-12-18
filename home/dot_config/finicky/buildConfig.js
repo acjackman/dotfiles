@@ -17,6 +17,11 @@ const SLACK_TEAM_IDS = {
 };
 
 export function buildConfig(extras) {
+  const defaultBrowser = { name: extras.default_browser_name };
+  if (extras.default_browser_profile) {
+    defaultBrowser.profile = extras.default_browser_profile;
+  }
+
   const handlers = [
     {
       match: "*.donotreply.biz*",
@@ -48,7 +53,10 @@ export function buildConfig(extras) {
       // github.com for linear.review, which 302s to linear.app/review/<same
       // path>. Only the PR itself: subpages (/files, /checks) and comment
       // anchors have no Linear equivalent. Links opened by Linear ("Open in
-      // GitHub") or T3 Code keep going to the browser.
+      // GitHub") or T3 Code keep going to GitHub.
+      //
+      // Opened in the browser GitHub links use (the web app), not through
+      // linear:// in the desktop app.
       match: (url, options) => {
         if (url.host !== "github.com" && url.host !== "www.github.com") return false;
         if (!/^\/[^/]+\/[^/]+\/pull\/\d+(\/|$)/.test(url.pathname)) return false;
@@ -58,9 +66,9 @@ export function buildConfig(extras) {
       },
       url: (url) => {
         const pr = url.pathname.match(/^\/([^/]+)\/([^/]+)\/pull\/(\d+)/);
-        return `linear://linear.app/review/${pr[1]}/${pr[2]}/pull/${pr[3]}`;
+        return `https://linear.app/review/${pr[1]}/${pr[2]}/pull/${pr[3]}`;
       },
-      browser: "Linear",
+      browser: extras.github_browser || defaultBrowser,
     },
     {
       match: (url, options) => {
@@ -136,11 +144,6 @@ export function buildConfig(extras) {
     match: (url) => url.protocol === "slack:",
     browser: "/Applications/Slack.app",
   });
-
-  const defaultBrowser = { name: extras.default_browser_name };
-  if (extras.default_browser_profile) {
-    defaultBrowser.profile = extras.default_browser_profile;
-  }
 
   return {
     defaultBrowser,
