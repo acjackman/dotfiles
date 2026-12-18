@@ -325,28 +325,21 @@ for (const { name, data } of fixtures) {
       describe("GitHub pull requests", () => {
         const slack = { name: "Slack", bundleId: "com.tinyspeck.slackmacgap", path: "/Applications/Slack.app" };
         const t3 = { name: "T3 Code (Nightly)", bundleId: "com.t3tools.t3code", path: "/Applications/T3 Code (Nightly).app" };
-        const target = "https://linear.app/review/moovfinancial/infra/pull/55725";
-        const expectedBrowser = data.github_browser ?? config.defaultBrowser;
+        const target = "linear://linear.app/review/moovfinancial/infra/pull/55725";
         const prUrls = [
           "https://github.com/moovfinancial/infra/pull/55725",
           "https://github.com/moovfinancial/infra/pull/55725/files",
           "https://github.com/moovfinancial/infra/pull/55725#discussion_r123",
           "https://www.github.com/moovfinancial/infra/pull/55725",
         ];
-        const browserFor = (url, opener) => {
-          const h = resolveHandler(config, url, opener);
-          return h ? h.browser : config.defaultBrowser;
-        };
-
         for (const url of prUrls) {
           it(`rewrites ${url.replace("https://", "")} from Slack to its Linear review`, () => {
             assert.equal(applyRewrites(config, url, slack).href, target);
           });
         }
 
-        it("opens the Linear review in the GitHub browser, not the Linear app", () => {
-          assert.deepEqual(browserFor(prUrls[0], slack), expectedBrowser);
-          assert.deepEqual(browserFor(target, null), expectedBrowser);
+        it("opens the Linear review in the Linear app", () => {
+          assert.equal(routesTo(config, prUrls[0], slack), "Linear");
         });
 
         it("rewrites PRs from any other app (or no opener) too", () => {
