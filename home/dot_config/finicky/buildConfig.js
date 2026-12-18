@@ -49,25 +49,10 @@ export function buildConfig(extras) {
       browser: extras.meet_app_path,
     },
     {
-      // GitHub PR links open in Linear Reviews. Linear documents swapping
-      // github.com for linear.review, which 302s to linear.app/review/<same
-      // path>. Only the PR itself: subpages (/files, /checks) and comment
-      // anchors have no Linear equivalent. Links opened by Linear ("Open in
-      // GitHub") or T3 Code keep going to GitHub.
-      //
-      // Opened in the browser GitHub links use (the web app), not through
-      // linear:// in the desktop app.
-      match: (url, options) => {
-        if (url.host !== "github.com" && url.host !== "www.github.com") return false;
-        if (!/^\/[^/]+\/[^/]+\/pull\/\d+(\/|$)/.test(url.pathname)) return false;
-        const opener = options && options.opener;
-        const bundleId = (opener && opener.bundleId) || "";
-        return bundleId !== "com.linear" && !bundleId.startsWith("com.t3tools.");
-      },
-      url: (url) => {
-        const pr = url.pathname.match(/^\/([^/]+)\/([^/]+)\/pull\/(\d+)/);
-        return `https://linear.app/review/${pr[1]}/${pr[2]}/pull/${pr[3]}`;
-      },
+      // Linear review pages (the GitHub PR rewrite below lands here) open in
+      // the browser GitHub links use, ahead of the Linear app handler: a
+      // review should open the PR in the web app, not the desktop app.
+      match: (url) => url.host === "linear.app" && url.pathname.startsWith("/review/"),
       browser: extras.github_browser || defaultBrowser,
     },
     {
@@ -156,6 +141,25 @@ export function buildConfig(extras) {
     // URL, or a legacy object with a string `host` back; anything else is
     // silently dropped. Return strings (or the url untouched).
     rewrite: [
+      {
+        // GitHub PR links open as Linear reviews. Linear documents swapping
+        // github.com for linear.review, which 302s to linear.app/review/<same
+        // path>. Only the PR itself: subpages (/files, /checks) and comment
+        // anchors have no Linear equivalent. Links opened by Linear ("Open in
+        // GitHub") or T3 Code stay on GitHub. A rewrite, not a handler `url`:
+        // Finicky v4 handlers only pick the browser.
+        match: (url, options) => {
+          if (url.host !== "github.com" && url.host !== "www.github.com") return false;
+          if (!/^\/[^/]+\/[^/]+\/pull\/\d+(\/|$)/.test(url.pathname)) return false;
+          const opener = options && options.opener;
+          const bundleId = (opener && opener.bundleId) || "";
+          return bundleId !== "com.linear" && !bundleId.startsWith("com.t3tools.");
+        },
+        url: (url) => {
+          const pr = url.pathname.match(/^\/([^/]+)\/([^/]+)\/pull\/(\d+)/);
+          return `https://linear.app/review/${pr[1]}/${pr[2]}/pull/${pr[3]}`;
+        },
+      },
       {
         match: (url) => url.search !== "",
         url: (url) => {

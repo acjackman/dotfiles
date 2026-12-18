@@ -90,18 +90,20 @@ function legacyURLObjectToString(o) {
   return `${o.protocol ? o.protocol.replace(":", "") : "https"}://${o.username}${o.password ? ":" + o.password : ""}${o.username || o.password ? "@" : ""}${o.host}${o.port ? ":" + o.port : ""}${o.pathname}${o.search ? "?" + o.search : ""}${o.hash ? "#" + o.hash : ""}`;
 }
 
-function rewriteUrl(rewrite, url) {
+function rewriteUrl(rewrite, url, opener = null) {
   if (typeof rewrite === "string") return new URL(rewrite);
-  if (typeof rewrite === "function") return rewriteUrl(rewrite(url, { opener: null }), url);
+  if (typeof rewrite === "function") return rewriteUrl(rewrite(url, { opener }), url, opener);
   if (rewrite instanceof URL) return new URL(rewrite.href);
   if (isLegacyURLObject(rewrite)) return new URL(legacyURLObjectToString(rewrite));
   return url;
 }
 
-function applyRewrites(config, urlString) {
+// Finicky passes the same { opener } to rewrite matchers and rewriters as
+// to handlers.
+function applyRewrites(config, urlString, opener = null) {
   let url = new URL(urlString);
   for (const r of config.rewrite ?? []) {
-    if (isMatch(r.match, url)) url = rewriteUrl(r.url, url);
+    if (isMatch(r.match, url, opener)) url = rewriteUrl(r.url, url, opener);
   }
   return url;
 }
@@ -113,7 +115,7 @@ function resolveHandlerForUrl(config, url, opener = null) {
 // Full pipeline, as Finicky runs it: rewrites first, then the first handler.
 // `opener` mimics Finicky's { name, bundleId, path } for the launching app.
 function resolveHandler(config, urlString, opener = null) {
-  return resolveHandlerForUrl(config, applyRewrites(config, urlString), opener);
+  return resolveHandlerForUrl(config, applyRewrites(config, urlString, opener), opener);
 }
 
 function browserName(handler) {
@@ -331,27 +333,29 @@ for (const { name, data } of fixtures) {
           "https://github.com/moovfinancial/infra/pull/55725#discussion_r123",
           "https://www.github.com/moovfinancial/infra/pull/55725",
         ];
-        // Only this rule rewrites with a function; the result is a Linear URL.
-        const linearTarget = (url, opener) => {
+        const browserFor = (url, opener) => {
           const h = resolveHandler(config, url, opener);
-          return h && typeof h.url === "function" ? h.url(new URL(url), { opener }) : null;
+          return h ? h.browser : config.defaultBrowser;
         };
 
         for (const url of prUrls) {
-          it(`opens ${url.replace("https://", "")} from Slack as a Linear review in the GitHub browser`, () => {
-            const h = resolveHandler(config, url, slack);
-            assert.deepEqual(h.browser, expectedBrowser);
-            assert.equal(linearTarget(url, slack), target);
+          it(`rewrites ${url.replace("https://", "")} from Slack to its Linear review`, () => {
+            assert.equal(applyRewrites(config, url, slack).href, target);
           });
         }
 
+        it("opens the Linear review in the GitHub browser, not the Linear app", () => {
+          assert.deepEqual(browserFor(prUrls[0], slack), expectedBrowser);
+          assert.deepEqual(browserFor(target, null), expectedBrowser);
+        });
+
         it("rewrites PRs from any other app (or no opener) too", () => {
-          assert.equal(linearTarget(prUrls[0], null), target);
+          assert.equal(applyRewrites(config, prUrls[0], null).href, target);
         });
 
         it("leaves PR links opened by Linear or T3 Code on GitHub", () => {
-          assert.equal(linearTarget(prUrls[0], linearOpener), null);
-          assert.equal(linearTarget(prUrls[0], t3), null);
+          assert.equal(applyRewrites(config, prUrls[0], linearOpener).href, prUrls[0]);
+          assert.equal(applyRewrites(config, prUrls[0], t3).href, prUrls[0]);
         });
 
         it("leaves non-PR GitHub pages alone", () => {
@@ -362,7 +366,7 @@ for (const { name, data } of fixtures) {
             "https://github.com/moovfinancial/infra/pull/new/some-branch",
             "https://gist.github.com/x/pull/1",
           ]) {
-            assert.equal(linearTarget(url, slack), null, url);
+            assert.equal(applyRewrites(config, url, slack).href, url, url);
           }
         });
       });
