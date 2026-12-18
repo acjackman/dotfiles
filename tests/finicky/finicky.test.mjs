@@ -362,6 +362,27 @@ for (const { name, data } of fixtures) {
             assert.equal(applyRewrites(config, url, slack).href, url, url);
           }
         });
+
+        it("rewrites PRs in moov-io too, case-insensitively", () => {
+          assert.equal(
+            applyRewrites(config, "https://github.com/moov-io/ach/pull/42", slack).href,
+            "linear://linear.app/review/moov-io/ach/pull/42",
+          );
+          assert.equal(
+            applyRewrites(config, "https://github.com/MoovFinancial/infra/pull/7", slack).href,
+            "linear://linear.app/review/MoovFinancial/infra/pull/7",
+          );
+        });
+
+        it("leaves PRs in other orgs on GitHub", () => {
+          for (const url of [
+            "https://github.com/acjackman/dotfiles/pull/12",
+            "https://github.com/moov-io-fork/ach/pull/1",
+            "https://github.com/cli/cli/pull/9000",
+          ]) {
+            assert.equal(applyRewrites(config, url, slack).href, url, url);
+          }
+        });
       });
 
       it("opens OAuth authorize links in the browser", () => {

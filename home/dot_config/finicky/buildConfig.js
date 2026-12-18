@@ -16,6 +16,10 @@ const SLACK_TEAM_IDS = {
   "moov-io": "TAG0V15PC",
 };
 
+// GitHub orgs whose PRs open as Linear reviews (lowercase). Linear's GitHub
+// integration only reaches these; other PRs would load an empty review.
+const LINEAR_REVIEW_ORGS = ["moovfinancial", "moov-io"];
+
 export function buildConfig(extras) {
   const defaultBrowser = { name: extras.default_browser_name };
   if (extras.default_browser_profile) {
@@ -151,7 +155,8 @@ export function buildConfig(extras) {
         // handlers only pick the browser.
         match: (url, options) => {
           if (url.host !== "github.com" && url.host !== "www.github.com") return false;
-          if (!/^\/[^/]+\/[^/]+\/pull\/\d+(\/|$)/.test(url.pathname)) return false;
+          const pr = url.pathname.match(/^\/([^/]+)\/[^/]+\/pull\/\d+(\/|$)/);
+          if (!pr || !LINEAR_REVIEW_ORGS.includes(pr[1].toLowerCase())) return false;
           const opener = options && options.opener;
           const bundleId = (opener && opener.bundleId) || "";
           return bundleId !== "com.linear" && !bundleId.startsWith("com.t3tools.");
