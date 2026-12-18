@@ -44,6 +44,25 @@ export function buildConfig(extras) {
       browser: extras.meet_app_path,
     },
     {
+      // GitHub PR links open in Linear Reviews. Linear documents swapping
+      // github.com for linear.review, which 302s to linear.app/review/<same
+      // path>. Only the PR itself: subpages (/files, /checks) and comment
+      // anchors have no Linear equivalent. Links opened by Linear ("Open in
+      // GitHub") or T3 Code keep going to the browser.
+      match: (url, options) => {
+        if (url.host !== "github.com" && url.host !== "www.github.com") return false;
+        if (!/^\/[^/]+\/[^/]+\/pull\/\d+(\/|$)/.test(url.pathname)) return false;
+        const opener = options && options.opener;
+        const bundleId = (opener && opener.bundleId) || "";
+        return bundleId !== "com.linear" && !bundleId.startsWith("com.t3tools.");
+      },
+      url: (url) => {
+        const pr = url.pathname.match(/^\/([^/]+)\/([^/]+)\/pull\/(\d+)/);
+        return `linear://linear.app/review/${pr[1]}/${pr[2]}/pull/${pr[3]}`;
+      },
+      browser: "Linear",
+    },
+    {
       match: (url, options) => {
         if (url.host !== "linear.app") return false;
         if (url.search.includes("noRedirect=1")) return false;

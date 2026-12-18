@@ -320,6 +320,46 @@ for (const { name, data } of fixtures) {
         assert.equal(routesTo(config, "https://linear.app/moov/issue/INFRA-4513", slack), "Linear");
       });
 
+      describe("GitHub pull requests", () => {
+        const slack = { name: "Slack", bundleId: "com.tinyspeck.slackmacgap", path: "/Applications/Slack.app" };
+        const t3 = { name: "T3 Code (Nightly)", bundleId: "com.t3tools.t3code", path: "/Applications/T3 Code (Nightly).app" };
+        const target = "linear://linear.app/review/moovfinancial/infra/pull/55725";
+        const prUrls = [
+          "https://github.com/moovfinancial/infra/pull/55725",
+          "https://github.com/moovfinancial/infra/pull/55725/files",
+          "https://github.com/moovfinancial/infra/pull/55725#discussion_r123",
+          "https://www.github.com/moovfinancial/infra/pull/55725",
+        ];
+        for (const url of prUrls) {
+          it(`opens ${url.replace("https://", "")} from Slack in Linear Reviews`, () => {
+            const h = resolveHandler(config, url, slack);
+            assert.equal(browserName(h), "Linear");
+            assert.equal(h.url(new URL(url), { opener: slack }), target);
+          });
+        }
+
+        it("opens PRs from any other app (or no opener) in Linear too", () => {
+          assert.equal(routesTo(config, prUrls[0]), "Linear");
+        });
+
+        it("keeps PR links opened by Linear or T3 Code out of Linear", () => {
+          assert.notEqual(routesTo(config, prUrls[0], linearOpener), "Linear");
+          assert.notEqual(routesTo(config, prUrls[0], t3), "Linear");
+        });
+
+        it("leaves non-PR GitHub pages alone", () => {
+          for (const url of [
+            "https://github.com/moovfinancial/infra",
+            "https://github.com/moovfinancial/infra/pulls",
+            "https://github.com/moovfinancial/infra/issues/12",
+            "https://github.com/moovfinancial/infra/pull/new/some-branch",
+            "https://gist.github.com/x/pull/1",
+          ]) {
+            assert.notEqual(routesTo(config, url, slack), "Linear", url);
+          }
+        });
+      });
+
       it("opens OAuth authorize links in the browser", () => {
         assert.notEqual(
           routesTo(config, "https://linear.app/oauth/authorize?response_type=code&client_id=x&redirect_uri=http%3A%2F%2Flocalhost%3A47653%2Fcallback"),
