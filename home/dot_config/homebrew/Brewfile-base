@@ -195,7 +195,6 @@ cask "linearmouse"                         # Trackpad natural, mouseweel normal 
 cask "espanso"                             # Text expansion
 cask "homerow"                             # keyboard driven clicks
 cask "mikker/tap/tuna"                     # Tuna – hotkey launcher (replaces Leader Key)
-cask "contexts"                            # Window switcher
 
 # Style
 brew "FelixKratz/formulae/sketchybar"      # Custom Menu bar

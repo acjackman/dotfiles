@@ -34,6 +34,9 @@ brew untap manaflow-ai/cmux >/dev/null 2>&1 || true
 # Arc browser — no longer used (2026-12).
 uninstall_cask "arc"
 
+# Contexts replaced by the AeroSpace window picker in Tuna (cmd+space w w), 2026-12.
+uninstall_cask "contexts"
+
 {{ if not (has "moov" .extras) -}}
 # The Cursor editor (cask grok-build-app, renamed from cursor) is moov-only
 # (Brewfile-moov). Elsewhere T3 Code drives the Grok Build CLI instead

@@ -3,8 +3,8 @@
  * home/dot_local/share/keybinds/kb).
  *
  * Each test builds a fake HOME holding deployed configs and runs the CLI with
- * `python3 -I`. The acceptance tests use the repo's real Hammerspoon, Rex and
- * Contexts configs, rendered with a minimal template stand-in (the test job
+ * `python3 -I`. The acceptance tests use the repo's real Hammerspoon, Rex,
+ * AeroSpace and other configs, rendered with a minimal template stand-in (the test job
  * has no chezmoi), so they fail when a config change adds or removes a
  * conflict: update the expectations here when that's intended.
  */
@@ -23,7 +23,7 @@ const cli = path.join(repo, "home/dot_local/bin/executable_keybinds");
 const HS = ".config/hammerspoon/init.lua";
 const REX = ".config/rex/init.lua";
 const REX_SC = "Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json";
-const CONTEXTS = ".local/state/dotfiles/defaults/contexts.toml";
+const DEFAULTS = ".local/state/dotfiles/defaults";
 const AERO = ".config/aerospace/aerospace.toml";
 const TUNA = ".config/tuna/config.toml";
 const KARABINER = ".config/karabiner/karabiner.json";
@@ -46,7 +46,6 @@ function realFiles() {
     [REX]: read("home/dot_config/rex/init.lua"),
     ".config/rex/rex-launch.lua": read("home/dot_config/rex/rex-launch.lua"),
     [REX_SC]: read("home/private_Library/private_Application Support/com.superlogical.rex/Shortcuts/shortcuts.json"),
-    [CONTEXTS]: read("home/dot_local/state/dotfiles/defaults/contexts.toml"),
     [AERO]: read("home/dot_config/aerospace/aerospace.toml"),
     [INTENDED]: read("home/dot_config/keybinds/sources.toml"),
     [VSCODE]: read("home/private_Library/private_Application Support/Code/User/keybindings.json"),
@@ -139,10 +138,6 @@ describe("real configs", () => {
         fg_proc_not_in: ["nvim", "vim"],
       });
     }
-
-    const altTab = find("Contexts", "alt+tab");
-    assert.ok(altTab.length > 0);
-    assert.ok(altTab.every((r) => r.enabled === false));
   });
 
   it("models F19 as a held mode with forwarded keys", () => {
@@ -163,7 +158,6 @@ describe("real configs", () => {
     const raptor = existsSync("/opt/homebrew/opt/raptor/share/raptor/init.lua");
     assert.equal(coverage.Rex.status, raptor ? "scanned" : "partial");
     if (!raptor) assert.match(coverage.Rex.detail, /dofile \/opt\/homebrew\/opt\/raptor\/share\/raptor\/init\.lua \(line \d+\) not found/);
-    assert.equal(coverage.Contexts.status, "scanned");
   });
 
   it("decodes Rex sequences and settings removals", () => {
@@ -431,7 +425,7 @@ describe("live sources", () => {
         LAVAstartVideoRecording: Buffer.from('{"carbonModifiers":0,"carbonKey":36}'),
         LAVAstartStopScrollingCapture: Buffer.from('{"carbonModifiers":0,"carbonKey":36}'),
       }),
-      [CONTEXTS.replace("contexts", "cleanshotx")]: 'domain = "pl.maketheweb.cleanshotx"\n[values]\nLAVAtakeArea = { data = "00" }\n',
+      [`${DEFAULTS}/cleanshotx.toml`]: 'domain = "pl.maketheweb.cleanshotx"\n[values]\nLAVAtakeArea = { data = "00" }\n',
     });
     const env = { KEYBINDS_APP_DIRS: apps };
     const res = run(home, ["collect"], env);
@@ -577,9 +571,9 @@ describe("export", () => {
 describe("check", () => {
   it("treats an intended overlap as no failure", () => {
     const home = makeHome({
-      [CONTEXTS]: realFiles()[CONTEXTS],
+      [AERO]: "[mode.main.binding]\ncmd-backtick = 'workspace 1'\n",
       [HS]: 'hs.hotkey.bind("cmd", "`", function() hs.application.launchOrFocus("Rex") end)',
-      [INTENDED]: `[[intended]]\nchord = "cmd+\`"\napps = ["Hammerspoon", "Contexts"]\nreason = "testing"\n`,
+      [INTENDED]: `[[intended]]\nchord = "cmd+\`"\napps = ["Hammerspoon", "AeroSpace"]\nreason = "testing"\n`,
     });
     const { status, list } = conflicts(home);
     assert.equal(status, 0);
@@ -587,8 +581,8 @@ describe("check", () => {
   });
 
   it("skips Lua sources without failing when no interpreter is found", () => {
-    const { [HS]: hs, [REX]: rex, [CONTEXTS]: ctx } = realFiles();
-    const home = makeHome({ [HS]: hs, [REX]: rex, [CONTEXTS]: ctx });
+    const { [HS]: hs, [REX]: rex } = realFiles();
+    const home = makeHome({ [HS]: hs, [REX]: rex });
     const env = { KEYBINDS_LUA: "/nonexistent/lua" };
     const { coverage } = collect(home, env);
     assert.equal(coverage.Hammerspoon.status, "unavailable");

@@ -19,7 +19,6 @@ TARGETS=(
 	"Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json"
 	.config/tuna/config.toml
 	.config/aerospace/aerospace.toml
-	.local/state/dotfiles/defaults/contexts.toml
 	"Library/Application Support/Code/User/keybindings.json"
 	"Library/Application Support/Cursor/User/keybindings.json"
 	.t3/userdata/keybindings.json

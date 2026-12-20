@@ -193,22 +193,6 @@ Source: `~/.config/aerospace/aerospace.toml`
 | `alt+shift+; m t` | exec-and-forget $HOME/.config/aerospace/move-all T |  |
 | `alt+shift+; m x` | exec-and-forget $HOME/.config/aerospace/move-all X |  |
 
-### Contexts
-
-Source: `~/.local/state/dotfiles/defaults/contexts.toml`
-
-| Chord | Action | Where |
-| --- | --- | --- |
-| `` alt+` `` | switcher 3: previous window | **disabled** |
-| `` alt+` `` | switcher 4: next window | **disabled** |
-| `` alt+shift+` `` | switcher 4: previous window | **disabled** |
-| `alt+tab` | switcher 3: next window | **disabled** |
-| `` cmd+` `` | switcher 1: previous window | **disabled** |
-| `` cmd+` `` | switcher 2: next window |  |
-| `cmd+tab` | search windows |  |
-| `cmd+tab` | switcher 1: next window | **disabled** |
-| `` shift+cmd+` `` | switcher 2: previous window |  |
-
 ### Hammerspoon
 
 Source: `~/.config/hammerspoon/init.lua`
@@ -778,7 +762,6 @@ Source: `~/.config/zsh/plugins/k9s.plugin.zsh`, `~/.config/zsh/zshrc.zsh`
 - **Hammerspoon**: scanned. ~/.config/hammerspoon/init.lua
 - **Tuna**: scanned. ~/.config/tuna/config.toml
 - **AeroSpace**: scanned. ~/.config/aerospace/aerospace.toml
-- **Contexts**: scanned. ~/.local/state/dotfiles/defaults/contexts.toml
 - **VS Code**: scanned. ~/Library/Application Support/Code/User/keybindings.json
 - **Cursor** (moov): scanned. ~/Library/Application Support/Cursor/User/keybindings.json
 - **T3 Code**: scanned. ~/.t3/userdata/keybindings.json

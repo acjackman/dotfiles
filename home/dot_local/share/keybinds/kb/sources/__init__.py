@@ -13,7 +13,6 @@ from pathlib import Path
 from ..model import Coverage, Row
 from . import (
     aerospace,
-    contexts,
     ghdash,
     ghostty,
     hammerspoon,
@@ -40,7 +39,6 @@ SOURCES = (
     hammerspoon,
     tuna,
     aerospace,
-    contexts,
     vscode,
     rex,
     ghostty,
