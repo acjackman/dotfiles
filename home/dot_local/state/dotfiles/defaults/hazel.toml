@@ -7,10 +7,10 @@ quit_app = "Hazel"
 # Delete files that have been in the Trash for over a week.
 "TrashPurgeOldFiles" = true
 "TrashMaximumFileAge" = "1 w"
-# Keep the Trash under 20 GB, including what to do with one file larger than
+# Keep the Trash under 25 GB, including what to do with one file larger than
 # that (the option picked in Preferences → Trash).
 "TrashMaintainMaxSize" = true
-"TrashMaximumSize" = "20 GB"
+"TrashMaximumSize" = "25 GB"
 "TrashOversizeFileBehavior" = true
 # App Sweep: offer to remove an app's support files when it's trashed.
 "TrashUninstallApps" = true
