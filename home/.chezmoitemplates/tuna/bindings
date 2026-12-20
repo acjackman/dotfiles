@@ -445,3 +445,92 @@ label = 'New Antinote'
     [comboMode.bindings.destination]
     type = 'url'
     url = 'antinote://x-callback-url/createNote?content=math%0A'
+
+[[comboMode.bindings]]
+key = 'w'
+label = 'Windows'
+
+    [comboMode.bindings.destination]
+    type = 'group'
+{{- $aero := "/opt/homebrew/bin/aerospace" }}
+{{- range list
+      (list "c" "Reload Config" "reload-config")
+      (list "r" "Reset Layout" "flatten-workspace-tree")
+      (list "b" "Balance Sizes" "balance-sizes")
+      (list "f" "Toggle Float" "layout floating tiling")
+      (list "z" "Toggle Fullscreen" "fullscreen")
+      (list "o" "Close Other Windows" "close-all-windows-but-current")
+      (list "n" "Workspace to Next Monitor" "move-workspace-to-monitor --wrap-around next") }}
+
+        [[comboMode.bindings.destination.bindings]]
+        key = '{{ index . 0 }}'
+        label = '{{ index . 1 }}'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/run-text-as-shell-command'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'text:{{ $aero }} {{ index . 2 }}' ]
+                type = 'savedCommand'
+{{- end }}
+{{- range list
+      (list "l" "Layout" (list
+        (list "t" "Tiles (toggle orientation)" "layout tiles horizontal vertical")
+        (list "a" "Accordion (toggle orientation)" "layout accordion horizontal vertical")
+        (list "h" "Horizontal" "layout horizontal")
+        (list "v" "Vertical" "layout vertical")))
+      (list "j" "Join With" (list
+        (list "h" "Left" "join-with left")
+        (list "j" "Down" "join-with down")
+        (list "k" "Up" "join-with up")
+        (list "l" "Right" "join-with right"))) }}
+
+        [[comboMode.bindings.destination.bindings]]
+        key = '{{ index . 0 }}'
+        label = '{{ index . 1 }}'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'group'
+{{- range index . 2 }}
+
+                [[comboMode.bindings.destination.bindings.destination.bindings]]
+                key = '{{ index . 0 }}'
+                label = '{{ index . 1 }}'
+
+                    [comboMode.bindings.destination.bindings.destination.bindings.destination]
+                    type = 'command'
+
+                        [comboMode.bindings.destination.bindings.destination.bindings.destination.command]
+                        actionIdentifier = 'tuna.common-actions/run-text-as-shell-command'
+                        behavior = 'run'
+                        presentation = 'automatic'
+                        subjectIdentifiers = [ 'text:{{ $aero }} {{ index . 2 }}' ]
+                        type = 'savedCommand'
+{{- end }}
+{{- end }}
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'm'
+        label = 'Move All Windows To'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'group'
+{{- range list "1" "2" "3" "4" "5" "6" "7" "8" "9" "E" "F" "G" "M" "N" "P" "R" "S" "T" "X" }}
+
+                [[comboMode.bindings.destination.bindings.destination.bindings]]
+                key = '{{ lower . }}'
+                label = 'Workspace {{ . }}'
+
+                    [comboMode.bindings.destination.bindings.destination.bindings.destination]
+                    type = 'command'
+
+                        [comboMode.bindings.destination.bindings.destination.bindings.destination.command]
+                        actionIdentifier = 'tuna.common-actions/run-text-as-shell-command'
+                        behavior = 'run'
+                        presentation = 'automatic'
+                        subjectIdentifiers = [ 'text:PATH=/opt/homebrew/bin:$PATH ~/.config/aerospace/move-all {{ . }}' ]
+                        type = 'savedCommand'
+{{- end }}

@@ -285,10 +285,44 @@ Source: `~/.config/tuna/config.toml`
 | `cmd+space u d` | Toggle Dark Mode |  |
 | `cmd+space u p` | Toggle DeskPad |  |
 | `cmd+space u w` | Rotate Wallpapers |  |
+| `cmd+space w b` | Balance Sizes |  |
+| `cmd+space w c` | Reload Config |  |
+| `cmd+space w f` | Toggle Float |  |
+| `cmd+space w n` | Workspace to Next Monitor |  |
+| `cmd+space w o` | Close Other Windows |  |
+| `cmd+space w r` | Reset Layout |  |
+| `cmd+space w z` | Toggle Fullscreen |  |
 | `cmd+space u h -` | Decrease Opacity |  |
 | `cmd+space u h =` | Increase Opacity |  |
 | `cmd+space u h h` | Toggle |  |
 | `cmd+space u s s` | Toggle |  |
+| `cmd+space w j h` | Left |  |
+| `cmd+space w j j` | Down |  |
+| `cmd+space w j k` | Up |  |
+| `cmd+space w j l` | Right |  |
+| `cmd+space w l a` | Accordion (toggle orientation) |  |
+| `cmd+space w l h` | Horizontal |  |
+| `cmd+space w l t` | Tiles (toggle orientation) |  |
+| `cmd+space w l v` | Vertical |  |
+| `cmd+space w m 1` | Workspace 1 |  |
+| `cmd+space w m 2` | Workspace 2 |  |
+| `cmd+space w m 3` | Workspace 3 |  |
+| `cmd+space w m 4` | Workspace 4 |  |
+| `cmd+space w m 5` | Workspace 5 |  |
+| `cmd+space w m 6` | Workspace 6 |  |
+| `cmd+space w m 7` | Workspace 7 |  |
+| `cmd+space w m 8` | Workspace 8 |  |
+| `cmd+space w m 9` | Workspace 9 |  |
+| `cmd+space w m e` | Workspace E |  |
+| `cmd+space w m f` | Workspace F |  |
+| `cmd+space w m g` | Workspace G |  |
+| `cmd+space w m m` | Workspace M |  |
+| `cmd+space w m n` | Workspace N |  |
+| `cmd+space w m p` | Workspace P |  |
+| `cmd+space w m r` | Workspace R |  |
+| `cmd+space w m s` | Workspace S |  |
+| `cmd+space w m t` | Workspace T |  |
+| `cmd+space w m x` | Workspace X |  |
 
 ## Apps
 
