@@ -158,7 +158,6 @@ cask "finicky"
 cask "firefox"
 cask "google-chrome"
 cask "brave-browser"
-cask "arc"
 
 # files
 brew "yazi"
@@ -215,3 +214,4 @@ cask "cleanshot"                           # Screanshots
 cask "superwhisper"                        # Voice-to-text dictation with LLM
 cask "suspicious-package"                  # Inspect .pkg installers
 cask "istherenet"                          # Top-edge connection status line
+cask "setshot"                             # Snapshot + diff macOS settings (catch OS-update resets)
