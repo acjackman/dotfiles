@@ -39,6 +39,16 @@
 {{- end }}
 {{- end }}
 
+{{- if hasKey . "sketchybar" }}
+
+# SketchyBar layout. Machine-local, kept across re-init.
+# compact = true packs everything on the left (notch hides center items).
+[data.sketchybar]
+{{- range $k, $v := .sketchybar }}
+    {{ $k }} = {{ $v | toToml }}
+{{- end }}
+{{- end }}
+
 # Browser profiles for browser-open / `,browser`, by browser then label.
 # Machine-local: set by hand here, kept across re-init, never committed.
 # chrome/brave/helium: { email = "me@work.com" } for profiles signed in to the
