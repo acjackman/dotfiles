@@ -1,0 +1,15 @@
+{{ if and (eq .chezmoi.os "darwin") (stat "/Applications/Hazel.app") -}}
+#!/usr/bin/env bash
+# Write Hazel's Rule Sync files from data/hazel/*.toml (repo root); Hazel
+# reloads them on its own. Re-runs when the rules or the script change:
+{{ range (glob (joinPath (dir .chezmoi.sourceDir) "data/hazel/*.toml")) -}}
+# {{ base . }} {{ include . | sha256sum }}
+{{ end -}}
+# hazel-rules {{ include "dot_local/bin/executable_hazel-rules" | sha256sum }}
+set -euo pipefail
+# From the source: a scoped apply can run this before ~/.local/bin is written.
+exec python3 -I "$CHEZMOI_SOURCE_DIR/dot_local/bin/executable_hazel-rules" \
+  --rules-dir {{ joinPath (dir .chezmoi.sourceDir) "data/hazel" | quote }} \
+  --host {{ .hostname | quote }} --extras {{ .extras | join "," | quote }} \
+  apply
+{{ end -}}

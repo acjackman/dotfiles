@@ -63,6 +63,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HOME = Path(os.environ.get("CHEZMOI_DEST_DIR") or Path.home())
@@ -204,8 +205,8 @@ def line_key(m):
 
 
 def parse(text, path):
-    """Return (domain, {key: value or UNSET}) from a defaults TOML file."""
-    domain, values, section = None, {}, None
+    """Return (domain, {key: value or UNSET}, quit_app or None) from a defaults TOML file."""
+    domain, values, section, quit_app = None, {}, None, None
     for n, line in enumerate(text.splitlines(), 1):
         if m := SECTION.match(line):
             section = m.group(1).strip()
@@ -222,13 +223,15 @@ def parse(text, path):
             raise FormatError(f"{path}:{n}: {e}") from None
         if section is None and key == "domain" and isinstance(value, str):
             domain = value
+        elif section is None and key == "quit_app" and isinstance(value, str):
+            quit_app = value
         elif section == "values":
             values[key] = value
         else:
             raise FormatError(f"{path}:{n}: unexpected key {key!r}")
     if domain is None:
         raise FormatError(f"{path}: missing `domain = \"...\"`")
-    return domain, values
+    return domain, values, quit_app
 
 
 def read_plist(domain):
@@ -362,7 +365,7 @@ def snapshot():
         if not text.strip():  # template says: not on this machine
             desired.unlink(missing_ok=True)
             continue
-        domain, values = parse(text, path)
+        domain, values, _ = parse(text, path)
         if container_blocked(domain):
             # Unreadable isn't unset: claiming every key was deleted makes a
             # drift (and a replaced copy) on every run. Show the desired file;
@@ -412,6 +415,29 @@ def write_args(value):
     raise FormatError(f"can't write {type(value).__name__} (only an empty dict, `{{}}`)")
 
 
+def app_running(app):
+    r = subprocess.run(["osascript", "-e", f'application "{app}" is running'],
+                       capture_output=True, text=True)
+    return r.stdout.strip() == "true"
+
+
+def quit(app, wait=15.0):
+    """Quit `app` if it runs, so it can't write its in-memory prefs over ours.
+
+    Returns whether it was running (and so should be reopened).
+    """
+    if not app_running(app):
+        return False
+    subprocess.run(["osascript", "-e", f'tell application "{app}" to quit'],
+                   capture_output=True)
+    deadline = time.monotonic() + wait
+    while app_running(app):
+        if time.monotonic() > deadline:
+            raise FormatError(f"{app} didn't quit; quit it and apply again")
+        time.sleep(0.5)
+    return True
+
+
 def apply():
     for target in sorted(TARGET_DIR.glob("*.toml")):
         name = target.stem
@@ -424,7 +450,7 @@ def apply():
         desired = DESIRED_DIR / target.name
         if not desired.exists() or desired.read_text() != text:
             continue
-        domain, values = parse(text, target)
+        domain, values, quit_app = parse(text, target)
         if container_blocked(domain):
             applied = load_applied(name)
             if applied is None or set(applied) != set(values) or any(
@@ -436,6 +462,7 @@ def apply():
             continue
         live = live_values(domain, values)
         changed = [k for k, v in values.items() if not same(live[k], v)]
+        reopen = bool(changed and quit_app and quit(quit_app))
         for key in changed:
             want, have = values[key], live[key]
             # `defaults write` keeps an existing key's type (writing -bool over
@@ -448,7 +475,10 @@ def apply():
             print(f"defaults: {domain} {key} = {shown if len(shown) < 80 else shown[:77] + '...'}",
                   file=sys.stderr)
         save_applied(name, values)
-        if changed:
+        if reopen:
+            subprocess.run(["open", "-gja", quit_app], check=False)
+            print(f"defaults: {domain}: reopened {quit_app}", file=sys.stderr)
+        elif changed and not quit_app:
             print(f"defaults: {domain}: quit and reopen the app if it doesn't pick these up",
                   file=sys.stderr)
 

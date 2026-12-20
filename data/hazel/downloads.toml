@@ -1,0 +1,15 @@
+# Hazel rules for one folder. `hazel-rules decode` rewrites this file,
+# so put explanations in a rule's `note`, not in comments.
+folder = "~/Downloads"
+hosts = ["Ingvar"]
+
+[[rule]]
+id = "17E0F52D-F7E9-4D9C-A515-E516FB99A5DC"
+name = "Move Old Files to Dump"
+match = "all"
+conditions = [
+  { attr = "dateAdded", op = "not_in_last", amount = 1, unit = "day" },
+]
+actions = [
+  { move = "~/Library/Mobile Documents/com~apple~CloudDocs/Dump" },
+]

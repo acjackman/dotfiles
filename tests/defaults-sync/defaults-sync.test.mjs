@@ -136,6 +136,50 @@ describe("apply", () => {
   });
 });
 
+describe("quit_app", () => {
+  // An app that rewrites its prefs from memory (Hazel) undoes a write made
+  // while it runs, so apply quits it around the write and reopens it.
+  const QUITTING = SOURCE.replace(`domain = "${DOMAIN}"`, `domain = "${DOMAIN}"\nquit_app = "Example"`);
+
+  function stubApp({ running }) {
+    const bin = env.PATH.split(":")[0];
+    const quit = path.join(bin, "quit.flag");
+    writeFileSync(path.join(bin, "osascript"), `#!/bin/sh
+case "$*" in
+  *"to quit"*) echo "osascript quit" >> "${calls}"; touch "${quit}" ;;
+  *"is running"*) if [ -n "${running ? "y" : ""}" ] && [ ! -e "${quit}" ]; then echo true; else echo false; fi ;;
+esac
+`);
+    writeFileSync(path.join(bin, "open"), `#!/bin/sh\necho "open $*" >> "${calls}"\n`);
+    chmodSync(path.join(bin, "osascript"), 0o755);
+    chmodSync(path.join(bin, "open"), 0o755);
+  }
+
+  function applyQuitting() {
+    writeFileSync(path.join(src, "dot_local/state/dotfiles/defaults/app.toml"), QUITTING);
+    container({ blocked: false });
+    run("snapshot");
+    writeFileSync(target(), QUITTING);
+    return run("apply");
+  }
+
+  it("quits a running app, writes, then reopens it in the background", () => {
+    stubApp({ running: true });
+    applyQuitting();
+    const log = loggedCalls().split("\n").filter((l) => /quit|write|open -/.test(l));
+    assert.equal(log[0], "osascript quit");
+    assert.match(log[1], new RegExp(`^write ${DOMAIN} `));
+    assert.equal(log.at(-1), "open -gja Example");
+  });
+
+  it("only writes when the app isn't running", () => {
+    stubApp({ running: false });
+    applyQuitting();
+    assert.doesNotMatch(loggedCalls(), /osascript quit|open -/);
+    assert.match(loggedCalls(), new RegExp(`write ${DOMAIN} Enabled`));
+  });
+});
+
 describe("dict values", () => {
   // MASShortcut-style keys (Itsycal's GlobalShortcut) hold a dict; `{}` is "no
   // shortcut". A non-empty dict must snapshot as drift, never crash the hook.

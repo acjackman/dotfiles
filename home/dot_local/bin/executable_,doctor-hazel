@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# ,doctor-hazel — Report whether Hazel is set up the way data/hazel says.
+#
+# Report-only: fixes happen in Hazel's UI (folders, Rule Sync, permissions) or
+# mean choosing between Hazel's rules and the TOML's. See `hazel-rules doctor`.
+
+set -euo pipefail
+exec hazel-rules doctor "$@"

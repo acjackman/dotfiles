@@ -1,0 +1,16 @@
+# Hazel's Trash settings (Preferences → Trash). Rules live in data/hazel/.
+domain = "com.noodlesoft.Hazel"
+# Hazel writes its in-memory settings back over the plist while it runs.
+quit_app = "Hazel"
+
+[values]
+# Delete files that have been in the Trash for over a week.
+"TrashPurgeOldFiles" = true
+"TrashMaximumFileAge" = "1 w"
+# Keep the Trash under 20 GB, including what to do with one file larger than
+# that (the option picked in Preferences → Trash).
+"TrashMaintainMaxSize" = true
+"TrashMaximumSize" = "20 GB"
+"TrashOversizeFileBehavior" = true
+# App Sweep: offer to remove an app's support files when it's trashed.
+"TrashUninstallApps" = true
