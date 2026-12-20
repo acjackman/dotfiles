@@ -80,7 +80,7 @@ function makeHome(files) {
   return home;
 }
 
-// Repo-only sources (Karabiner EDN, the macOS hotkeys script) stay off unless
+// Repo-only sources (Karabiner EDN, the macOS hotkeys guard) stay off unless
 // a test passes --repo: chezmoi would otherwise find the developer's checkout.
 function run(home, args, env = {}) {
   const repoArgs = args.includes("--repo") ? [] : ["--repo", "none"];
@@ -193,7 +193,7 @@ describe("real configs with repo sources", () => {
     assert.ok(jk.when.app_not_in.includes("com.superlogical.rex"));
   });
 
-  it("reads the macOS hotkeys script", () => {
+  it("reads the macOS hotkeys guard", () => {
     const { rows, coverage } = collect(home, {}, withRepo);
     assert.equal(coverage.macOS.status, "scanned");
     const mac = rows.filter((r) => r.app === "macOS");
@@ -392,7 +392,7 @@ describe("live sources", () => {
   const SYM = "Library/Preferences/com.apple.symbolichotkeys.plist";
 
   it("reports symbolic hotkeys the OS turned back on, and their conflicts", () => {
-    const fakeRepo = makeHome({ "home/dot_config/macos/run_onchange_after_set-hotkeys.sh.tmpl": "set_hotkey 60 0\nset_hotkey 61 0\nset_hotkey 64 1\n" });
+    const fakeRepo = makeHome({ "home/dot_local/bin/executable_macos-hotkeys-guard": 'hotkeys=(\n  "60 32 49 262144"  # prev source\n  "61"\n)\n' });
     const home = makeHome({
       [SYM]: plist({ AppleSymbolicHotKeys: {
         60: { enabled: true, value: { type: "standard", parameters: [32, 49, 262144] } },
@@ -404,7 +404,7 @@ describe("live sources", () => {
     });
     const { rows, coverage } = collect(home, {}, ["--repo", fakeRepo]);
     assert.equal(coverage["macOS live"].status, "partial");
-    assert.match(coverage["macOS live"].detail, /id 60 \(Select previous input source\) is on, the script sets it off/);
+    assert.match(coverage["macOS live"].detail, /id 60 \(Select previous input source\) is on, the guard sets it off/);
     assert.ok(rows.some((r) => r.app === "macOS" && r.chord === "ctrl+space"));
     assert.doesNotMatch(coverage["macOS live"].detail, /id 61/);
     assert.equal(rows.some((r) => r.source === `~/${SYM}#id 61`), false);

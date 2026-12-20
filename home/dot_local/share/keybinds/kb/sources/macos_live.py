@@ -1,9 +1,9 @@
 """macOS symbolic hotkeys as the live plist has them.
 
-macOS upgrades re-enable shortcuts the set-hotkeys script turned off (the
+macOS upgrades re-enable shortcuts ``macos-hotkeys-guard`` turned off (the
 input-source switch on ctrl+space has done it twice), so this reads
 ``com.apple.symbolichotkeys`` and reports each managed id whose state no
-longer matches the script. Enabled hotkeys come out as rows, so one that
+longer matches the guard. Enabled hotkeys come out as rows, so one that
 lands on a leader shows up as a conflict.
 """
 
@@ -36,7 +36,7 @@ def managed_ids(repo: Path | None) -> dict[int, bool]:
     out = {}
     for line in (repo / SCRIPT).read_text().splitlines():
         if m := LINE.match(line):
-            out[int(m.group(1))] = m.group(2) == "1"
+            out[int(m.group(1))] = False
     return out
 
 
@@ -60,7 +60,7 @@ def collect(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Cover
         default, action = DEFAULTS.get(hid, (None, f"symbolic hotkey {hid}"))
         if hid in managed and managed[hid] != enabled:
             want = "on" if managed[hid] else "off"
-            drift.append(f"id {hid} ({action}) is {'on' if enabled else 'off'}, the script sets it {want}")
+            drift.append(f"id {hid} ({action}) is {'on' if enabled else 'off'}, the guard sets it {want}")
         if not enabled:
             continue
         params = (entry.get("value") or {}).get("parameters") or []
@@ -72,8 +72,8 @@ def collect(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Cover
             continue
         rows.append(Row("os", APP, chord, action, source=f"~/{PLIST}#id {hid}", managed=hid in managed))
     if drift:
-        fix = f'chezmoi execute-template < "$(chezmoi source-path)/{SCRIPT.removeprefix("home/")}" | bash'
-        detail = "drift from the hotkeys script: " + "; ".join(drift) + f" (re-run it: {fix})"
+        fix = "macos-hotkeys-guard"
+        detail = "drift from macos-hotkeys-guard: " + "; ".join(drift) + f" (re-run it: {fix})"
         return rows, [Coverage(COVERAGE, "partial", detail, len(rows))]
     note = "" if managed else " (no repo: drift not checked)"
     return rows, [Coverage(COVERAGE, "scanned", f"~/{PLIST}{note}", len(rows))]

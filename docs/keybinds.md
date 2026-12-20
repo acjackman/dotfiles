@@ -71,7 +71,7 @@ Source: `data/karabiner/karabiner.edn`
 
 ### macOS
 
-Source: `home/dot_config/macos/run_onchange_after_set-hotkeys.sh.tmpl`
+Source: `home/dot_local/bin/executable_macos-hotkeys-guard`
 
 | Chord | Action | Where |
 | --- | --- | --- |
@@ -83,8 +83,13 @@ Source: `home/dot_config/macos/run_onchange_after_set-hotkeys.sh.tmpl`
 | `ctrl+down` | Mission Control: app windows | **disabled** |
 | `ctrl+left` | Move to Space left | **disabled** |
 | `ctrl+right` | Move to Space right | **disabled** |
+| `ctrl+shift+cmd+3` | Copy screen | **disabled** |
+| `ctrl+shift+cmd+4` | Copy area | **disabled** |
 | `ctrl+space` | Select previous input source | **disabled** |
 | `ctrl+up` | Mission Control: all windows | **disabled** |
+| `shift+cmd+3` | Save screen to file | **disabled** |
+| `shift+cmd+4` | Save area to file | **disabled** |
+| `shift+cmd+5` | Screenshot and recording options | **disabled** |
 | `(none: id 34)` | Show Desktop | **disabled** |
 | `(none: id 35)` | Dashboard | **disabled** |
 | `(none: id 44)` | Show Help menu | **disabled** |
@@ -769,7 +774,7 @@ Source: `~/.config/zsh/plugins/k9s.plugin.zsh`, `~/.config/zsh/zshrc.zsh`
 ## Coverage
 
 - **Karabiner**: scanned. data/karabiner/karabiner.edn
-- **macOS**: scanned. home/dot_config/macos/run_onchange_after_set-hotkeys.sh.tmpl
+- **macOS**: scanned. home/dot_local/bin/executable_macos-hotkeys-guard
 - **Hammerspoon**: scanned. ~/.config/hammerspoon/init.lua
 - **Tuna**: scanned. ~/.config/tuna/config.toml
 - **AeroSpace**: scanned. ~/.config/aerospace/aerospace.toml
