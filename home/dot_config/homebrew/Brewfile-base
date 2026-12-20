@@ -185,6 +185,7 @@ brew "topgrade"
 ######################################
 # Controls
 cask "nikitabobko/tap/aerospace"           # Tiling window manager
+brew "choose-gui"                          # Fuzzy picker (stdin→stdout) for aerospace window-pick
 brew "FelixKratz/formulae/borders", restart_service: :changed # Active window indicator
 cask "karabiner-elements"                  # Rebind capslock -> hyper
 brew "yqrashawn/goku/goku"                 # Karabiner EDN compiler

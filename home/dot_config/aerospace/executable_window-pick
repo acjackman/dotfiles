@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
-# Pick any AeroSpace window through Tuna's picker (`tuna pick`) and focus it.
-# Each line ends in `#<window-id>` so the pick maps back to one window even
-# when two share a title.
+# Pick any AeroSpace window in a fuzzy picker (choose-gui) and focus it.
+# `choose -i` returns the row index, which maps back to the window id, so the
+# rows stay readable and two windows with one title still resolve. Title is
+# the last field: tabs are IFS whitespace, so an empty one would collapse.
 set -euo pipefail
 
-PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH"
+PATH="/opt/homebrew/bin:$PATH"
 
-windows=$(aerospace list-windows --all \
-    --format '%{app-name} — %{window-title} · %{workspace} #%{window-id}')
-[[ -z "$windows" ]] && exit 0
+ids=() rows=()
+while IFS=$'\t' read -r id app ws title; do
+    ids+=("$id")
+    rows+=("$app — $title  [$ws]")
+done < <(aerospace list-windows --all \
+    --format '%{window-id}%{tab}%{app-name}%{tab}%{workspace}%{tab}%{window-title}')
+((${#ids[@]})) || exit 0
 
-picked=$(tuna pick - <<<"$windows") || exit 0
-[[ "$picked" =~ \#([0-9]+)$ ]] || exit 0
+idx=$(printf '%s\n' "${rows[@]}" | choose -i -a -z -n 15 -w 60 -s 18 -p 'Window') || exit 0
+[[ "$idx" =~ ^[0-9]+$ ]] && ((idx < ${#ids[@]})) || exit 0
 
-aerospace focus --window-id "${BASH_REMATCH[1]}"
+aerospace focus --window-id "${ids[idx]}"
