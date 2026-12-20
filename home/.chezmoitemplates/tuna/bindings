@@ -1,5 +1,6 @@
 [[comboMode.bindings]]
 key = 't'
+label = 'Terminal'
 
     [comboMode.bindings.destination]
     type = 'group'
@@ -64,6 +65,7 @@ key = 't'
 
 [[comboMode.bindings]]
 key = 'e'
+label = 'Editor'
 
     [comboMode.bindings.destination]
     type = 'group'
@@ -113,6 +115,7 @@ key = 'e'
 
 [[comboMode.bindings]]
 key = 'r'
+label = 'Browser'
 
     [comboMode.bindings.destination]
     type = 'group'
