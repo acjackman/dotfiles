@@ -31,7 +31,12 @@ const SHORTCUTS = [
   { action: "globalShowApp", defaultKey: "a", defaultModifiersRawValue: 8, id: "C", key: "+", modifiersRawValue: 30 },
 ];
 
-const STUB_DEFAULTS = `#!/usr/bin/env python3
+// The real interpreter: the mise shim on PATH won't run under a fake HOME.
+const python = spawnSync("python3", ["-c", "import sys; print(sys.executable)"], {
+  encoding: "utf8",
+}).stdout.trim();
+
+const STUB_DEFAULTS = `#!${python}
 import json, os, plistlib, sys
 state = os.environ["STUB_STATE"]
 with open(os.path.join(state, "calls"), "a") as f:
@@ -93,7 +98,7 @@ const calls = () => {
 const stamp = () => path.join(home, ".local/state/dotfiles/defaults/.applied/antinote-shortcuts.json");
 const prefsDir = () => path.join(home, "Library/Containers", DOMAIN, "Data/Library/Preferences");
 
-const run = () => spawnSync("python3", ["-I", script], { env, encoding: "utf8" });
+const run = () => spawnSync(python, ["-I", script], { env, encoding: "utf8" });
 
 beforeEach(() => {
   home = mkdtempSync(path.join(tmpdir(), "antinote-home-"));
