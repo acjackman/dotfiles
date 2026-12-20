@@ -1,0 +1,20 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+# Load (or reload) the macos-hotkeys-guard LaunchAgent. Re-runs when the plist
+# changes: {{ include "private_Library/LaunchAgents/com.acjackman.macos-hotkeys-guard.plist.tmpl" | sha256sum }}
+set -euo pipefail
+
+label="com.acjackman.macos-hotkeys-guard"
+plist="$HOME/Library/LaunchAgents/$label.plist"
+domain="gui/$(id -u)"
+
+[[ -f "$plist" ]] || exit 0
+
+# launchd will not create the log dir, and a missing one fails the spawn silently.
+mkdir -p "$HOME/.local/state/macos-hotkeys-guard"
+
+launchctl bootout "$domain/$label" 2>/dev/null || true
+launchctl bootstrap "$domain" "$plist"
+
+echo "Loaded $label (re-disables OS-reset hotkeys at login)"
+{{ end -}}

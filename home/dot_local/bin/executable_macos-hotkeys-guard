@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Disable macOS symbolic hotkeys that collide with our tools, and re-disable
+# them when an OS update turns them back on.
+#
+# The single list of overrides. Two callers:
+#   - dot_config/macos/run_onchange_after_set-hotkeys.sh.tmpl, on chezmoi apply
+#     (re-runs after every OS update via its embedded OS version)
+#   - the com.acjackman.macos-hotkeys-guard LaunchAgent, at every login, so the
+#     first session after an update is fixed before the next apply
+# Silent no-op when everything is already off.
+#
+# IDs, keycodes and modifier masks: see dot_config/macos/CLAUDE.md.
+set -euo pipefail
+
+domain=com.apple.symbolichotkeys
+
+# "id"                         -> only clear the enabled bit
+# "id char keycode modifiers"  -> also pin the binding
+hotkeys=(
+  # Mission Control / Dashboard / Help: AeroSpace owns window management.
+  "32"                    # All windows                 (ctrl+up)
+  "33"                    # App Exposé                  (ctrl+down)
+  "34"                    # Show Desktop
+  "35"                    # Dashboard
+  "44"                    # Show Help menu
+  # Spaces: AeroSpace handles these.
+  "79 65535 123 8650752"  # Move to Space Left          (ctrl+left)
+  "81 65535 124 8650752"  # Move to Space Right         (ctrl+right)
+  "118 65535 18 262144"   # Switch to Desktop 1         (ctrl+1)
+  "119 65535 19 262144"   # Switch to Desktop 2         (ctrl+2)
+  # Input sources: free ctrl+space for terminal apps.
+  "60 32 49 262144"       # Select previous source      (ctrl+space)
+  "61 32 49 786432"       # Select next source          (opt+ctrl+space)
+  # Spotlight: free cmd+space for Tuna.
+  "64 32 49 1048576"      # Show Spotlight search       (cmd+space)
+  "65 32 49 1572864"      # Show Finder search window   (cmd+opt+space)
+  # Screenshots: CleanShot owns these.
+  "28 51 20 1179648"      # Save screen to file         (cmd+shift+3)
+  "29 51 20 1441792"      # Copy screen                 (ctrl+cmd+shift+3)
+  "30 52 21 1179648"      # Save area to file           (cmd+shift+4)
+  "31 52 21 1441792"      # Copy area                   (ctrl+cmd+shift+4)
+  "184 53 23 1179648"     # Screenshot options          (cmd+shift+5)
+)
+
+plist=$(defaults export "$domain" - 2>/dev/null) || exit 0
+
+changed=()
+for entry in "${hotkeys[@]}"; do
+  read -r id char code mod <<<"$entry"
+  enabled=$(plutil -extract "AppleSymbolicHotKeys.$id.enabled" raw -o - - <<<"$plist" 2>/dev/null || echo missing)
+  case "$enabled" in
+    0 | false) continue ;;
+  esac
+  if [[ -n "${mod:-}" ]]; then
+    value="{enabled = 0; value = { parameters = ($char, $code, $mod); type = standard; }; }"
+  else
+    value="{enabled = 0;}"
+  fi
+  defaults write "$domain" AppleSymbolicHotKeys -dict-add "$id" "$value"
+  changed+=("$id")
+done
+
+[[ ${#changed[@]} -eq 0 ]] && exit 0
+
+# Push the plist into the live session; otherwise a binding stays captured
+# until logout.
+activate=/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings
+[[ -x "$activate" ]] && "$activate" -u 2>/dev/null || true
+
+echo "$(date '+%F %T') macOS $(sw_vers -productVersion): disabled ${changed[*]}"
+if [[ "${1:-}" == "--notify" ]] && command -v noti >/dev/null 2>&1; then
+  noti -t "Hotkeys reset by macOS" -m "Re-disabled ${changed[*]}" || true
+fi

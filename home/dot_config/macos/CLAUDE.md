@@ -11,25 +11,20 @@ apply.
 | File | Purpose |
 |------|---------|
 | `run_onchange_darwin-defaults.sh.tmpl` | Mathiasbynens-style system defaults (Finder, Dock, Safari, etc.) |
-| `run_onchange_after_set-hotkeys.sh.tmpl` | Symbolic-hotkey overrides — disable shortcuts that collide with Tuna / AeroSpace |
+| `run_onchange_after_set-hotkeys.sh.tmpl` | Runs `macos-hotkeys-guard` on apply (re-fires on list edits and OS updates) |
 
 ## Symbolic hotkeys — adding/changing entries
 
 Settings live in `~/Library/Preferences/com.apple.symbolichotkeys.plist` and
-are keyed by stable but undocumented numeric IDs. Use the `set_hotkey`
-helper in `set-hotkeys.sh.tmpl`:
+are keyed by stable but undocumented numeric IDs. **The one list of overrides
+is the `hotkeys` array in `home/dot_local/bin/executable_macos-hotkeys-guard`**
+(path from the repo root). Shortcuts covered: Mission Control, Spaces, input
+sources, Spotlight and screenshots.
 
 ```bash
-# Disable Apple's default for an ID without rewriting the binding:
-set_hotkey 34 0
-
-# Disable AND fix the binding (use when capturing user-customized state):
-set_hotkey 64 0 32 49 1048576
-#          │  │  │  │  └── modifier mask (cmd = 1048576)
-#          │  │  │  └───── virtual key code (49 = space)
-#          │  │  └──────── character code (32 = space; 65535 for "any")
-#          │  └─────────── enabled (0 = off, 1 = on)
-#          └────────────── symbolic hotkey ID
+"34"                  # only clear the enabled bit
+"64 32 49 1048576"    # also pin the binding
+# id char keycode modifier-mask (char 65535 = "any")
 ```
 
 ### Modifier mask cheatsheet
@@ -72,6 +67,10 @@ Common combinations seen in this script:
 | 160 | — | Launchpad |
 | 175 | — | Show Notification Center |
 | 179 | cmd+ctrl+space | Emoji & Symbols |
+| 28 | cmd+shift+3 | Save screen to file |
+| 29 | ctrl+cmd+shift+3 | Copy screen |
+| 30 | cmd+shift+4 | Save area to file |
+| 31 | ctrl+cmd+shift+4 | Copy area |
 | 184 | cmd+shift+5 | Screenshot capture menu |
 
 A fuller community-maintained reference lives at [rderik's macOS hotkey list](https://gist.github.com/rderik/8003d8f02f4569e44dc0bb22a30be6f8).
@@ -86,22 +85,26 @@ A fuller community-maintained reference lives at [rderik's macOS hotkey list](ht
    defaults read com.apple.symbolichotkeys AppleSymbolicHotKeys
    ```
 
-4. Copy the `enabled` value and `parameters` tuple into a `set_hotkey` line.
+4. Copy the `parameters` tuple into a `hotkeys` entry in the guard.
 
 ## Re-running after macOS upgrades
 
-macOS upgrades silently re-enable some of the shortcuts this script disables —
-most painfully `ctrl+space` (input-source switching, ID 60), which steals the
-tmux prefix. Because `run_onchange_` only re-fires when the script's rendered
-content changes, `set-hotkeys.sh.tmpl` embeds the current OS version via
-`{{ "{{ output \"sw_vers\" \"-productVersion\" }}" }}` + `-buildVersion` in a
-comment near the top. Any macOS update (major, point, or build) changes that
-string, so the overrides re-apply automatically on the next `/apply`. Keep that
-marker line in place.
+macOS upgrades silently re-enable some of these shortcuts, most painfully
+`ctrl+space` (ID 60). Two layers re-disable them:
+
+- **On login:** the `com.acjackman.macos-hotkeys-guard` LaunchAgent runs the
+  guard with `--notify` (logs to `~/.local/state/macos-hotkeys-guard/`, `noti`
+  when it acts), so the first session after an update is fixed with no apply.
+- **On apply:** `set-hotkeys.sh.tmpl` embeds the guard's hash and the OS version
+  (`sw_vers` product + build), so it re-fires on list edits and after every
+  update. Keep those marker lines in place.
 
 ## Applying
 
-`/apply` will re-fire both scripts when their content changes. After apply,
-log out + back in for symbolic-hotkey changes to fully release (the
-`killall cfprefsd` in the script flushes the cache, but some shortcuts
-remain captured until the WindowServer session restarts).
+`/apply` will re-fire both scripts when their content changes. The guard
+runs the private `activateSettings -u` to push the plist into the live
+session, and the apply script flushes `cfprefsd`, so most changes take effect without a logout.
+If a shortcut is still captured afterwards, log out + back in.
+
+SetShot (in `Brewfile-base`) snapshots settings, so a diff taken before and
+after an OS update shows what the update reset.

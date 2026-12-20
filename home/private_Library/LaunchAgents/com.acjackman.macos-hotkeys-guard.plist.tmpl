@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Re-disable symbolic hotkeys (ctrl+space input-source switching, cmd+space
+  Spotlight) that macOS updates turn back on. Runs once per login: an update
+  always ends in a reboot, so the first login after it is where the reset
+  shows up. Silent unless it acts; see ~/.local/bin/macos-hotkeys-guard.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.acjackman.macos-hotkeys-guard</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>{{ .chezmoi.homeDir }}/.local/bin/macos-hotkeys-guard</string>
+        <string>--notify</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>ProcessType</key>
+    <string>Background</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>{{ .chezmoi.homeDir }}/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>HOME</key>
+        <string>{{ .chezmoi.homeDir }}</string>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>{{ .chezmoi.homeDir }}/.local/state/macos-hotkeys-guard/stdout.log</string>
+    <key>StandardErrorPath</key>
+    <string>{{ .chezmoi.homeDir }}/.local/state/macos-hotkeys-guard/stderr.log</string>
+</dict>
+</plist>
