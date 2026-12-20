@@ -291,6 +291,8 @@ Source: `~/.config/tuna/config.toml`
 | `cmd+space w n` | Workspace to Next Monitor |  |
 | `cmd+space w o` | Close Other Windows |  |
 | `cmd+space w r` | Reset Layout |  |
+| `cmd+space w shift+z` | Toggle Native Fullscreen |  |
+| `cmd+space w w` | Find Window |  |
 | `cmd+space w z` | Toggle Fullscreen |  |
 | `cmd+space u h -` | Decrease Opacity |  |
 | `cmd+space u h =` | Increase Opacity |  |
@@ -323,6 +325,25 @@ Source: `~/.config/tuna/config.toml`
 | `cmd+space w m s` | Workspace S |  |
 | `cmd+space w m t` | Workspace T |  |
 | `cmd+space w m x` | Workspace X |  |
+| `cmd+space w s 1` | Workspace 1 |  |
+| `cmd+space w s 2` | Workspace 2 |  |
+| `cmd+space w s 3` | Workspace 3 |  |
+| `cmd+space w s 4` | Workspace 4 |  |
+| `cmd+space w s 5` | Workspace 5 |  |
+| `cmd+space w s 6` | Workspace 6 |  |
+| `cmd+space w s 7` | Workspace 7 |  |
+| `cmd+space w s 8` | Workspace 8 |  |
+| `cmd+space w s 9` | Workspace 9 |  |
+| `cmd+space w s e` | Workspace E |  |
+| `cmd+space w s f` | Workspace F |  |
+| `cmd+space w s g` | Workspace G |  |
+| `cmd+space w s m` | Workspace M |  |
+| `cmd+space w s n` | Workspace N |  |
+| `cmd+space w s p` | Workspace P |  |
+| `cmd+space w s r` | Workspace R |  |
+| `cmd+space w s s` | Workspace S |  |
+| `cmd+space w s t` | Workspace T |  |
+| `cmd+space w s x` | Workspace X |  |
 
 ## Apps
 

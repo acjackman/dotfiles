@@ -64,7 +64,10 @@ def build_rows(data: dict[str, Any], label: str) -> list[Row]:
             k = b.get("key")
             if not k:
                 continue
-            chord = f"{prefix} {chords.norm_key(str(k))}"
+            k = str(k)
+            # Tuna keys are case-sensitive: 'Z' is shift+z, distinct from 'z'.
+            step = f"shift+{k.lower()}" if len(k) == 1 and k.isalpha() and k.isupper() else chords.norm_key(k)
+            chord = f"{prefix} {step}"
             dest = b.get("destination") or {}
             if dest.get("type") == "group":
                 walk(dest.get("bindings") or [], chord)

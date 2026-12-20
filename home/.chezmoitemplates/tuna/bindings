@@ -459,6 +459,7 @@ label = 'Windows'
       (list "b" "Balance Sizes" "balance-sizes")
       (list "f" "Toggle Float" "layout floating tiling")
       (list "z" "Toggle Fullscreen" "fullscreen")
+      (list "Z" "Toggle Native Fullscreen" "macos-native-fullscreen")
       (list "o" "Close Other Windows" "close-all-windows-but-current")
       (list "n" "Workspace to Next Monitor" "move-workspace-to-monitor --wrap-around next") }}
 
@@ -476,6 +477,20 @@ label = 'Windows'
                 subjectIdentifiers = [ 'text:{{ $aero }} {{ index . 2 }}' ]
                 type = 'savedCommand'
 {{- end }}
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'w'
+        label = 'Find Window'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/run-text-as-shell-command'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'text:~/.config/aerospace/window-pick' ]
+                type = 'savedCommand'
 {{- range list
       (list "l" "Layout" (list
         (list "t" "Tiles (toggle orientation)" "layout tiles horizontal vertical")
@@ -532,5 +547,28 @@ label = 'Windows'
                         behavior = 'run'
                         presentation = 'automatic'
                         subjectIdentifiers = [ 'text:PATH=/opt/homebrew/bin:$PATH ~/.config/aerospace/move-all {{ . }}' ]
+                        type = 'savedCommand'
+{{- end }}
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 's'
+        label = 'Summon Workspace'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'group'
+{{- range list "1" "2" "3" "4" "5" "6" "7" "8" "9" "E" "F" "G" "M" "N" "P" "R" "S" "T" "X" }}
+
+                [[comboMode.bindings.destination.bindings.destination.bindings]]
+                key = '{{ lower . }}'
+                label = 'Workspace {{ . }}'
+
+                    [comboMode.bindings.destination.bindings.destination.bindings.destination]
+                    type = 'command'
+
+                        [comboMode.bindings.destination.bindings.destination.bindings.destination.command]
+                        actionIdentifier = 'tuna.common-actions/run-text-as-shell-command'
+                        behavior = 'run'
+                        presentation = 'automatic'
+                        subjectIdentifiers = [ 'text:{{ $aero }} summon-workspace {{ . }}' ]
                         type = 'savedCommand'
 {{- end }}

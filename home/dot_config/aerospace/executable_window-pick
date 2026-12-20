@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Pick any AeroSpace window through Tuna's picker (`tuna pick`) and focus it.
+# Each line ends in `#<window-id>` so the pick maps back to one window even
+# when two share a title.
+set -euo pipefail
+
+PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH"
+
+windows=$(aerospace list-windows --all \
+    --format '%{app-name} — %{window-title} · %{workspace} #%{window-id}')
+[[ -z "$windows" ]] && exit 0
+
+picked=$(tuna pick - <<<"$windows") || exit 0
+[[ "$picked" =~ \#([0-9]+)$ ]] || exit 0
+
+aerospace focus --window-id "${BASH_REMATCH[1]}"
