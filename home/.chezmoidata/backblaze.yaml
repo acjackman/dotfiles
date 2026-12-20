@@ -1,0 +1,11 @@
+# Backblaze exclusions, added to /Library/Backblaze.bzpkg/bzdata/bzinfo.xml by
+# run_after_backblaze-exclusions.py.tmpl once Backblaze and every path in
+# `requires` exist. Backblaze UI exclusions are the same lines, so removing one
+# here does not remove it from Backblaze: do that in the UI.
+backblaze_exclusions:
+  # OrbStack's VM disk is a sparse file that reports 8 TB. Backblaze stages a
+  # full copy of large files before upload, can't, and warns "low disk space"
+  # every few days. The VM rebuilds from images; back up volumes from inside.
+  - dir: "~/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data"
+    requires:
+      - /Applications/OrbStack.app

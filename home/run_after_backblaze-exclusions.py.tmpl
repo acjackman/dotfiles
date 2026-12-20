@@ -1,0 +1,57 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env python3
+# Add the exclusions in .chezmoidata/backblaze.yaml to Backblaze's config.
+#
+# Backblaze keeps no defaults domain: UI exclusions are <bzdirfilter> lines in
+# bzinfo.xml (lowercased path, trailing slash, whichfiles="none"). Runs on every
+# apply (run_after_, not run_onchange_) because Backblaze or the excluded app
+# can be installed long after the source last changed. Silent unless it acts.
+# Edits in place, not by rename, to keep the file's owner and mode; the old
+# file goes to replaced/backblaze per the replaced-copies convention.
+import json
+import os
+import re
+import shutil
+import sys
+import time
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+BZINFO = Path("/Library/Backblaze.bzpkg/bzdata/bzinfo.xml")
+EXCLUSIONS = json.loads(r'''{{ .backblaze_exclusions | toJson }}''')
+
+if not BZINFO.is_file():
+    sys.exit(0)
+
+text = BZINFO.read_text()
+wanted = []
+for ex in EXCLUSIONS:
+    if not all(Path(os.path.expanduser(p)).exists() for p in ex.get("requires", [])):
+        continue
+    d = os.path.expanduser(ex["dir"]).rstrip("/").lower() + "/"
+    attr = escape(d, {'"': "&quot;"})
+    if f'dir="{attr}"' not in text.lower():
+        wanted.append((d, attr))
+
+if not wanted:
+    sys.exit(0)
+
+# First in the <do_backup> block, where the UI puts them.
+anchor = re.search(r"^[ \t]*<do_backup\b[^>]*>[ \t]*\n", text, re.M)
+if not anchor:
+    print(f"backblaze: no <do_backup> block in {BZINFO}; exclusions not added", file=sys.stderr)
+    sys.exit(0)
+lines = "".join(f'    <bzdirfilter dir="{attr}" whichfiles="none" />\n' for _, attr in wanted)
+new = text[: anchor.end()] + lines + text[anchor.end() :]
+
+backup_dir = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "dotfiles/replaced/backblaze"
+backup_dir.mkdir(parents=True, exist_ok=True)
+shutil.copy2(BZINFO, backup_dir / f"bzinfo.xml.{time.strftime('%Y%m%d-%H%M%S')}")
+
+with open(BZINFO, "r+") as f:
+    f.write(new)
+    f.truncate()
+
+for d, _ in wanted:
+    print(f"backblaze: excluded {d}", file=sys.stderr)
+{{ end -}}
