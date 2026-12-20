@@ -11,5 +11,5 @@ conditions = [
   { attr = "dateAdded", op = "not_in_last", amount = 1, unit = "day" },
 ]
 actions = [
-  { move = "~/Library/Mobile Documents/com~apple~CloudDocs/Dump" },
+  { move = "~/Library/Mobile Documents/com~apple~CloudDocs/Dump", throw_away_dupes = true },
 ]

@@ -7,7 +7,7 @@ One TOML file per folder Hazel watches. `home/dot_config/hazel/run_onchange_afte
 - Top level: `folder`, optional `sync_file`, optional `hosts` (chezmoi `hostname`) and `extras` (chezmoi `extras`). A folder file whose filter leaves this machine out is skipped.
 - `[[rule]]`: `id` (Hazel's rule id; `decode` merges by it), `name`, optional `hosts`/`extras` narrowing the folder's, `note`, `match`, `conditions`, `actions`.
 - A condition or action the script has no readable form for comes out as `{ class = "...", raw = "<base64 archive>" }`, lossless but not hand-editable. A whole rule can come out as `raw` the same way.
-- Readable forms exist only for shapes decoded from real Hazel files (`dateAdded` `not_in_last`, `move`, `label`, `match = "all"`). To use a new kind of condition or action, make it in Hazel's UI, then `hazel-rules decode`; add a readable form to the script once its shape is known.
+- Readable forms exist only for shapes decoded from real Hazel files (`dateAdded` `not_in_last`, `move` with `throw_away_dupes`/`replace_existing`/`keep_folder_structure`, `label`, `match = "all"`). To use a new kind of condition or action, make it in Hazel's UI, then `hazel-rules decode`; add a readable form to the script once its shape is known.
 - `decode` rewrites the file, so comments are lost: explanations go in a rule's `note`.
 
 ## Workflow
@@ -22,5 +22,6 @@ One TOML file per folder Hazel watches. `home/dot_config/hazel/run_onchange_afte
 - Hazel adds a rule that arrives through sync **disabled**. `apply` switches on the rules it adds through AppleScript, so Hazel must be open; it exits 1 and says so when it isn't.
 - Sync file layout: `HZLR`, uint32 BE format version (27), sha256 of the body, then a binary NSKeyedArchiver plist. Hazel rejects a file with a bad checksum or archive with a "Could not sync rules" dialog.
 - The archiver must keep each value inline or as its own object exactly as Hazel wrote it (`NS.string` is inline). Moving one changed nothing visible in Python and still made Hazel reject the file.
+- Hazel stores an unticked option as `false` or `0`; comparisons treat them alike, and `apply` leaves Hazel's file alone when only that differs.
 - A move target is stored as a path; Hazel rebuilds the machine-local inode id and bookmark itself. `apply` keeps Hazel's existing ones when the path is unchanged.
 - Trash settings (age and size limits) are plain preferences in `home/dot_local/state/dotfiles/defaults/hazel.toml`, not rules.

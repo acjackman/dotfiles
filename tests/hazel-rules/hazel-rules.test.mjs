@@ -214,6 +214,29 @@ print(type(again["$objects"][again["$top"]["root"].data]["NS.string"]).__name__)
     assert.equal(r.stdout.trim(), "str", r.stderr);
   });
 
+  // Hazel 6.1 archives a move with three options, unticked ones as 0, and
+  // a bookmark holding the home path, which must stay out of the TOML.
+  it("reads Hazel 6.1's move options and keeps bookmarks out of raw parts", () => {
+    const code = `
+import importlib.machinery, importlib.util, sys
+loader = importlib.machinery.SourceFileLoader("h", sys.argv[1])
+h = importlib.util.module_from_spec(importlib.util.spec_from_loader("h", loader))
+loader.exec_module(h)
+Obj, Ref = h.Obj, h.Ref
+folder = Obj("HazelConcreteFolder", {"path": "~/dump", "needsPolling": False, "isPaused": False,
+  "identifier": Obj("NSMutableString", {"NS.string": h.InlineStr("1-2")}),
+  "alias": Obj("NoodleFileAlias", {"path": "~/dump", "type": Ref(1), "bookmark": Ref(b"book/Users/me")})})
+move = Obj("HazelMoveAction", {"parameter": folder, "options": h.ns_dict({
+  "throwAwayDupes": Ref(True), "replaceExisting": Ref(0), "keepFolderStructure": Ref(0)})})
+print(h.parse_action(move))
+h.CLASSES["HazelOtherAction"] = ["HazelOtherAction", "HazelAction", "NSObject"]
+odd = Obj("HazelOtherAction", {"parameter": folder})
+print(b"/Users/me" in __import__("base64").b64decode(h.parse_action(odd)["raw"]))
+`;
+    const r = spawnSync(python, ["-I", "-c", code, script], { env, encoding: "utf8" });
+    assert.equal(r.stdout, "{'move': '~/dump', 'throw_away_dupes': True}\nFalse\n", r.stderr);
+  });
+
   it("keeps parts it can't read as raw, losslessly", () => {
     // An action class this script doesn't know; same length, so the binary
     // plist's offsets still hold.

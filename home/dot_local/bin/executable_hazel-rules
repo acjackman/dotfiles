@@ -225,7 +225,8 @@ def sync_file_bytes(ruleset: Obj) -> bytes:
 
 
 def b64_fragment(obj: Any) -> str:
-    return base64.b64encode(archive(obj)).decode()
+    """A raw TOML fragment; machine-local data stays out, as everywhere in the TOML."""
+    return base64.b64encode(archive(portable(obj))).decode()
 
 
 def from_b64_fragment(text: str) -> Any:
@@ -248,6 +249,8 @@ def portable(v: Any) -> Any:
             out.pop("identifier", None)
         if v.cls == "NoodleFileAlias":
             out.pop("bookmark", None)
+        if v.cls == "HazelMoveAction" and "options" in out:
+            out = full_move_options(out)
         return out
     if isinstance(v, list):
         return [portable(x) for x in v]
@@ -358,6 +361,12 @@ def parse_condition(o: Obj) -> dict[str, Any]:
     return {"class": o.cls, "raw": b64_fragment(o)}
 
 
+# Hazel 6.1's move options, in the order it archives them.
+MOVE_OPTIONS = [("throwAwayDupes", "throw_away_dupes"),
+                ("replaceExisting", "replace_existing"),
+                ("keepFolderStructure", "keep_folder_structure")]
+
+
 def build_action(a: dict[str, Any]) -> Obj:
     if "raw" in a:
         return from_b64_fragment(a["raw"])
@@ -371,8 +380,7 @@ def build_action(a: dict[str, Any]) -> Obj:
                 "alias": Obj("NoodleFileAlias", {"path": path, "type": Ref(1)}),
             }),
             "options": ns_dict({
-                "throwAwayDupes": Ref(bool(a.get("throw_away_dupes", False))),
-                "replaceExisting": Ref(bool(a.get("replace_existing", False))),
+                key: Ref(bool(a.get(name, False))) for key, name in MOVE_OPTIONS
             }),
         })
     if "label" in a:
@@ -380,14 +388,25 @@ def build_action(a: dict[str, Any]) -> Obj:
     raise ValueError(f"unsupported action {a!r}: make it in Hazel, then decode it")
 
 
+def full_move_options(o: Obj) -> Obj:
+    """A move action with every option present (older Hazel left some out), as bools."""
+    options = from_ns_dict(o["options"])
+    if set(options) - {key for key, _ in MOVE_OPTIONS}:
+        return o
+    out = Obj(o.cls, dict(o))
+    # Hazel stores an unticked box as false or as 0; both read as NO.
+    out["options"] = ns_dict({key: Ref(bool(options[key].value)) if key in options else Ref(False)
+                              for key, _ in MOVE_OPTIONS})
+    return out
+
+
 def parse_action(o: Obj) -> dict[str, Any]:
     try:
         a: dict[str, Any] | None = None
         if o.cls == "HazelMoveAction":
-            options = from_ns_dict(o["options"])
+            options = from_ns_dict(full_move_options(o)["options"])
             a = {"move": o["parameter"]["path"]}
-            for key, name in (("throwAwayDupes", "throw_away_dupes"),
-                              ("replaceExisting", "replace_existing")):
+            for key, name in MOVE_OPTIONS:
                 if options[key].value:
                     a[name] = True
         elif o.cls == "HazelLabelAction":
@@ -653,7 +672,8 @@ def cmd_apply(args: argparse.Namespace) -> int:
             except (ValueError, plistlib.InvalidFileException) as e:
                 print(f"hazel-rules: {e}; replacing it", file=sys.stderr)
         ruleset = build_ruleset(ff, m, previous)
-        if ruleset == previous:  # same rules; Hazel's bytes order objects differently
+        # Same rules: leave Hazel's file be (its bytes, 0-for-false and all).
+        if previous is not None and portable(ruleset) == portable(previous):
             continue
         new = sync_file_bytes(ruleset)
         if args.dry_run:
@@ -911,6 +931,11 @@ def permission_check(name: str, service: str, errors: list[str],
                   "Hazel's log has no errors that point to it")
 
 
+def rule_tree(r: dict[str, Any]) -> Obj:
+    """A rule's archive, normalised, so two TOML spellings of one rule compare equal."""
+    return portable(without_dates(build_rule("", r)))
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     m = Machine.detect(args.host, args.extras)
     findings: list[str] = []
@@ -961,7 +986,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             findings.append(f"{label}: {e}")
             continue
         expected = [parse_rule(build_rule(ff.folder, r)) for r in ff.local_rules(m)]
-        if in_hazel != expected:
+        if [rule_tree(r) for r in in_hazel] != [rule_tree(r) for r in expected]:
             findings.append(
                 f"{label}: Hazel's rules differ from {ff.path.name}: `hazel-rules decode` "
                 "keeps Hazel's, `hazel-rules apply` keeps the TOML's")
