@@ -307,7 +307,7 @@ if.app-id = 'com.apple.Music'
 run = 'move-node-to-workspace M'
 
 [[on-window-detected]]
-if.app-id = 'com.apple.Slack'
+if.app-id = 'com.tinyspeck.slackmacgap'
 run = ['layout tiling', 'move-node-to-workspace S']
 
 [[on-window-detected]]
@@ -333,10 +333,6 @@ run = 'move-node-to-workspace F'
 [[on-window-detected]]
 if.app-id = 'com.devon-technologies.think'
 run = 'move-node-to-workspace F'
-
-[[on-window-detected]]
-if.app-name-regex-substring = "^Slack$"
-run = ['layout tiling', 'move-node-to-workspace S']
 
 [[on-window-detected]]
 if.app-id = "com.hnc.Discord"
