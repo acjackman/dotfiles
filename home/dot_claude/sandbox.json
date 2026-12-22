@@ -10,8 +10,11 @@
       "~/Library/Application Support/rtk",
       "~/.local/state/nvim",
       "~/.local/state/nvim-roam",
-      "~/.local/go/pkg/mod",
-      "~/.local/go/pkg/sumdb"
+      "~/.cache/go-claude"
+    ],
+    "denyWrite": [
+      "~/Library/Caches/go-build",
+      "~/.cache/go-build"
     ]
   },
   "network": {

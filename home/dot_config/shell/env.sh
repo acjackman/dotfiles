@@ -11,9 +11,10 @@ export GOKU_EDN_CONFIG_FILE="${XDG_CONFIG_HOME}/karabiner/karabiner.edn"
 export CODEX_HOME="${XDG_CONFIG_HOME}/codex"
 
 # Go — here, not path.sh, so non-login zsh (and apps that capture its env)
-# get it too; otherwise go falls back to ~/go, a second module cache the Claude
-# Bash sandbox can't write. sandbox.json allows writes to its pkg/mod and
-# pkg/sumdb; Claude settings also pin GOPATH. Keeps a GOPATH set by the caller.
+# get it too; otherwise go falls back to ~/go, a second module cache. Claude
+# sessions don't use this one: their settings pin GOPATH and the Go caches to
+# ~/.cache/go-claude, so sandboxed code can't plant modules or build outputs
+# that builds here reuse. Keeps a GOPATH set by the caller.
 export GOPATH="${GOPATH:-$HOME/.local/go}"
 
 # Homebrew — see https://docs.brew.sh/Manpage#environment

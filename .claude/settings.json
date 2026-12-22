@@ -1,6 +1,11 @@
 {
   "sandbox": {
-    "enabled": false
+    "enabled": false,
+    "filesystem": {
+      "allowWrite": [
+        "~/.local/go/bin"
+      ]
+    }
   },
   "permissions": {
     "allow": [

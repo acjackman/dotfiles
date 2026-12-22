@@ -140,6 +140,17 @@ have go && step 1 "Go build cache" "$(go env GOCACHE)" \
   go clean -cache
 have go && step 1 "Go module cache" "$(go env GOMODCACHE)" \
   go clean -modcache
+# Claude sessions keep their own Go caches (the Claude settings generator pins
+# GOPATH/GOMODCACHE/GOCACHE there), so `go env` above names them only when
+# this runs inside a Claude session. Prune them by path too, unless that's
+# what the steps above just covered. Path in step with the generator.
+claude_go="${HOME}/.cache/go-claude"
+if have go && [ "$(go env GOCACHE)" != "${claude_go}/build" ]; then
+  step 1 "Go build cache (Claude)" "${claude_go}/build" \
+    env GOCACHE="${claude_go}/build" go clean -cache
+  step 1 "Go module cache (Claude)" "${claude_go}/pkg/mod" \
+    env GOPATH="$claude_go" GOMODCACHE="${claude_go}/pkg/mod" go clean -modcache
+fi
 have mise && step 1 "mise unused tools" "${HOME}/.local/share/mise" \
   mise prune --yes
 
