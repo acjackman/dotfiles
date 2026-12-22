@@ -111,21 +111,31 @@ apply_settings() {
     # 2. Overlay existing settings (preserves Claude-managed values, incl.
     #    enabledPlugins / extraKnownMarketplaces owned by install-plugins)
     # 3. Force-set managed fields (permissions, sandbox, statusline, mod dirs,
-    #    GOPATH, GOMODCACHE). The Go pair is pinned because sandbox.json opens
-    #    the module cache at a fixed path; a session whose parent never read
-    #    env.sh would otherwise fall back to ~/go, which the sandbox can't write.
+    #    Go env). Claude sessions get their own GOPATH, module cache, sumdb
+    #    and build cache under ~/.cache/go-claude, the only Go path
+    #    sandbox.json lets them write. Builds outside the sandbox reuse
+    #    ~/.local/go/pkg/mod and the default GOCACHE without re-checking them,
+    #    so sandboxed code must not be able to plant files there. GOBIN stays
+    #    the shared ~/.local/go/bin (on PATH): the sandbox can't write it,
+    #    except in the chezmoi repo, whose .claude/settings.json allows it.
     jq --argjson defaults "$DEFAULTS" \
        --argjson perms "$PERMISSIONS" \
        --argjson sandbox "$SANDBOX" \
        --argjson statusline "$STATUSLINE" \
        --arg mods "$MOD_DIRS" \
-       --arg gopath "$GOPATH_DIR" \
+       --arg gopath "$CLAUDE_GO_DIR" \
+       --arg gobin "$GOBIN_DIR" \
        '$defaults + . |
         .permissions = $perms |
         .sandbox = $sandbox |
         .statusLine = $statusline |
         .autoUpdaterStatus = "disabled" |
-        .env = ((.env // {}) + {GOPATH: $gopath, GOMODCACHE: ($gopath + "/pkg/mod")}) |
+        .env = ((.env // {}) + {
+            GOPATH: $gopath,
+            GOMODCACHE: ($gopath + "/pkg/mod"),
+            GOCACHE: ($gopath + "/build"),
+            GOBIN: $gobin
+        }) |
         if $mods != "" then
             .env = ((.env // {}) + {CLAUDE_CODE_PLUGIN_DIRS: $mods})
         elif .env then
@@ -211,10 +221,12 @@ set_login_org() {
         "$settings_file" > "$settings_file.tmp" && mv "$settings_file.tmp" "$settings_file"
 }
 
-# sandbox.json opens only pkg/mod and pkg/sumdb under GOPATH; Go's MkdirAll
-# can't create their parents inside the sandbox, so make them up front.
-GOPATH_DIR="$HOME/.local/go"
-mkdir -p "$GOPATH_DIR/pkg/mod" "$GOPATH_DIR/pkg/sumdb" || exit 1
+# Claude-only Go dirs (see apply_settings). Keep the path in step with
+# sandbox.json and prune-caches. Made up front so the first sandboxed go
+# command finds them.
+CLAUDE_GO_DIR="$HOME/.cache/go-claude"
+GOBIN_DIR="$HOME/.local/go/bin"
+mkdir -p "$CLAUDE_GO_DIR/pkg/mod" "$CLAUDE_GO_DIR/pkg/sumdb" "$CLAUDE_GO_DIR/build" "$GOBIN_DIR" || exit 1
 
 apply_settings "$HOME/.claude/settings.json"
 {{ if has "moov" .extras -}}
