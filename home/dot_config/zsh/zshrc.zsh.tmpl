@@ -11,6 +11,10 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
+# Machine's short name for the prompt's context segment (see p10k.zsh); set per
+# machine at `chezmoi init`. Empty falls back to the hostname.
+typeset -g PROMPT_HOST={{ .hostname | default "" | squote }}
+
 {{ if eq .chezmoi.os "darwin" -}}
 # Ensure login-shell PATH is available in interactive non-login shells (e.g. Tuna)
 [[ -o login ]] || source ~/.zprofile
