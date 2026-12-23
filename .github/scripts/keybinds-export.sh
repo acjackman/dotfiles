@@ -31,6 +31,7 @@ TARGETS=(
 	.config/lazygit/config.yml
 	.config/yazi/keymap.toml
 	.config/gh-dash/config.yml
+	.config/keybinds/1password.toml
 )
 
 contexts=()

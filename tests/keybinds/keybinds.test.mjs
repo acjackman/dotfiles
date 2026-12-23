@@ -30,6 +30,8 @@ const KARABINER = ".config/karabiner/karabiner.json";
 const INTENDED = ".config/keybinds/sources.toml";
 const VSCODE = "Library/Application Support/Code/User/keybindings.json";
 const T3 = ".t3/userdata/keybindings.json";
+const OP = ".config/keybinds/1password.toml";
+const OP_SETTINGS = "Library/Group Containers/2BUA8C4S2C.com.1password/Library/Application Support/1Password/Data/settings/settings.json";
 
 // Just enough of chezmoi's templating for init.lua.tmpl: the non-work branch
 // of `if has "work" .extras` and a default browser.
@@ -48,6 +50,7 @@ function realFiles() {
     [REX_SC]: read("home/private_Library/private_Application Support/com.superlogical.rex/Shortcuts/shortcuts.json"),
     [AERO]: read("home/dot_config/aerospace/aerospace.toml"),
     [INTENDED]: read("home/dot_config/keybinds/sources.toml"),
+    [OP]: read("home/dot_config/keybinds/1password.toml"),
     [VSCODE]: read("home/private_Library/private_Application Support/Code/User/keybindings.json"),
     ".config/tmux/tmux.conf": read("home/dot_config/tmux/tmux.conf"),
     ".config/tmux/tmux.reset.conf": read("home/dot_config/tmux/tmux.reset.conf"),
@@ -442,6 +445,46 @@ describe("live sources", () => {
     assert.match(coverage["App prefs"].detail, /CleanShot X, Example/);
     // Two overlay keys on return are CleanShot's to sort out.
     assert.deepEqual(conflicts(home, env).list, []);
+  });
+
+  it("reads 1Password's shortcuts from the list when the app's settings are closed", () => {
+    const home = makeHome({ [OP]: readFileSync(path.join(repo, "home/dot_config/keybinds/1password.toml"), "utf8") });
+    const { rows, coverage } = collect(home);
+    const op = rows.filter((r) => r.app === "1Password").map((r) => [r.chord, r.action]).sort();
+    assert.deepEqual(op, [["cmd+\\", "autofill"], ["shift+cmd+\\", "show quick access"]]);
+    assert.equal(coverage["1Password"].status, "partial");
+    assert.match(coverage["1Password"].detail, /drift not checked/);
+  });
+
+  it("checks 1Password's settings against the list, defaults included", () => {
+    const home = makeHome({
+      [OP]: readFileSync(path.join(repo, "home/dot_config/keybinds/1password.toml"), "utf8"),
+      // Lock unstored, so 1Password's default shift+cmd+l applies.
+      [OP_SETTINGS]: JSON.stringify({
+        "keybinds.quickAccess": "Shift+CommandOrControl+[\\]\\",
+        "authTags.keybinds.quickAccess": "secret-tag",
+        "security.autolock.minutes": 10,
+      }),
+      ".config/hammerspoon/init.lua": 'hs.hotkey.bind({"cmd", "shift"}, "L", function() end)',
+    });
+    const res = run(home, ["collect"]);
+    assert.doesNotMatch(res.stdout, /secret-tag/);
+    const { rows, coverage } = collect(home);
+    const op = Object.fromEntries(rows.filter((r) => r.app === "1Password").map((r) => [r.action, r.chord]));
+    assert.deepEqual(op, { autofill: "cmd+\\", "show quick access": "shift+cmd+\\", "lock 1Password": "shift+cmd+l" });
+    assert.equal(coverage["1Password"].status, "partial");
+    assert.match(coverage["1Password"].detail, /lock 1Password is shift\+cmd\+l, the list wants none/);
+    const { list } = conflicts(home);
+    assert.deepEqual(list.map((c) => [c.chord, [c.a.app, c.b.app].sort()]), [["shift+cmd+l", ["1Password", "Hammerspoon"]]]);
+  });
+
+  it("matches 1Password once its settings agree with the list", () => {
+    const home = makeHome({
+      [OP]: readFileSync(path.join(repo, "home/dot_config/keybinds/1password.toml"), "utf8"),
+      [OP_SETTINGS]: JSON.stringify({ "keybinds.quickAccess": "Shift+CommandOrControl+[\\]\\", "keybinds.lock": "" }),
+    });
+    const { coverage } = collect(home);
+    assert.equal(coverage["1Password"].status, "scanned");
   });
 
   it("leaves live sources out of the export", () => {

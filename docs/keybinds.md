@@ -96,6 +96,15 @@ Source: `home/dot_local/bin/executable_macos-hotkeys-guard`
 
 ## Global hotkeys
 
+### 1Password
+
+Source: `~/.config/keybinds/1password.toml`
+
+| Chord | Action | Where |
+| --- | --- | --- |
+| `cmd+\` | autofill |  |
+| `shift+cmd+\` | show quick access |  |
+
 ### AeroSpace
 
 Source: `~/.config/aerospace/aerospace.toml`
@@ -246,6 +255,9 @@ Source: `~/.config/tuna/config.toml`
 | `hyper+z` | browse clipboard.history.root |  |
 | `cmd+space +` | New Antinote |  |
 | `cmd+space =` | Antinote |  |
+| `cmd+space 1 1` | open 1Password |  |
+| `cmd+space 1 a` | Autofill |  |
+| `cmd+space 1 q` | Quick Access |  |
 | `cmd+space a m` | Change Mode |  |
 | `cmd+space a r` | Toggle Recording |  |
 | `cmd+space e d` | Dotfiles |  |
@@ -759,6 +771,7 @@ Source: `~/.config/zsh/plugins/k9s.plugin.zsh`, `~/.config/zsh/zshrc.zsh`
 
 - **Karabiner**: scanned. data/karabiner/karabiner.edn
 - **macOS**: scanned. home/dot_local/bin/executable_macos-hotkeys-guard
+- **1Password**: partial. ~/.config/keybinds/1password.toml; 1Password settings not found: drift not checked
 - **Hammerspoon**: scanned. ~/.config/hammerspoon/init.lua
 - **Tuna**: scanned. ~/.config/tuna/config.toml
 - **AeroSpace**: scanned. ~/.config/aerospace/aerospace.toml

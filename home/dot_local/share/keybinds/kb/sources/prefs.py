@@ -34,6 +34,7 @@ LIVE = True
 # Domains a dedicated source already reads.
 SKIP = {
     "com.apple.symbolichotkeys",
+    "com.1password.1password",
     "com.brnbw.Tuna",
     "com.superlogical.rex",
 }
