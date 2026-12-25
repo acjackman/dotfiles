@@ -75,6 +75,21 @@ spoon.WheelOfSeasons:start(
   true
 )
 
+-- {{if has "work" .extras}}
+-- Linear board on the Elgato Prompter. The page and module live in the xo
+-- repo (board/); load them only when that checkout exists.
+local linearBoardModule = HOME .. "/notes/xo/board/hammerspoon.lua"
+if hs.fs.attributes(linearBoardModule) then
+  -- pcall: a broken board must not stop the rest of this config.
+  local ok, res = pcall(function() return dofile(linearBoardModule).start() end)
+  if ok then
+    linearBoard = res
+  else
+    log.ef("linear board failed to load: %s", res)
+  end
+end
+-- {{end}}
+
 --
 hs.loadSpoon("RecursiveBinder")
 
