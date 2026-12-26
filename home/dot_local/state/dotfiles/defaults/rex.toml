@@ -33,7 +33,7 @@ domain = "com.superlogical.rex"
 "Workspace.paneDensity" = "compact"
 "Workspace.notificationPosition" = "bottom-center"
 "Workspace.floatingTaskbarCorner" = { unset = true }
-"Workspace.showsWindowOnLaunch" = { unset = true }
+"Workspace.showsWindowOnLaunch" = false
 "Workspace.activityGrouping" = "priority"
 
 # Terminal
