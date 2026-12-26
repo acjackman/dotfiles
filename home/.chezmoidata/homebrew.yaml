@@ -21,6 +21,7 @@ homebrew:
   trusted_taps:
     base:
       - alienxp03/tap
+      - ardia-browser/tap
       - boringbar/chest
       - caarlos0/tap
       - derailed/k9s

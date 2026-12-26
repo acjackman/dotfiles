@@ -19,6 +19,7 @@ tap "umputun/apps"
 tap "xykong/tap"
 tap "yakitrak/yakitrak"
 tap "boringbar/chest", "https://github.com/boringbar/chest"
+tap "ardia-browser/tap"
 
 ######################################
 # Installers
@@ -158,6 +159,7 @@ cask "finicky"
 cask "firefox"
 cask "google-chrome"
 cask "brave-browser"
+cask "ardia-browser/tap/ardia"         # Arc-style browser; CLI drives it from agents
 
 # files
 brew "yazi"
