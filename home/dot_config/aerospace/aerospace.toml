@@ -288,7 +288,8 @@ run = 'move-node-to-workspace T'
 
 [[on-window-detected]]
 if.app-id = 'com.superlogical.rex'
-run = 'move-node-to-workspace T'
+# Rex's first window can open floating since it stopped showing one on launch
+run = ['layout tiling', 'move-node-to-workspace T']
 
 # [[on-window-detected]]
 # if.app-name-regex-substring = "^Cursor$"
