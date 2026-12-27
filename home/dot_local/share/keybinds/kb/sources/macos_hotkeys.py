@@ -23,7 +23,6 @@ DEFAULTS: dict[int, tuple[str | None, str]] = {
     33: ("ctrl+down", "Mission Control: app windows"),
     34: (None, "Show Desktop"),
     35: (None, "Dashboard"),
-    44: (None, "Show Help menu"),
     60: ("ctrl+space", "Select previous input source"),
     28: ("shift+cmd+3", "Save screen to file"),
     29: ("ctrl+shift+cmd+3", "Copy screen"),
@@ -40,6 +39,7 @@ DEFAULTS: dict[int, tuple[str | None, str]] = {
     175: (None, "Show Notification Center"),
     179: ("ctrl+cmd+space", "Emoji & Symbols"),
     184: ("shift+cmd+5", "Screenshot and recording options"),
+    98: ("shift+cmd+/", "Show Help menu"),
 }
 
 # Every entry disables its id; group 1 is the id, 2-4 the optional binding.

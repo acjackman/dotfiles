@@ -22,7 +22,7 @@ hotkeys=(
   "33"                    # App Exposé                  (ctrl+down)
   "34"                    # Show Desktop
   "35"                    # Dashboard
-  "44"                    # Show Help menu
+  "98"                    # Show Help menu              (cmd+shift+/)
   # Spaces: AeroSpace handles these.
   "79 65535 123 8650752"  # Move to Space Left          (ctrl+left)
   "81 65535 124 8650752"  # Move to Space Right         (ctrl+right)

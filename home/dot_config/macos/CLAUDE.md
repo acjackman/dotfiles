@@ -55,7 +55,6 @@ Common combinations seen in this script:
 | 33 | ctrl+↓ | Mission Control: App Exposé |
 | 34 | — | Show Desktop |
 | 35 | — | Dashboard |
-| 44 | — | Show Help menu |
 | 60 | ctrl+space | Select previous input source |
 | 61 | opt+ctrl+space | Select next input source |
 | 64 | cmd+space | Show Spotlight search |
@@ -72,6 +71,7 @@ Common combinations seen in this script:
 | 30 | cmd+shift+4 | Save area to file |
 | 31 | ctrl+cmd+shift+4 | Copy area |
 | 184 | cmd+shift+5 | Screenshot capture menu |
+| 98 | cmd+shift+/ | Show Help menu |
 
 A fuller community-maintained reference lives at [rderik's macOS hotkey list](https://gist.github.com/rderik/8003d8f02f4569e44dc0bb22a30be6f8).
 

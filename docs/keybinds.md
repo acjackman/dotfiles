@@ -87,12 +87,12 @@ Source: `home/dot_local/bin/executable_macos-hotkeys-guard`
 | `ctrl+shift+cmd+4` | Copy area | **disabled** |
 | `ctrl+space` | Select previous input source | **disabled** |
 | `ctrl+up` | Mission Control: all windows | **disabled** |
+| `shift+cmd+/` | Show Help menu | **disabled** |
 | `shift+cmd+3` | Save screen to file | **disabled** |
 | `shift+cmd+4` | Save area to file | **disabled** |
 | `shift+cmd+5` | Screenshot and recording options | **disabled** |
 | `(none: id 34)` | Show Desktop | **disabled** |
 | `(none: id 35)` | Dashboard | **disabled** |
-| `(none: id 44)` | Show Help menu | **disabled** |
 
 ## Global hotkeys
 
