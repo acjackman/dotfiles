@@ -9,9 +9,10 @@ WORKSPACE="N"
 DIR="$HOME/notes/{{ if has "moov" .extras }}moov{{ else }}brain{{ end }}"
 TITLE="notes: "
 
+# Match on app name: started from the CLI, Neovide has no bundle ID in AeroSpace.
 notes_window() {
-    aerospace list-windows --all --format '%{window-id}%{tab}%{app-bundle-id}%{tab}%{window-title}' 2>/dev/null \
-        | awk -F '\t' -v title="$TITLE" '$2 == "com.neovide.neovide" && index($3, title) == 1 && !id { id = $1 } END { print id }'
+    aerospace list-windows --all --format '%{window-id}%{tab}%{app-name}%{tab}%{window-title}' 2>/dev/null \
+        | awk -F '\t' -v title="$TITLE" 'tolower($2) == "neovide" && index($3, title) == 1 && !id { id = $1 } END { print id }'
 }
 
 show() {
