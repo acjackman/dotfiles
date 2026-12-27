@@ -223,7 +223,7 @@ Source: `~/.config/hammerspoon/init.lua`
 | `f19+c` | send hyper+c |  |
 | `f19+d` | launch Drafts |  |
 | `f19+down` | hs.osascript.applescript |  |
-| `f19+e` | launch T3 Code (Beta) |  |
+| `f19+e` | launch T3 Code (Nightly) |  |
 | `f19+f` | launch Finder |  |
 | `f19+h` | send hyper+h |  |
 | `f19+k` | send hyper+k |  |
