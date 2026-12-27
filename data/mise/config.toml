@@ -29,6 +29,12 @@ sops = "latest"
 prek = "latest"
 opencode = "latest"
 
+# Neovim uses these ahead of Mason's copies, so they need a global version
+# (see home/dot_config/nvim/CLAUDE.md)
+golangci-lint = "latest"
+stylua = "latest"
+tree-sitter = "latest"
+
 # Cargo packages
 "cargo:cargo-update" = "latest"
 "cargo:claude-tmux" = "latest"
