@@ -45,16 +45,17 @@ hotkeys=(
 plist=$(defaults export "$domain" - 2>/dev/null) || exit 0
 
 changed=()
+# Values are XML so they keep their types ({enabled = 0;} would store strings).
 for entry in "${hotkeys[@]}"; do
   read -r id char code mod <<<"$entry"
   enabled=$(plutil -extract "AppleSymbolicHotKeys.$id.enabled" raw -o - - <<<"$plist" 2>/dev/null || echo missing)
-  case "$enabled" in
-    0 | false) continue ;;
-  esac
+  # Only a real boolean counts as off: raw output is "false" for <false/>, but
+  # "0" for the string an old-style plist value stores, which macOS 27.3 ignores.
+  [[ "$enabled" == false ]] && continue
   if [[ -n "${mod:-}" ]]; then
-    value="{enabled = 0; value = { parameters = ($char, $code, $mod); type = standard; }; }"
+    value="<dict><key>enabled</key><false/><key>value</key><dict><key>parameters</key><array><integer>$char</integer><integer>$code</integer><integer>$mod</integer></array><key>type</key><string>standard</string></dict></dict>"
   else
-    value="{enabled = 0;}"
+    value="<dict><key>enabled</key><false/></dict>"
   fi
   defaults write "$domain" AppleSymbolicHotKeys -dict-add "$id" "$value"
   changed+=("$id")
