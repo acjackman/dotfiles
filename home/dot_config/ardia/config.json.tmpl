@@ -1,0 +1,27 @@
+{{- $laptop := eq (includeTemplate "chassisType" .) "laptop" -}}
+{
+  "$schema": "./config.schema.json",
+  "theme": null,
+  "settings": {
+    "searchEngine": "kagi",
+    "autoHideTabs": true,
+    "borderlessMode": true,
+    "pageFrame": 1,
+    "adaptiveDarkMode": true,
+    "fadeUnloadedTabs": true,
+    "strikeSleepingTabs": false,
+    "shortcuts": {
+      "toggleSidebar": "cmd+shift+s"
+    },
+    "memorySaver": true,
+    "loadProfilesWhenOpened": true,
+{{- if $laptop }}
+    "memorySaverMode": "balanced",
+    "unloadProfilesAfter": "15m",
+    "batterySaverWhen": "unplugged"
+{{- else }}
+    "memorySaverMode": "moderate",
+    "unloadProfilesAfter": "1h"
+{{- end }}
+  }
+}

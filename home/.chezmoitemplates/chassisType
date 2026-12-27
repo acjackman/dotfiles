@@ -1,12 +1,13 @@
+{{- /* Prints "laptop" or "desktop" (on linux, hostnamectl's chassis). Use: includeTemplate "chassisType" . */ -}}
 {{- $chassisType := "desktop" }}
 {{- if eq .chezmoi.os "darwin" }}
-{{-   if contains "MacBook" (output "sysctl" "-n" "hw.model") }}
+{{- /* hw.model is MacNN,N on Apple Silicon laptops too; the marketing name isn't */ -}}
+{{-   if contains "MacBook" (output "system_profiler" "SPHardwareDataType") }}
 {{-     $chassisType = "laptop" }}
-{{-   else }}
-{{-     $chassisType = "desktop" }}
 {{-   end }}
 {{- else if eq .chezmoi.os "linux" }}
 {{-   $chassisType = (output "hostnamectl" "--json=short" | mustFromJson).Chassis }}
 {{- else if eq .chezmoi.os "windows" }}
 {{-   $chassisType = (output "powershell.exe" "-NoProfile" "-NonInteractive" "-Command" "if ((Get-CimInstance -Class Win32_Battery | Measure-Object).Count -gt 0) { Write-Output 'laptop' } else { Write-Output 'desktop' }") | trim }}
 {{- end }}
+{{- $chassisType -}}
