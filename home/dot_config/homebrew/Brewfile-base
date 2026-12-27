@@ -128,7 +128,7 @@ brew "noti"
 
 # Data Tools:
 brew "jq"
-brew "noahgorstein/tap/jqp"
+brew "jqp"
 brew "yq"
 brew "yj"
 cask "tad"  # CSV + sqlite + duckdb viewer
@@ -177,7 +177,7 @@ cask "1password-cli"
 
 # Doucmentation
 cask "dash" # Offline Documentation
-brew "yakitrak/yakitrak/obsidian-cli"
+brew "yakitrak/yakitrak/notesmd-cli"
 
 # Maintenance
 brew "topgrade"
