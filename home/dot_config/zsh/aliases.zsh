@@ -149,3 +149,6 @@ alias notes="tat notes"
 alias ,jc="pushd ~/.local/share/chezmoi > /dev/null"
 alias ,jcl="pushd ~/.local/share/chezmoi-local > /dev/null"
 alias ,jn="pushd ~/notes > /dev/null"
+
+# Browse a folder in Tuna: `,tb` for the current directory, `,tb <path>` for another
+function ,tb() { tuna browse "${${1:-.}:a}" }
