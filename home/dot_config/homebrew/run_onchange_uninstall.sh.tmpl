@@ -37,6 +37,15 @@ uninstall_cask "arc"
 # Contexts replaced by the AeroSpace window picker in Tuna (cmd+space w w), 2026-12.
 uninstall_cask "contexts"
 
+# Maestral (Dropbox client) — unmaintained since 2026-06; Dropbox no longer syncs
+# to any machine. Stop the daemon and drop its login item first, so neither
+# outlives the app. ~/Dropbox stays on disk.
+if brew list --cask maestral >/dev/null 2>&1; then
+  rm -f "$HOME/Library/LaunchAgents/com.samschott.maestral.maestral.plist"
+  maestral stop || true
+fi
+uninstall_cask "maestral"
+
 {{ if not (has "moov" .extras) -}}
 # The Cursor editor (cask grok-build-app, renamed from cursor) is moov-only
 # (Brewfile-moov). Elsewhere T3 Code drives the Grok Build CLI instead
