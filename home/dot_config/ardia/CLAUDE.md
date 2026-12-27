@@ -10,6 +10,15 @@ Ardia (browser, `ardia-browser/tap/ardia` in `Brewfile-base`) reads `~/.config/a
 
 Anything added through the CLI to the deployed copy shows up in `chezmoi diff`/`status`.
 
+## Link routing (Air Traffic Control)
+
+`run_after_sync-ardia-routes.py.tmpl` syncs `[data.ardia_routes]` from the **machine-local** chezmoi config (`"<profile name>" = ["host", ...]`) into Ardia's routing rules, which live in its data dir, not `config.json`. Each listed profile is created if missing; the script owns that profile's any-app `site` rules (adds missing, removes unlisted) and leaves other rules alone. Dropping a profile from the data leaves its rules in place: remove them with `ardia call airTraffic.removeRule`. It needs Ardia running (skips with a notice otherwise; re-apply `~/.config/ardia`).
+
+- **Extensions:** a new profile starts with only Ardia's built-in uBlock Origin. The script installs and pins `EXTENSIONS` (1Password) in every routed profile. Ardia has no silent install: it opens the Web Store page and you click Add, so a missing one reopens on each apply until it's there.
+- **The host lists are private** (which banks you use, say): keep them out of the repo, and don't print them. The script reports counts only. Don't `chezmoi cat` the script.
+- **Profiles, not containers:** rules can't target a container yet ([#17578](https://github.com/ardia-browser/ardia/issues/17578)), so separate sign-ins that need routing get their own profile.
+- Rules are built for links from other apps (Finicky included). Routing links clicked and addresses typed inside Ardia is still an open request ([#2012](https://github.com/ardia-browser/ardia/issues/2012)), so test before relying on it there.
+
 ## Not tracked as diffs
 
 New files in `themes/` or `plugins/` do **not** show in `chezmoi diff`, since chezmoi ignores unmanaged files. Check with `chezmoi unmanaged ~/.config/ardia` and `chezmoi add` what should be kept (a theme as `themes/<name>.json`, one of your own plugins as `plugins/<name>/`). Don't make these dirs (or `ardia/`) `exact_`: apply would delete anything not in the source without asking, including `plugins/cli/`.

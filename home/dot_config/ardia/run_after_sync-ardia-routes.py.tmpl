@@ -1,0 +1,83 @@
+{{ if and (eq .chezmoi.os "darwin") (get . "ardia_routes") -}}
+#!/usr/bin/env python3
+# Sync Ardia's Air Traffic Control site rules from [data.ardia_routes] in the
+# machine-local chezmoi config: profile name -> hosts whose links open there.
+#
+# Ardia keeps these rules in its own data dir, not config.json, so they go in
+# through its control socket. For each listed profile (created if missing) it
+# owns the rules that send any app's links for one site to that profile: adds
+# the missing ones, removes the ones no longer listed, leaves every other rule
+# alone. Runs on every apply (run_after_) so it catches up after Ardia was
+# closed. Prints counts only: the hosts are private, and kept out of the repo.
+# Rules target profiles, not containers: Ardia can't route to a container yet
+# (ardia-browser/ardia#17578).
+import json
+import shutil
+import subprocess
+import sys
+
+ROUTES = json.loads(r'''{{ .ardia_routes | toJson }}''')
+# Chrome Web Store id -> name: installed and pinned in every routed profile,
+# since a new profile starts with only Ardia's built-in uBlock Origin. Install
+# opens the store page for the user to click Add (Ardia offers no silent
+# install), so a missing one prompts again on each apply until added.
+EXTENSIONS = {"aeblfdkhhhdcdjpifhhbdiojplfjncoa": "1Password"}
+
+
+def call(method, params=None):
+    r = subprocess.run(
+        ["ardia", "call", method, "--params", json.dumps(params or {}), "--json", "--timeout", "10"],
+        capture_output=True, text=True,
+    )
+    if r.returncode != 0:
+        raise RuntimeError(f"{method} failed (exit {r.returncode})")
+    return json.loads(r.stdout)
+
+
+if not shutil.which("ardia"):
+    sys.exit(0)
+
+try:
+    profiles = {p["name"]: p["id"] for p in call("profiles.list")}
+except RuntimeError:
+    print("ardia routes: Ardia not reachable, skipped (re-apply ~/.config/ardia with it running)")
+    sys.exit(0)
+
+failed = False
+for name, hosts in ROUTES.items():
+    try:
+        if name not in profiles:
+            profiles[name] = call("profiles.create", {"name": name})["id"]
+            print(f"ardia routes: created profile {name}")
+        pid = profiles[name]
+        want = {h.strip().lower() for h in hosts if h.strip()}
+        owned = {}
+        for rule in call("airTraffic.rules")["rules"]:
+            when = rule.get("when") or {}
+            if rule.get("profileId") == pid and rule.get("from") is None and when.get("kind") == "site":
+                owned.setdefault(when.get("host", "").lower(), []).append(rule["id"])
+        removed = 0
+        for host, ids in owned.items():
+            # Drop rules for hosts no longer listed, and duplicates of listed ones.
+            for rid in ids if host not in want else ids[1:]:
+                call("airTraffic.removeRule", {"id": rid})
+                removed += 1
+        added = 0
+        for host in sorted(want - owned.keys()):
+            call("airTraffic.addRule", {"when": {"kind": "site", "host": host}, "profile": pid, "open": "tab"})
+            added += 1
+        if added or removed:
+            print(f"ardia routes: {name}: +{added} -{removed} ({len(want)} sites)")
+        have = {e["id"]: e for e in call("extensions.list", {"profile": pid})}
+        for ext_id, ext_name in EXTENSIONS.items():
+            if ext_id not in have:
+                call("extensions.install", {"profile": pid, "webStore": ext_id})
+                print(f"ardia routes: {name}: opened the store page for {ext_name}, click Add to finish")
+            elif not have[ext_id].get("pinned"):
+                call("extensions.setPinned", {"profile": pid, "id": ext_id, "pinned": True})
+    except (RuntimeError, KeyError, ValueError) as e:
+        print(f"ardia routes: {name}: {e}", file=sys.stderr)
+        failed = True
+
+sys.exit(1 if failed else 0)
+{{ end -}}

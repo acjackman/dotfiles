@@ -65,5 +65,16 @@
 {{- end }}
 {{- end }}
 
+{{- if hasKey . "ardia_routes" }}
+
+# Ardia link routing: profile name -> sites whose links from other apps open
+# in that profile, e.g. "Banking" = ["example-bank.com"]. Machine-local, kept
+# across re-init, never committed. Synced by ~/.config/ardia's run_after_ script.
+[data.ardia_routes]
+{{- range $profile, $hosts := .ardia_routes }}
+    {{ $profile | quote }} = {{ $hosts | toToml }}
+{{- end }}
+{{- end }}
+
 [hooks.read-source-state.pre]
     command = ".local/share/chezmoi/.chezmoi-hooks/read-source-state-pre.sh"
