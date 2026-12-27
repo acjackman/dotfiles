@@ -21,6 +21,7 @@ import shutil
 import subprocess
 import tomllib
 from pathlib import Path
+from xml.parsers.expat import ExpatError
 from typing import Any
 
 from .. import decoders
@@ -58,10 +59,24 @@ def app_dirs(home: Path) -> list[Path]:
 HELPERS = ("Contents/Library/LoginItems", "Contents/Helpers", "Contents/Library/Helpers")
 
 
+def _load_plist(data: bytes) -> object | None:
+    """Parsed plist, or None for one plistlib can't read.
+
+    Malformed XML raises ExpatError, and a date outside plistlib's pattern
+    (a negative year in some apps' exported prefs) AttributeError.
+    """
+    try:
+        return plistlib.loads(data)
+    except (plistlib.InvalidFileException, ValueError, ExpatError, AttributeError, OverflowError):
+        return None
+
+
 def _bundle(app: Path) -> tuple[str | None, str]:
     try:
-        info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
-    except (OSError, plistlib.InvalidFileException, ValueError):
+        info = _load_plist((app / "Contents/Info.plist").read_bytes())
+    except OSError:
+        return None, app.stem
+    if not isinstance(info, dict):
         return None, app.stem
     return info.get("CFBundleIdentifier"), info.get("CFBundleDisplayName") or info.get("CFBundleName") or app.stem
 
@@ -86,8 +101,8 @@ def _via_cfprefsd(domain: str) -> dict | None:
     """A sandboxed app's prefs: its container is closed to other apps, cfprefsd isn't."""
     try:
         res = subprocess.run(["defaults", "export", domain, "-"], capture_output=True, timeout=10, check=False)
-        data = plistlib.loads(res.stdout) if res.returncode == 0 else None
-    except (OSError, subprocess.TimeoutExpired, plistlib.InvalidFileException, ValueError):
+        data = _load_plist(res.stdout) if res.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired):
         return None
     return data if isinstance(data, dict) and data else None
 
@@ -175,8 +190,8 @@ def collect(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Cover
         f = direct.get(domain)
         if f is not None:
             try:
-                data = plistlib.loads(f.read_bytes())
-            except (OSError, plistlib.InvalidFileException, ValueError):
+                data = _load_plist(f.read_bytes())
+            except OSError:
                 continue
             where = f"~/{PREFS}/{f.name}"
         elif live_user and shutil.which("defaults"):

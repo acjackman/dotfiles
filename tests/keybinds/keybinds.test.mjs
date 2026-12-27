@@ -413,6 +413,9 @@ describe("live sources", () => {
     const apps = makeHome({
       "Example.app/Contents/Info.plist": plist({ CFBundleIdentifier: "com.example.app", CFBundleName: "Example" }),
       "CleanShot X.app/Contents/Info.plist": plist({ CFBundleIdentifier: "pl.maketheweb.cleanshotx", CFBundleName: "CleanShot X" }),
+      // A bundle whose Info.plist isn't well-formed XML is skipped, not fatal.
+      "BadDate.app/Contents/Info.plist": plist({ CFBundleIdentifier: "com.example.baddate", CFBundleName: "BadDate" }),
+      "Broken.app/Contents/Info.plist": '<?xml version="1.0"?>\n<plist><dict><key>A&B</key></dict></plist>\n',
     });
     const home = makeHome({
       "Library/Preferences/com.example.app.plist": plist({
@@ -421,6 +424,8 @@ describe("live sources", () => {
         licenseKey: "AAAA-BBBB-CCCC",
         count: 42,
       }),
+      // A date plistlib can't parse makes the domain unreadable, not fatal.
+      "Library/Preferences/com.example.baddate.plist": '<?xml version="1.0"?>\n<plist><dict><key>d</key><date>-0001-01-01T00:00:00Z</date></dict></plist>\n',
       "Library/Preferences/com.removed.app.plist": plist({ KeyboardShortcuts_x: '{"carbonKeyCode":40,"carbonModifiers":256}' }),
       "Library/Preferences/pl.maketheweb.cleanshotx.plist": plist({
         LAVAtakeArea: Buffer.from('{"carbonModifiers":768,"carbonKey":21}'),
