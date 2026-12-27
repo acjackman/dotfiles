@@ -324,14 +324,213 @@ label = 'UI Tweaks'
                         type = 'savedCommand'
 
 [[comboMode.bindings]]
+key = 'space'
+label = 'Search'
+
+    [comboMode.bindings.destination]
+    type = 'route'
+
+        [comboMode.bindings.destination.route]
+        type = 'search'
+
+[[comboMode.bindings]]
 key = 'a'
-label = 'SuperWhisper'
+label = 'Applications'
+
+    [comboMode.bindings.destination]
+    type = 'command'
+
+        [comboMode.bindings.destination.command]
+        actionIdentifier = 'tuna.common-actions/browse'
+        behavior = 'run'
+        presentation = 'automatic'
+        subjectIdentifiers = [ 'tuna.applications/applications.browse' ]
+        type = 'savedCommand'
+
+[[comboMode.bindings]]
+key = 'f'
+label = 'Files'
 
     [comboMode.bindings.destination]
     type = 'group'
 
         [[comboMode.bindings.destination.bindings]]
-        key = 'r'
+        key = 'f'
+        label = 'Finder'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/run-text-as-shell-command'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'text:open -a Finder' ]
+                type = 'savedCommand'
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'a'
+        label = 'Applications'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/browse'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'path:/Applications' ]
+                type = 'savedCommand'
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'b'
+        label = 'Box'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/browse'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'path:/Volumes/box' ]
+                type = 'savedCommand'
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'c'
+        label = 'Code'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/browse'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'path:{{ .chezmoi.homeDir }}/dev' ]
+                type = 'savedCommand'
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'd'
+        label = 'Dump'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/browse'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'path:{{ .chezmoi.homeDir }}/dump' ]
+                type = 'savedCommand'
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'e'
+        label = 'Efforts'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/browse'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'path:{{ .chezmoi.homeDir }}/efforts' ]
+                type = 'savedCommand'
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'h'
+        label = 'Home'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/browse'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'path:{{ .chezmoi.homeDir }}' ]
+                type = 'savedCommand'
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'i'
+        label = 'iCloud Drive'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/browse'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'path:{{ .chezmoi.homeDir }}/Library/Mobile Documents/com~apple~CloudDocs' ]
+                type = 'savedCommand'
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'l'
+        label = 'Downloads'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/browse'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'path:{{ .chezmoi.homeDir }}/Downloads' ]
+                type = 'savedCommand'
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'm'
+        label = 'Media'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/browse'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'path:/Volumes/media' ]
+                type = 'savedCommand'
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'n'
+        label = 'Notes'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/browse'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'path:{{ .chezmoi.homeDir }}/notes' ]
+                type = 'savedCommand'
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'o'
+        label = 'Documents'
+
+            [comboMode.bindings.destination.bindings.destination]
+            type = 'command'
+
+                [comboMode.bindings.destination.bindings.destination.command]
+                actionIdentifier = 'tuna.common-actions/browse'
+                behavior = 'run'
+                presentation = 'automatic'
+                subjectIdentifiers = [ 'path:{{ .chezmoi.homeDir }}/Documents' ]
+                type = 'savedCommand'
+
+[[comboMode.bindings]]
+key = 'v'
+label = 'Voice'
+
+    [comboMode.bindings.destination]
+    type = 'group'
+
+        [[comboMode.bindings.destination.bindings]]
+        key = 'v'
         label = 'Toggle Recording'
 
             [comboMode.bindings.destination.bindings.destination]
@@ -416,9 +615,9 @@ label = 'Brain'
     type = 'group'
 
         [[comboMode.bindings.destination.bindings]]
-        iconPath = '/Applications/Alacritty.app'
+        iconPath = '/Applications/Neovide.app'
         key = 't'
-        label = 'Terminal'
+        label = 'Neovide'
 
             [comboMode.bindings.destination.bindings.destination]
             type = 'command'

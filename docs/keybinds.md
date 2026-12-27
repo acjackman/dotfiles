@@ -255,17 +255,29 @@ Source: `~/.config/tuna/config.toml`
 | `hyper+z` | browse clipboard.history.root |  |
 | `cmd+space +` | New Antinote |  |
 | `cmd+space =` | Antinote |  |
+| `cmd+space a` | Applications |  |
+| `cmd+space space` | Search |  |
 | `cmd+space 1 1` | open 1Password |  |
 | `cmd+space 1 a` | Autofill |  |
 | `cmd+space 1 q` | Quick Access |  |
-| `cmd+space a m` | Change Mode |  |
-| `cmd+space a r` | Toggle Recording |  |
 | `cmd+space e d` | Dotfiles |  |
 | `cmd+space e e` | open T3 Code (Nightly) |  |
 | `cmd+space e i` | Infra | *moov only* |
 | `cmd+space e n` | New Thread |  |
 | `cmd+space e return` | Brain | *moov only* |
 | `cmd+space e space` | XO | *moov only* |
+| `cmd+space f a` | Applications |  |
+| `cmd+space f b` | Box |  |
+| `cmd+space f c` | Code |  |
+| `cmd+space f d` | Dump |  |
+| `cmd+space f e` | Efforts |  |
+| `cmd+space f f` | Finder |  |
+| `cmd+space f h` | Home |  |
+| `cmd+space f i` | iCloud Drive |  |
+| `cmd+space f l` | Downloads |  |
+| `cmd+space f m` | Media |  |
+| `cmd+space f n` | Notes |  |
+| `cmd+space f o` | Documents |  |
 | `cmd+space o e` | open Mail |  |
 | `cmd+space o i` | open Music |  |
 | `cmd+space o m` | open Messages |  |
@@ -275,7 +287,7 @@ Source: `~/.config/tuna/config.toml`
 | `cmd+space r b` | open Brave Browser |  |
 | `cmd+space r c` | open Google Chrome |  |
 | `cmd+space r s` | open Safari |  |
-| `cmd+space return t` | Terminal |  |
+| `cmd+space return t` | Neovide |  |
 | `cmd+space t d` | Dotfiles Session |  |
 | `cmd+space t i` | Infra Session | *moov only* |
 | `cmd+space t n` | New Rex Window |  |
@@ -286,6 +298,8 @@ Source: `~/.config/tuna/config.toml`
 | `cmd+space u d` | Toggle Dark Mode |  |
 | `cmd+space u p` | Toggle DeskPad |  |
 | `cmd+space u w` | Rotate Wallpapers |  |
+| `cmd+space v m` | Change Mode |  |
+| `cmd+space v v` | Toggle Recording |  |
 | `cmd+space w b` | Balance Sizes |  |
 | `cmd+space w c` | Reload Config |  |
 | `cmd+space w f` | Toggle Float |  |

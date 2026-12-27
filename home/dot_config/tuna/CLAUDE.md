@@ -32,6 +32,16 @@ the project if T3 has none). `e e` activates T3, `e n` opens a draft with no
 project. Add a project in the data file, not here. Keys stay semantic across
 groups: `d` dotfiles, `i` infra, `enter` brain, `space` XO, `n` new.
 
+## Search, apps and files keys
+
+- `space` opens Tuna's search through a `route` destination (`type = 'search'`),
+  same as the activate hotkey.
+- `a` browses all installed apps: `tuna.common-actions/browse` on
+  `tuna.applications/applications.browse`.
+- `f <key>` browses a folder: `tuna.common-actions/browse` on a `path:<absolute path>`
+  subject. `f b`/`f m` need the box/media shares mounted.
+- `v` is voice (SuperWhisper): `v v` records, `v m` changes mode.
+
 ## Per-machine manual setup
 
 A few pieces of state aren't reachable from dotfiles. Do these once on every

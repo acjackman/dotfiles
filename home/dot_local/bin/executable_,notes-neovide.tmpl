@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Open the brain notes (~/notes/moov on moov machines, else ~/notes/brain) in
+# Neovide on AeroSpace workspace N, or focus the window that already has
+# them. The window is recognised by the title prefix set here.
+
+set -euo pipefail
+
+WORKSPACE="N"
+DIR="$HOME/notes/{{ if has "moov" .extras }}moov{{ else }}brain{{ end }}"
+TITLE="notes: "
+
+notes_window() {
+    aerospace list-windows --all --format '%{window-id}%{tab}%{app-bundle-id}%{tab}%{window-title}' 2>/dev/null \
+        | awk -F '\t' -v title="$TITLE" '$2 == "com.neovide.neovide" && index($3, title) == 1 && !id { id = $1 } END { print id }'
+}
+
+show() {
+    aerospace move-node-to-workspace "$WORKSPACE" --window-id "$1"
+    aerospace focus --window-id "$1"
+}
+
+window_id=$(notes_window)
+if [[ -n "$window_id" ]]; then
+    show "$window_id"
+    exit 0
+fi
+
+# Switch to workspace N first so the window appears there directly
+aerospace workspace "$WORKSPACE"
+
+cd "$DIR"
+nohup neovide -- -c "set title titlestring=${TITLE// /\\ }%t" >/dev/null 2>&1 &
+
+# Wait for the window to appear, then move it to workspace N
+for _ in $(seq 1 50); do
+    sleep 0.2
+    window_id=$(notes_window)
+    if [[ -n "$window_id" ]]; then
+        show "$window_id"
+        exit 0
+    fi
+done
+
+echo "Warning: timed out waiting for the Neovide window to appear" >&2
+exit 1

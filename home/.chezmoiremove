@@ -181,3 +181,5 @@ Library/LaunchAgents/com.acjackman.herdr-update.plist
 .local/bin/arc
 # private_ssh deployed to ~/ssh by mistake; now private_dot_ssh (2026-12)
 ssh
+# notes launcher moved from Alacritty to Neovide (2026-12)
+.local/bin/,notes-alacritty

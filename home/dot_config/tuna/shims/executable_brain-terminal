@@ -1,2 +1,2 @@
 #!/bin/zsh -l
-exec ,notes-alacritty
+exec ,notes-neovide
