@@ -1,0 +1,7 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+# Warn (never fix) when Slack's menu bar icon or Slackbot Mini shortcut is on.
+# Both are Slack account prefs that a local write can't hold, so the fix is in
+# Slack's UI; see .chezmoi-hooks/slack-settings.py at the repo root.
+exec python3 -I "$CHEZMOI_SOURCE_DIR/../.chezmoi-hooks/slack-settings.py"
+{{ end -}}

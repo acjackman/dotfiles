@@ -492,11 +492,31 @@ describe("live sources", () => {
     assert.equal(coverage["1Password"].status, "scanned");
   });
 
+  it("reads Slack's Slackbot Mini shortcut from its newest log line", () => {
+    const SLACK_LOG = "Library/Application Support/Slack/logs/default/webapp-console.log";
+    const line = (pref) => `info: [SLACKBOTMINI:SHORTCUT] Syncing OS shortcuts {"source":"boot","shortcutPref":"${pref}"} \n`;
+    const home = makeHome({
+      [SLACK_LOG]: line("none") + line("cmdShiftO"),
+      ".config/hammerspoon/init.lua": 'hs.hotkey.bind({"cmd", "shift"}, "O", function() end)',
+    });
+    const { rows, coverage } = collect(home);
+    const slack = rows.filter((r) => r.app === "Slack");
+    assert.deepEqual(slack.map((r) => [r.chord, r.action, r.layer]), [["shift+cmd+o", "open Slackbot Mini", "global"]]);
+    assert.equal(coverage.Slack.status, "scanned");
+    const { list } = conflicts(home);
+    assert.deepEqual(list.map((c) => [c.chord, [c.a.app, c.b.app].sort()]), [["shift+cmd+o", ["Hammerspoon", "Slack"]]]);
+
+    writeFileSync(path.join(home, SLACK_LOG), line("cmdShiftO") + line("none"));
+    assert.equal(collect(home).rows.some((r) => r.app === "Slack"), false);
+    writeFileSync(path.join(home, SLACK_LOG), line("ctrlCtrl"));
+    assert.match(collect(home).coverage.Slack.detail, /double-press Control/);
+  });
+
   it("leaves live sources out of the export", () => {
     const home = makeHome({ [SYM]: plist({ AppleSymbolicHotKeys: {} }), [TUNA]: "" });
     const res = spawnSync("python3", ["-I", cli, "export", "--repo", "none", "--context", `base=${home}`], { encoding: "utf8" });
     assert.equal(res.stderr, "");
-    assert.doesNotMatch(res.stdout, /macOS live|App prefs/);
+    assert.doesNotMatch(res.stdout, /macOS live|App prefs|Slackbot/);
   });
 
   it("prints what changed since the last check", () => {
