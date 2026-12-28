@@ -40,6 +40,10 @@ hotkeys=(
   "30 52 21 1179648"      # Save area to file           (cmd+shift+4)
   "31 52 21 1441792"      # Copy area                   (ctrl+cmd+shift+4)
   "184 53 23 1179648"     # Screenshot options          (cmd+shift+5)
+  # Ask Siri (macOS 27, Settings > Keyboard > Screenshots): on by default,
+  # and absent from the plist until first changed. cmd+shift+space is Homerow's.
+  "261 54 22 1179648"     # Ask Siri about selected area (cmd+shift+6)
+  "263 32 49 1179648"     # Ask Siri about active window (cmd+shift+space)
 )
 
 plist=$(defaults export "$domain" - 2>/dev/null) || exit 0

@@ -71,6 +71,8 @@ Common combinations seen in this script:
 | 30 | cmd+shift+4 | Save area to file |
 | 31 | ctrl+cmd+shift+4 | Copy area |
 | 184 | cmd+shift+5 | Screenshot capture menu |
+| 261 | cmd+shift+6 | Ask Siri about selected area |
+| 263 | cmd+shift+space | Ask Siri about active window |
 | 98 | cmd+shift+/ | Show Help menu |
 
 A fuller community-maintained reference lives at [rderik's macOS hotkey list](https://gist.github.com/rderik/8003d8f02f4569e44dc0bb22a30be6f8).
@@ -86,6 +88,12 @@ A fuller community-maintained reference lives at [rderik's macOS hotkey list](ht
    ```
 
 4. Copy the `parameters` tuple into a `hotkeys` entry in the guard.
+
+A shortcut still on its default has no entry in the plist: macOS writes one
+only once it's changed, so `,doctor-keybinds` can't see default-on shortcuts
+(macOS 27's Ask Siri pair, 261/263, was found this way). Toggle it off and on
+in the UI to make it show up, then diff. The guard writes a missing id with its
+pinned binding, so list new ids with their `parameters`.
 
 ## Re-running after macOS upgrades
 
