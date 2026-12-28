@@ -7,6 +7,11 @@ newest such line in its console logs is what Slack registered. ``cmdShiftO``
 is a global cmd+shift+o (fixed in Slack's code); ``ctrlCtrl`` is a
 double-press of Control, which isn't a chord, so it is noted under coverage.
 The Slack settings hook at the repo root warns on apply when either is on.
+
+Slack also grabs a global shift+cmd+space (``toggle_mute``) while you're in a
+huddle, but only when the account pref ``huddles_global_mute`` is on (Slack
+preferences, Audio & video). Nothing local records that pref, so it is only a
+coverage note, shown whenever Slack is installed.
 """
 
 from __future__ import annotations
@@ -22,6 +27,10 @@ LOGS = "Library/Application Support/Slack/logs/default"
 COVERAGE = "Slack"
 LIVE = True
 APP = "Slack"
+HUDDLE = Coverage(
+    "Slack huddle mute", "unsupported",
+    "shift+cmd+space while in a huddle, if the account pref huddles_global_mute is on: not readable, check Slack's Audio & video prefs",
+)
 LINE = re.compile(r"\[SLACKBOTMINI:SHORTCUT\] Syncing OS shortcuts (\{.*\})")
 
 
@@ -48,6 +57,11 @@ def collect(home: Path, repo: Path | None = None) -> tuple[list[Row], list[Cover
     logs = home / LOGS
     if not logs.is_dir():
         return [], [Coverage(COVERAGE, "unavailable", f"~/{LOGS} not found")]
+    rows, coverage = _slackbot_mini(home, logs)
+    return rows, [*coverage, HUDDLE]
+
+
+def _slackbot_mini(home: Path, logs: Path) -> tuple[list[Row], list[Coverage]]:
     got = shortcut_pref(logs)
     if got is None:
         return [], [Coverage(COVERAGE, "partial", "no Slackbot Mini shortcut line in the web app logs yet")]

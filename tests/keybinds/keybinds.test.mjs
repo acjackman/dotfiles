@@ -503,6 +503,8 @@ describe("live sources", () => {
     const slack = rows.filter((r) => r.app === "Slack");
     assert.deepEqual(slack.map((r) => [r.chord, r.action, r.layer]), [["shift+cmd+o", "open Slackbot Mini", "global"]]);
     assert.equal(coverage.Slack.status, "scanned");
+    assert.equal(coverage["Slack huddle mute"].status, "unsupported");
+    assert.match(coverage["Slack huddle mute"].detail, /shift\+cmd\+space/);
     const { list } = conflicts(home);
     assert.deepEqual(list.map((c) => [c.chord, [c.a.app, c.b.app].sort()]), [["shift+cmd+o", ["Hammerspoon", "Slack"]]]);
 
