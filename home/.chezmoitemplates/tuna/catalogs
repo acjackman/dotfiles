@@ -1,6 +1,5 @@
 [catalogs]
 searchPriorities = []
-sortOrders = []
 
     [[catalogs.globalScopes]]
     catalogIdentifier = 'camera-preview.commands'
@@ -13,3 +12,7 @@ sortOrders = []
 
         [catalogs.globalScopes.scope]
         kind = 'none'
+
+    [[catalogs.sortOrders]]
+    catalogIdentifier = 'tuna.clipboard'
+    sortOrder = 'capturedAt.desc'
