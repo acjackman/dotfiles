@@ -21,6 +21,15 @@ Anything added through the CLI to the deployed copy shows up in `chezmoi diff`/`
 - **Profiles, not containers:** rules can't target a container yet ([#17578](https://github.com/ardia-browser/ardia/issues/17578)), so separate sign-ins that need routing get their own profile.
 - Rules are built for links from other apps (Finicky included). Routing links clicked and addresses typed inside Ardia is still an open request ([#2012](https://github.com/ardia-browser/ardia/issues/2012)), so test before relying on it there.
 
+## Google Meet
+
+Meet links still open in a Chrome app window (Finicky → `OpenMeetInChrome.app`, built by `run_onchange_after_install-meet-chrome-handler.sh.tmpl`). The plan is to move them to Meet installed as an Ardia app (File › Install Page as App), with Finicky still choosing where Meet links go. Waiting on (checked 2026-12-29, app 0.2.53):
+
+- [#8344](https://github.com/ardia-browser/ardia/issues/8344): the share button does nothing in an installed app. This is the blocker. Little Ardia windows have the same bug ([#18903](https://github.com/ardia-browser/ardia/issues/18903)); normal tabs share fine.
+- [#6460](https://github.com/ardia-browser/ardia/issues/6460): Meet never connects over a corporate VPN, in any Ardia window. Test a call on the VPN before switching.
+
+Then: install it from the Moov profile, check that opening a meeting URL with the installed app lands in that meeting, and point `meet_app_path` in `dot_config/finicky/extras.json.tmpl` at it.
+
 ## Not tracked as diffs
 
 New files in `themes/` or `plugins/` do **not** show in `chezmoi diff`, since chezmoi ignores unmanaged files. Check with `chezmoi unmanaged ~/.config/ardia` and `chezmoi add` what should be kept (a theme as `themes/<name>.json`, one of your own plugins as `plugins/<name>/`). Don't make these dirs (or `ardia/`) `exact_`: apply would delete anything not in the source without asking, including `plugins/cli/`.
