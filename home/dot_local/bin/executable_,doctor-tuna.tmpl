@@ -64,7 +64,7 @@ fi
 # --- Signal 2: content drift ----------------------------------------------
 # `chezmoi status` rather than a hash baked in at template time: this script
 # runs outside chezmoi, so asking chezmoi directly is both cheaper to keep
-# correct and immune to config.toml.tmpl changing how it assembles fragments.
+# correct and immune to modify_config.toml changing how it compares fragments.
 if ! command -v chezmoi >/dev/null 2>&1; then
   echo "Content: skipped — chezmoi not on PATH."
 elif [[ ! -f "$target" ]]; then
@@ -94,7 +94,7 @@ To re-sync: split the deployed file back into the three fragments at the
 \`[[comboMode.bindings]]\` and \`[hotkeys.\` boundaries, strip regenerated \`id\`
 keys, then bump tuna_synced_version in .chezmoidata.yaml to $installed_version.
 Full procedure — including which ids Tuna persists — in
-dot_config/tuna/CLAUDE.md, "Keeping the fragments drift-free".
+dot_config/tuna/CLAUDE.md, "Order and layout are Tuna's".
 EOF
   exit 1
 fi

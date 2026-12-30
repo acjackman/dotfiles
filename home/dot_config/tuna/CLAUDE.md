@@ -1,18 +1,21 @@
 # Tuna Config
 
 Tuna (https://tunaformac.com) reads `~/.config/tuna/config.toml`. chezmoi
-owns this file: the source is `dot_config/tuna/config.toml.tmpl`, which
-concatenates two raw-Tuna-format fragments from `.chezmoitemplates/tuna/`.
+owns this file's data: the source is `dot_config/tuna/modify_config.toml`, a
+modify template that assembles three TOML fragments from
+`.chezmoitemplates/tuna/` (via `tuna/config`) and compares them to the live
+file as parsed TOML, not text (see "Order and layout are Tuna's").
 
 ## Layout
 
     .chezmoitemplates/tuna/
     ├── catalogs              ← raw [catalogs] + [[catalogs.globalScopes]]
     ├── bindings              ← raw [[comboMode.bindings]] section
-    └── settings              ← raw [hotkeys.*] + [[hotkeys.custom]] + [settings]
+    ├── settings              ← raw [hotkeys.*] + [[hotkeys.custom]] + [settings]
+    └── config                ← joins the three; shared by the modify template and the backup guard
 
     dot_config/tuna/
-    ├── config.toml.tmpl                         ← deploys to ~/.config/tuna/config.toml
+    ├── modify_config.toml                       ← deploys to ~/.config/tuna/config.toml
     ├── shims/                                   ← brain-* executables, deploys to ~/.config/tuna/shims/
     └── run_onchange_after_restart-tuna.sh.tmpl  ← restarts Tuna + writes ConfigSync plist keys on fragment changes
 
@@ -69,7 +72,8 @@ discarded by the next `chezmoi apply`. Two guards cover that:
   would write (the drift that actually gets reverted). It reports only, never
   fixes: re-syncing is a per-hunk judgement call about which side is
   authoritative. **Bump `tuna_synced_version` whenever you re-sync.**
-- **`run_before_backup-tuna-config.sh.tmpl`** snapshots the deployed file into
+- **`run_before_backup-tuna-config.sh.tmpl`** (renders empty, so never runs,
+  unless the deployed data differs from the fragments) snapshots the deployed file into
   `~/.local/state/dotfiles/replaced/tuna/` before any apply can overwrite it, so
   a stale source is never lossy. It keeps one backup per distinct deployed
   content, so repeated applies don't litter. It is `run_before_` rather than
@@ -186,14 +190,21 @@ d=plistlib.loads(pathlib.Path(os.path.expanduser(
 print(json.dumps(json.loads(d['SmartLinks.entries']),indent=2))"
 ```
 
-## Keeping the fragments drift-free
+## Order and layout are Tuna's
 
 Tuna rewrites `config.toml` from its in-memory state (on quit, on UI edits,
-after a migration), which **normalises indentation and strips comments**. So
-the fragments must hold Tuna's exact output and stay comment-free — put
-explanation in this file instead. Anything else shows up forever in
-`chezmoi diff`. Note there is no `schemaVersion` key: Tuna removes it once a
-config is on the current schema.
+after a migration), in its own key and table order, with its own indentation,
+and with comments stripped. The modify template compares the live file and the
+fragments as data (`fromToml | toJson`: table keys sorted, array order kept),
+so none of that is drift: when the data matches, chezmoi keeps Tuna's file
+byte for byte. When it differs, chezmoi writes the fragments as they are, and
+Tuna reformats them on its next save.
+
+So the fragments can be in whatever order reads best (keep related keys
+together), and TOML comments in them are fine; they just won't survive in the
+deployed file. What still counts: every key and value, and the order of
+entries in an array (bindings, scopes, sort orders). Note there is no
+`schemaVersion` key: Tuna removes it once a config is on the current schema.
 
 To re-sync the fragments after a UI change, split the deployed file back into
 the three fragments at the `[[comboMode.bindings]]` and `[hotkeys.` boundaries,
@@ -203,7 +214,8 @@ chezmoi doesn't eat it.
 **Strip `id` keys when re-syncing.** Tuna persists exactly one id — the
 `[[hotkeys.custom]]` one. Combo-binding and `[[smartLinks.entries]]` ids are
 regenerated on load and dropped when Tuna rewrites the file, so any that
-survive in the fragments show up as permanent `chezmoi diff` noise. Leaf
+survive in the fragments are data the live file lacks: permanent
+`chezmoi diff` noise. Leaf
 binding ids are UUIDv5 (content-derived), which is why Tuna can recompute
 them. The uniqueness rule under "Binding format" is an *authoring* constraint
 — hand-written duplicates fail the schema-4 migration — not a claim that Tuna

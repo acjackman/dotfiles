@@ -1,4 +1,11 @@
-{{ if eq .chezmoi.os "darwin" -}}
+{{- $target := joinPath .chezmoi.homeDir ".config/tuna/config.toml" -}}
+{{- /*
+  Renders empty (so chezmoi skips it) unless the deployed file holds different
+  data from the fragments. Tuna reordering or reindenting it is not drift: see
+  modify_config.toml, which compares the same way and keeps such a file as is.
+*/ -}}
+{{- if and (eq .chezmoi.os "darwin") (stat $target) -}}
+{{-   if ne (include $target | fromToml | toJson) (includeTemplate "tuna/config" . | fromToml | toJson) -}}
 #!/usr/bin/env bash
 # Snapshot ~/.config/tuna/config.toml before chezmoi overwrites it with
 # something different.
@@ -15,20 +22,17 @@
 # on every apply — drift originates in the app, not in the source, so there is
 # no source-side change to hang a hash off.
 #
-# The desired content is hashed at chezmoi-template time from the same three
-# fragments config.toml.tmpl assembles, so this makes no re-entrant chezmoi
-# call while chezmoi holds its lock.
+# The compare happens at template time (parsed TOML, the same as
+# modify_config.toml), so this makes no re-entrant chezmoi call while chezmoi
+# holds its lock. Reaching here means the data differs.
 set -euo pipefail
 
 target="$HOME/.config/tuna/config.toml"
 [[ -f "$target" ]] || exit 0
 
-want_sha={{ print (includeTemplate "tuna/catalogs" .) "\n" (includeTemplate "tuna/bindings" .) "\n" (includeTemplate "tuna/settings" .) | sha256sum }}
 have_sha="$(shasum -a 256 "$target" | cut -d' ' -f1)"
 
-[[ "$want_sha" == "$have_sha" ]] && exit 0
-
-# Diverged. Keep one backup per distinct deployed content: re-applying the same
+# Keep one backup per distinct deployed content: re-applying the same
 # stale source repeatedly should not litter, but each genuinely new rewrite
 # Tuna makes is worth its own copy.
 backup_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/replaced/tuna"
@@ -50,4 +54,5 @@ cat >&2 <<EOF
 chezmoi is about to overwrite it. If Tuna wrote those changes, re-sync the
 fragments instead of discarding them: ,doctor-tuna
 EOF
-{{ end -}}
+{{   end -}}
+{{- end -}}

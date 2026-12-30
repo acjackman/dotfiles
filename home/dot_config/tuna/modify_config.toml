@@ -1,0 +1,26 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /*
+  Tuna config, assembled from .chezmoitemplates/tuna/{catalogs,bindings,settings}
+  (via tuna/config).
+
+  - Edit `.chezmoitemplates/tuna/catalogs`  to change catalog global scopes.
+  - Edit `.chezmoitemplates/tuna/bindings`  to change combo-mode bindings.
+  - Edit `.chezmoitemplates/tuna/settings`  to change hotkeys, theme, or the
+    clipboard-history shortcut.
+
+  A modify template so drift means a change in content, not in layout. Tuna
+  rewrites this file from memory in its own order and indentation, and strips
+  comments. If the live file (.chezmoi.stdin) parses to the same data as the
+  fragments, it is kept as Tuna wrote it, so a rewrite is never a diff. Only
+  when the data differs does chezmoi write the fragments, in their own order.
+
+  Data is compared as fromToml | toJson: table keys come out sorted, while
+  array order (bindings, scopes) still counts. A live file that isn't valid
+  TOML fails the render, and so the apply.
+*/ -}}
+{{- $want := includeTemplate "tuna/config" . -}}
+{{- if and (trim .chezmoi.stdin) (eq (fromToml .chezmoi.stdin | toJson) (fromToml $want | toJson)) -}}
+{{-   .chezmoi.stdin -}}
+{{- else -}}
+{{-   $want -}}
+{{- end -}}

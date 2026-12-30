@@ -1,0 +1,9 @@
+{{- /*
+  The Tuna config chezmoi wants, assembled from the three fragments. Shared by
+  dot_config/tuna/modify_config.toml (what gets written) and
+  run_before_backup-tuna-config.sh.tmpl (what counts as drift), so both always
+  agree on the desired content.
+*/ -}}
+{{ includeTemplate "tuna/catalogs" . }}
+{{ includeTemplate "tuna/bindings" . }}
+{{ includeTemplate "tuna/settings" . -}}
