@@ -185,3 +185,5 @@ ssh
 .local/bin/,notes-alacritty
 # KeepingYouAwake replaced by Amphetamine on moov (2026-12)
 .local/state/dotfiles/defaults/keepingyouawake.toml
+# Amphetamine settings now on every Mac: amphetamine.toml + amphetamine-chassis.toml (2026-12)
+.local/state/dotfiles/defaults/amphetamine-moov.toml
