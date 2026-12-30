@@ -1,0 +1,16 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+# Keep passwords out of Ardia's device sync: 1Password holds them. Ardia keeps
+# What Syncs per Mac (sync.json) and refuses changes while sync is off, so this
+# runs on every apply and acts once sync is on. Other kinds keep their choice.
+set -euo pipefail
+
+command -v ardia >/dev/null || exit 0
+status=$(ardia call sync.status --json --timeout 10 2>/dev/null) || exit 0
+[ "$(jq -r .enabled <<<"$status")" = true ] || exit 0
+
+if [ "$(jq -r .types.passwords <<<"$status")" != false ]; then
+	ardia call sync.setType -p type=passwords -p on:=false --json --timeout 10 >/dev/null
+	echo "ardia sync: turned off password sync (1Password holds passwords)"
+fi
+{{ end -}}

@@ -32,6 +32,20 @@ Don't route Meet to a regular Ardia window in the meantime, even though sharing 
 
 Then, once #8344 closes: retest sharing in the installed app (already installed on the moov MacBook), check that opening a meeting URL with the installed app lands in that meeting, and point `meet_app_path` in `dot_config/finicky/extras.json.tmpl` at it.
 
+## Device sync
+
+Personal Macs sync through Ardia's own sync (Settings › General › Sync): sealed files in `iCloud Drive › Ardia Sync`, keyed by a 24-word recovery phrase kept in 1Password. Set up first on Odin; other Macs join with the phrase. Work Macs use a different iCloud account, so they never see this folder. All profiles sync, Banking included. Setup is UI-only (folder choice and phrase); `ardia call sync.status` shows what's on.
+
+**Passwords never sync through Ardia:** 1Password holds them. What Syncs is kept per Mac and can't be changed while sync is off, so `run_after_sync-ardia-types.sh.tmpl` turns the passwords kind off on each apply once sync is on (a no-op until then, and when Ardia isn't running). Re-apply `~/.config/ardia` after setting sync up on a Mac.
+
+What lives where (Ardia's `packages/sync/sync.md`; `ardia call settings.schema --json` says which settings sync):
+
+- **Sync:** bookmarks, 90 days of history, pinned tabs and groups (so the Homelab pins), Web Store extensions, profiles (name, colour, icon, theme, which profile shares whose data), and settings marked synced.
+- **chezmoi:** `config.json`, `themes/`, `hooks.json`, `plugins/`. The file wins: Ardia applies it at launch and on every change, and that change then syncs out like a Settings edit. A value synced in from another Mac lasts until the next launch or file change; sync arrivals don't re-read the file, so Macs with different files can't ping-pong. The laptop/desktop memory keys (`memorySaver*`, `unloadProfilesAfter`, `batterySaverWhen`, `loadProfilesWhenOpened`) are not synced, so the chassis split holds.
+- **Neither, so per Mac:** Air Traffic Control rules (the routes script and each Mac's local `ardia_routes`), containers (pins carry none), cookies (sign in to sites on each Mac), userscripts, site notes, unpacked extensions, extension data.
+
+A setting changed in the Settings window and not set in `config.json` now spreads to the other Macs on its own, so capturing it into `config.json` stops being urgent. It's still how the setting reaches a new or work Mac.
+
 ## Not tracked as diffs
 
 New files in `themes/` or `plugins/` do **not** show in `chezmoi diff`, since chezmoi ignores unmanaged files. Check with `chezmoi unmanaged ~/.config/ardia` and `chezmoi add` what should be kept (a theme as `themes/<name>.json`, one of your own plugins as `plugins/<name>/`). Don't make these dirs (or `ardia/`) `exact_`: apply would delete anything not in the source without asking, including `plugins/cli/`.
