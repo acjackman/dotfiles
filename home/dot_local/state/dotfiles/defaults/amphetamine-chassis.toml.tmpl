@@ -1,4 +1,6 @@
 {{- $laptop := eq (includeTemplate "chassisType" .) "laptop" -}}
+{{- /* Stopgap: nothing on personal laptops until the Amphetamine 6 redesign. */ -}}
+{{- if not (and $laptop (not (has "moov" .extras))) -}}
 # Amphetamine keys that differ between laptops and desktops; the rest is in
 # amphetamine.toml.
 domain = "com.if.Amphetamine"
@@ -24,3 +26,4 @@ quit_app = "Amphetamine"
 "Start Session At Launch" = 1
 "End Session On Low Battery" = 0
 {{- end }}
+{{ end -}}

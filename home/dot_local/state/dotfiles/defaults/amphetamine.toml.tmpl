@@ -1,3 +1,6 @@
+{{- /* Stopgap until the Amphetamine 6 redesign: personal laptops (6 beta) get
+     nothing yet, so apply doesn't overwrite them. */ -}}
+{{- if not (and (eq (includeTemplate "chassisType" .) "laptop") (not (has "moov" .extras))) -}}
 # Amphetamine 5 (App Store), every Mac. Keys that differ between laptops and
 # desktops (triggers, start at launch, battery and lid) are in
 # amphetamine-chassis.toml.tmpl. Start at login is a macOS Login Item, not a
@@ -39,3 +42,4 @@ quit_app = "Amphetamine"
 "Lock Screen After Inactivity" = 0
 "Lock Screen For CDM" = 0
 "Enable CDM Warning" = 0
+{{ end -}}
