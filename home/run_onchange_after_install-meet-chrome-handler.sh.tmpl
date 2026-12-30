@@ -10,15 +10,30 @@ BUNDLE_ID="com.acjackman.open-meet-in-chrome"
 
 echo "Installing OpenMeetInChrome.app..."
 
-cat > /tmp/OpenMeetInChrome.applescript << 'APPLESCRIPT'
+# Chrome profile for Meet windows, by display name; without one Chrome uses the
+# last-used profile. Looked up at install time, since the dir differs per Mac.
+PROFILE_NAME={{ if has "moov" .extras }}"Moov"{{ else }}""{{ end }}
+PROFILE_ARG=""
+if [ -n "$PROFILE_NAME" ]; then
+  profile_dir=$(jq -r --arg n "$PROFILE_NAME" \
+    '[.profile.info_cache | to_entries[] | select(.value.name == $n) | .key][0] // empty' \
+    "$HOME/Library/Application Support/Google/Chrome/Local State" 2>/dev/null || true)
+  if [[ "$profile_dir" =~ ^(Default|Profile\ [0-9]+)$ ]]; then
+    PROFILE_ARG=" --profile-directory='$profile_dir'"
+  else
+    echo "Chrome profile $PROFILE_NAME not found; Meet will use the last-used one"
+  fi
+fi
+
+cat > /tmp/OpenMeetInChrome.applescript << APPLESCRIPT
 on run
     set chromePath to "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    do shell script (quoted form of chromePath) & " --app=https://meet.google.com/"
+    do shell script (quoted form of chromePath) & "$PROFILE_ARG --app=https://meet.google.com/"
 end run
 
 on open location theURL
     set chromePath to "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    do shell script (quoted form of chromePath) & " --app=" & quoted form of theURL
+    do shell script (quoted form of chromePath) & "$PROFILE_ARG --app=" & quoted form of theURL
 end open location
 APPLESCRIPT
 
