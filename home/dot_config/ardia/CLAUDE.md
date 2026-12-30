@@ -25,10 +25,12 @@ Anything added through the CLI to the deployed copy shows up in `chezmoi diff`/`
 
 Meet links still open in a Chrome app window (Finicky → `OpenMeetInChrome.app`, built by `run_onchange_after_install-meet-chrome-handler.sh.tmpl`). The plan is to move them to Meet installed as an Ardia app (File › Install Page as App), with Finicky still choosing where Meet links go. Waiting on (checked 2026-12-29, app 0.2.53):
 
-- [#8344](https://github.com/ardia-browser/ardia/issues/8344): the share button does nothing in an installed app. This is the blocker. Little Ardia windows have the same bug ([#18903](https://github.com/ardia-browser/ardia/issues/18903)); normal tabs share fine.
-- [#6460](https://github.com/ardia-browser/ardia/issues/6460): Meet never connects over a corporate VPN, in any Ardia window. Test a call on the VPN before switching.
+- [#8344](https://github.com/ardia-browser/ardia/issues/8344): the share button does nothing in an installed app. This is the blocker, confirmed on the moov MacBook. Little Ardia windows have the same bug ([#18903](https://github.com/ardia-browser/ardia/issues/18903)); sharing from a normal Ardia tab works (confirmed there too).
+- [#6460](https://github.com/ardia-browser/ardia/issues/6460): Meet never connects over a corporate VPN, in any Ardia window. Not a blocker here: Meet connects with Twingate on, though Twingate only tunnels its own resources, so a full-tunnel VPN could still hit it.
 
-Then: install it from the Moov profile, check that opening a meeting URL with the installed app lands in that meeting, and point `meet_app_path` in `dot_config/finicky/extras.json.tmpl` at it.
+Don't route Meet to a regular Ardia window in the meantime, even though sharing works there: other links could land in the meeting window. Meet stays in Chrome until a dedicated app works.
+
+Then, once #8344 closes: retest sharing in the installed app (already installed on the moov MacBook), check that opening a meeting URL with the installed app lands in that meeting, and point `meet_app_path` in `dot_config/finicky/extras.json.tmpl` at it.
 
 ## Not tracked as diffs
 
