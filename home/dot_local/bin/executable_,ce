@@ -15,7 +15,6 @@ managed_files=$(chezmoi managed -i files --path-style=absolute 2>/dev/null | gre
 
 fd_args=(
   --type f
-  --exclude 'alfred/*'
   --exclude 'alacritty/themes/*'
   --exclude 'karabiner/*'
   --exclude 'tmux/plugins/*'

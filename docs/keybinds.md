@@ -214,12 +214,6 @@ Source: `~/.config/hammerspoon/init.lua`
 | `f18` | enter k mode |  |
 | `f19` | enter k mode, tap: escape |  |
 | `cmd+h` | Disable hide |  |
-| `f19+1` | send hyper+1 |  |
-| `f19+2` | send hyper+2 |  |
-| `f19+3` | send hyper+3 |  |
-| `f19+4` | send hyper+4 |  |
-| `f19+5` | send hyper+5 |  |
-| `` f19+` `` | send hyper+` |  |
 | `f19+a` | send hyper+a |  |
 | `f19+b` | send hyper+b |  |
 | `f19+c` | send hyper+c |  |
