@@ -1,9 +1,5 @@
 **/CLAUDE.md
 
-# Alfred remote directory (gallery images, not needed in dotfiles)
-.config/alfred/Alfred.alfredpreferences/remote
-.config/alfred/Alfred.alfredpreferences/remote/**
-
 # Python bytecode
 **/__pycache__/
 **/__pycache__/**
