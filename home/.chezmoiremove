@@ -1,5 +1,6 @@
 .config/karabiner/karabiner.edn
 finicky.js
+.finicky.js
 # HazeOver removed (2026-12)
 .local/state/dotfiles/defaults/hazeover.toml
 # Contexts removed (2026-12)
