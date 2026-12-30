@@ -190,3 +190,5 @@ ssh
 # Amphetamine split by version instead: amphetamine-5.toml (moov) + amphetamine-6.toml (personal) (2026-12)
 .local/state/dotfiles/defaults/amphetamine.toml
 .local/state/dotfiles/defaults/amphetamine-chassis.toml
+# brew uses the gh login instead of an exported PAT (2026-12)
+.config/zsh/plugins/homebrew-token.plugin.zsh
