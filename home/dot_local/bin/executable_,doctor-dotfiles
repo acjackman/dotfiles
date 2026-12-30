@@ -10,7 +10,8 @@
 #   3. Source repo — uncommitted changes, and commits ahead of/behind upstream
 #      (as of the last fetch; no network).
 #   4. `chezmoi doctor` — warnings and failures only, minus what 3 already
-#      covers and the newer-version notice (topgrade's job).
+#      covers, the newer-version notice (topgrade's job) and our own
+#      .chezmoi-hooks folder.
 #
 # Report-only, like ,doctor-tuna: each finding needs a judgement call, so
 # nothing is fixed. Exits 1 if any check has a finding.
@@ -92,7 +93,19 @@ fi
 
 # --- 4. chezmoi doctor -------------------------------------------------------
 section "chezmoi doctor (warnings and failures)"
-problems="$(chezmoi doctor 2>&1 | awk 'NR > 1 && $1 != "ok" && $1 != "info" && $2 != "latest-version" && $2 != "source-dir" && $2 != "working-tree"')"
+# .chezmoi-hooks is ours; chezmoi suspects any .chezmoi* name it doesn't know.
+# Skip that warning only when nothing else is listed, so real typos still show.
+problems="$(chezmoi doctor 2>&1 | awk '
+  function only_hooks(line,   n, i, paths) {
+    sub(/^[^ ]+ +[^ ]+ +/, "", line)
+    n = split(line, paths, /, and |, | and /)
+    for (i = 1; i <= n; i++) if (paths[i] !~ /\/\.chezmoi-hooks$/) return 0
+    return n > 0
+  }
+  NR == 1 || $1 == "ok" || $1 == "info" { next }
+  $2 == "latest-version" || $2 == "source-dir" || $2 == "working-tree" { next }
+  $2 == "suspicious-entries" && only_hooks($0) { next }
+  { print }')"
 if [[ -n "$problems" ]]; then
   while IFS= read -r line; do flag "$line"; done <<<"$problems"
 else
