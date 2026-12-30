@@ -187,3 +187,6 @@ ssh
 .local/state/dotfiles/defaults/keepingyouawake.toml
 # Amphetamine settings now on every Mac: amphetamine.toml + amphetamine-chassis.toml (2026-12)
 .local/state/dotfiles/defaults/amphetamine-moov.toml
+# Amphetamine split by version instead: amphetamine-5.toml (moov) + amphetamine-6.toml (personal) (2026-12)
+.local/state/dotfiles/defaults/amphetamine.toml
+.local/state/dotfiles/defaults/amphetamine-chassis.toml

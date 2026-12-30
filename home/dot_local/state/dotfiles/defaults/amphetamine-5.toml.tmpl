@@ -1,0 +1,62 @@
+{{- /* Amphetamine 5 (App Store) runs on moov laptops only; personal Macs run
+     the 6 beta (amphetamine-6.toml.tmpl). `moov` in .extras is the proxy for
+     5.x. Delete this file when moov moves to 6. */ -}}
+{{- if and (has "moov" .extras) (eq (includeTemplate "chassisType" .) "laptop") -}}
+# Amphetamine 5 on moov laptops. 5.x stores booleans as ints. Start at login is
+# a macOS Login Item, not a default.
+domain = "com.if.Amphetamine"
+quit_app = "Amphetamine"
+
+[values]
+# Sessions: let the display sleep, also while the screen is locked
+"Allow Display Sleep" = 1
+"Allow Display Sleep When Screen Is Locked" = 1
+"Allow Screen Saver" = 1
+# A menu index, not minutes: 4 is 10 minutes, which must not exceed the MDM's 10
+"Screen Saver Delay" = 4
+"Default Duration" = 0
+"Start Session At Launch" = 0
+"Start Session On Wake" = 0
+"End Sessions On Forced Sleep" = 1
+"Restart DD Session on AC Reconnect" = 0
+
+# Battery: sessions end below 40% unless on AC
+"End Session On Low Battery" = 1
+"Low Battery Percent" = 40
+"Ignore Battery on AC" = 1
+"Always Ask to End For Low Battery" = 0
+
+# Trigger: a session while on AC power, letting the display sleep, staying
+# awake with the lid closed (AllowSysSleepOnClsdDisp false). One line per the
+# sync format; to edit, change it in the app and copy the value from
+# `chezmoi diff`.
+"Enable Triggers" = 1
+"Trigger Data" = [{ "ActivateOnAC" = "0", "ActivateOnNoAC" = "0", "AllowDisplaySleep" = true, "AllowScreenSaver" = true, "AllowSysSleepOnClsdDisp" = false, "AndOr" = "0", "BatteryThreshold" = "50.000000", "Enabled" = true, "Name" = "When plugged in", "RequireAC" = "1", "RequireNoAC" = "0", "Screen Saver Delay" = 4, "Screen Saver Exceptions" = [], "TypeIDs" = ["8"] }]
+
+# Lid closed: manual sessions (the only kind on battery) let the Mac sleep; the
+# trigger's session stays awake and locks the screen when the lid closes
+"Allow Closed-Display Sleep" = 1
+"Lock Screen For CDM" = 1
+"Enable CDM Warning" = 0
+
+# Notifications: only when a session starts or ends by itself; all sounds on
+"Enable Session Notifications" = 0
+"Enable Session Auto Start Notifications" = 1
+"Enable Session Auto End Notifications" = 1
+"Enable Session State Sound" = 1
+"Enable Session Extend Sound" = 1
+"Enable Notification Sound" = 1
+
+# Menu bar and Dock
+"Hide Dock Icon" = 1
+"Icon Style" = 0
+"Lower Icon Opacity" = 1
+"Status Item Click" = 0
+"Show Session Details In Menu" = 1
+"Show Session Time In Status Bar" = 0
+
+# Off: mouse jiggling, Drive Alive, locking on inactivity
+"Enable Mouse Movement" = 0
+"Enable Drive Alive" = 0
+"Lock Screen After Inactivity" = 0
+{{ end -}}

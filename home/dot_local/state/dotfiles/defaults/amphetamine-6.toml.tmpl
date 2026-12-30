@@ -1,0 +1,77 @@
+{{- /* Amphetamine 6 beta runs on personal Macs (no `moov` in .extras);
+     moov laptops stay on 5.x (amphetamine-5.toml.tmpl). */ -}}
+{{- if not (has "moov" .extras) -}}
+{{- $laptop := eq (includeTemplate "chassisType" .) "laptop" -}}
+# Amphetamine 6 beta. 6 still reads many 5.x key names (it writes them back as
+# bools) and adds Amph* keys for settings it moved. 5.x keys 6 no longer uses
+# (Hide Dock Icon, Ignore Battery on AC, Restart DD Session on AC Reconnect,
+# ...) aren't listed. Start at login is a macOS Login Item, not a default.
+domain = "com.if.Amphetamine"
+quit_app = "Amphetamine"
+
+[values]
+# Sessions: let the display sleep, also while the screen is locked; screen
+# saver after 10 minutes
+"Allow Display Sleep" = true
+"Allow Display Sleep When Screen Is Locked" = true
+"Allow Screen Saver" = true
+"AmphScreenSaverDelayMinutes" = 10
+"Default Duration" = 0
+"Start Session On Wake" = false
+"End Sessions On Forced Sleep" = true
+
+# Notifications: only when a session starts or ends by itself; all sounds on
+# (6's own sound keys are left at their defaults, which are all on)
+"Enable Session Notifications" = false
+"Enable Session Auto Start Notifications" = true
+"Enable Session Auto End Notifications" = true
+"Enable Session State Sound" = true
+"Enable Session Extend Sound" = true
+
+# Menu bar
+"Icon Style" = 0
+"Lower Icon Opacity" = true
+"Status Item Click" = 0
+"Show Session Time In Status Bar" = false
+
+# Off: mouse jiggling, Drive Alive, locking on inactivity, closed-lid tone
+"Enable Mouse Movement" = false
+"Enable Drive Alive" = false
+"Lock Screen After Inactivity" = false
+"Enable CDM Warning" = false
+
+# 5.x triggers, which 6 imports once into AmphTriggers (AmphLegacyTriggerImportState).
+# Removed so they can't be imported again over the triggers below.
+"Trigger Data" = { unset = true }
+{{- if $laptop }}
+
+# Laptop: the "On Power" trigger runs a session while on the power adapter,
+# letting the display sleep and staying awake with the lid closed. Plug-in
+# can't wake a sleeping laptop (no acwake), so it only starts a session while
+# awake. Keep the id fixed: it's the trigger's identity. To edit, change it in
+# the app and copy the value from `chezmoi diff`.
+"Start Session At Launch" = false
+"AmphTriggers" = [{ "allowDisplaySleep" = true, "allowScreenSaver" = true, "allowSleepWhenLidClosed" = false, "enabled" = true, "id" = "372F8EED-9C50-429B-9D9F-3113063D824C", "name" = "On Power", "root" = { "children" = [{ "negated" = false, "parameters" = { "source" = "adapter" }, "type" = 1 }], "group" = 0 }, "version" = 1 }]
+
+# Lid closed: manual sessions (the only kind on battery) let the Mac sleep
+# (Session Defaults > Closed-Display Mode off); the trigger's session stays
+# awake and locks the screen when the lid closes
+"Allow Closed-Display Sleep" = true
+"Lock Screen For CDM" = true
+
+# Battery: sessions end below 40%, without asking; Low Power Mode doesn't end
+# them
+"End Session On Low Battery" = true
+"AmphLowBatteryPercent" = 40
+"Always Ask to End For Low Battery" = false
+"AmphEndSessionsInLowPowerMode" = false
+{{- else }}
+
+# Desktop: always on power, so an indefinite session starts with the app and
+# no triggers are needed. 6 turns 5.x's "Enable Triggers" off into an endless
+# pause (AmphTriggersPausedUntil) on import, so no triggers at all is the
+# reliable off. Battery and lid keys don't apply.
+"AmphTriggers" = []
+"Start Session At Launch" = true
+{{- end }}
+{{ end -}}
