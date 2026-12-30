@@ -91,6 +91,8 @@ Source: `home/dot_local/bin/executable_macos-hotkeys-guard`
 | `shift+cmd+3` | Save screen to file | **disabled** |
 | `shift+cmd+4` | Save area to file | **disabled** |
 | `shift+cmd+5` | Screenshot and recording options | **disabled** |
+| `shift+cmd+6` | symbolic hotkey 261 | **disabled** |
+| `shift+cmd+space` | symbolic hotkey 263 | **disabled** |
 | `(none: id 34)` | Show Desktop | **disabled** |
 | `(none: id 35)` | Dashboard | **disabled** |
 
