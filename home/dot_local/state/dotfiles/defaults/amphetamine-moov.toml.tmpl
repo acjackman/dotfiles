@@ -1,0 +1,55 @@
+{{ if has "moov" .extras -}}
+# Amphetamine 5 (App Store), work machines only. Personal Macs run the
+# Amphetamine 6 beta from TestFlight, so its settings stay out of this file.
+# Start at login is a macOS Login Item, not a default.
+domain = "com.if.Amphetamine"
+quit_app = "Amphetamine"
+
+[values]
+# Triggers: keep the Mac awake on AC power, letting the display sleep.
+# One line per the sync format; to edit, change it in the app and copy the
+# value from `chezmoi diff`.
+"Enable Triggers" = 1
+"Trigger Data" = [{ "ActivateOnAC" = "0", "ActivateOnNoAC" = "0", "AllowDisplaySleep" = true, "AllowScreenSaver" = true, "AllowSysSleepOnClsdDisp" = false, "AndOr" = "0", "BatteryThreshold" = "50.000000", "Enabled" = true, "Name" = "When plugged in", "RequireAC" = "1", "RequireNoAC" = "0", "Screen Saver Delay" = 2, "Screen Saver Exceptions" = [], "TypeIDs" = ["8"] }]
+
+# Sessions: let the display sleep, stay awake with the lid closed
+"Allow Display Sleep" = 1
+"Allow Display Sleep When Screen Is Locked" = 0
+"Allow Closed-Display Sleep" = 0
+"Allow Screen Saver" = 1
+"Screen Saver Delay" = 2
+"Default Duration" = 0
+"Start Session At Launch" = 0
+"Start Session On Wake" = 0
+"End Sessions On Forced Sleep" = 1
+
+# End sessions below 40% battery, unless on AC
+"End Session On Low Battery" = 1
+"Low Battery Percent" = 40
+"Ignore Battery on AC" = 1
+"Always Ask to End For Low Battery" = 0
+"Restart DD Session on AC Reconnect" = 0
+
+# Notifications: only when a session starts or ends by itself
+"Enable Session Notifications" = 0
+"Enable Session Auto Start Notifications" = 1
+"Enable Session Auto End Notifications" = 1
+"Enable Session State Sound" = 1
+"Enable Session Extend Sound" = 1
+"Enable Notification Sound" = 1
+
+# Menu bar and Dock
+"Hide Dock Icon" = 1
+"Icon Style" = 0
+"Lower Icon Opacity" = 1
+"Status Item Click" = 0
+"Show Session Details In Menu" = 1
+"Show Session Time In Status Bar" = 0
+
+# Off: mouse jiggling, Drive Alive, screen locking, closed-lid warning
+"Enable Mouse Movement" = 0
+"Enable Drive Alive" = 0
+"Lock Screen After Inactivity" = 0
+"Lock Screen For CDM" = 0
+"Enable CDM Warning" = 0
+{{ end -}}

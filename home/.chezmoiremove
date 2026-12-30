@@ -183,3 +183,5 @@ Library/LaunchAgents/com.acjackman.herdr-update.plist
 ssh
 # notes launcher moved from Alacritty to Neovide (2026-12)
 .local/bin/,notes-alacritty
+# KeepingYouAwake replaced by Amphetamine on moov (2026-12)
+.local/state/dotfiles/defaults/keepingyouawake.toml
