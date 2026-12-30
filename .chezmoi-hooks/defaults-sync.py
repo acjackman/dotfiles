@@ -46,9 +46,9 @@ distinct content), per the repo's replaced-copies convention.
 Stdlib only, no tomllib: this runs from a chezmoi hook, possibly on macOS's
 Python 3.9 before any newer one is installed. The TOML is limited to the subset
 above: one `domain` line, then `[values]` with one entry per line (basic or
-literal string, bool, int, float, array of those, `{ data = "<hex>" }`,
-`{ unset = true }`, or a one-line table of scalars for a dict, of which only
-`{}` can be written), comments allowed.
+literal string, bool, int, float, `{ data = "<hex>" }`, `{ unset = true }`, or a
+one-line array or table, which can nest), comments allowed. A dict can be
+written inside an array; a key that is itself a dict can only be set to `{}`.
 
 Usage: defaults-sync.py snapshot | apply
 """
@@ -134,25 +134,60 @@ def parse_scalar(text):
     raise FormatError(f"unsupported value: {text}")
 
 
-TABLE_ITEM = re.compile(r"""\s*("(?:[^"\\]|\\.)*"|[A-Za-z0-9_-]+)\s*=\s*("(?:[^"\\]|\\.)*"|'[^']*'|[^,\s}]+)\s*(?:,|$)""")
+# One token of a value: a string, punctuation, or a bare word/number.
+TOKEN = re.compile(r"""\s*("(?:[^"\\]|\\.)*"|'[^']*'|[\[\]{},=]|[^\s\[\]{},="']+)""")
 
 
-def parse_table(text):
-    """A one-line inline table of scalars: a plist dict (`{}` is an empty one)."""
-    if not text.endswith("}"):
-        raise FormatError(f"tables must fit on one line: {text}")
-    inner, out, pos = text[1:-1].strip(), {}, 0
-    while pos < len(inner):
-        m = TABLE_ITEM.match(inner, pos)
-        if not m or m.end() == pos:
-            raise FormatError(f"bad table: {text}")
-        key = json.loads(m.group(1)) if m.group(1).startswith('"') else m.group(1)
-        out[key] = parse_scalar(m.group(2))
+def parse_nested(text):
+    """A one-line array or inline table (a plist dict), nested to any depth."""
+    tokens, pos = [], 0
+    while pos < len(text):
+        m = TOKEN.match(text, pos)
+        if not m:
+            raise FormatError(f"bad value (arrays and tables must fit on one line): {text}")
+        tokens.append(m.group(1))
         pos = m.end()
-    return out
+    tokens.reverse()
 
+    def take(*expected):
+        token = tokens.pop() if tokens else ""
+        if not token or (expected and token not in expected):
+            raise FormatError(f"bad value (arrays and tables must fit on one line): {text}")
+        return token
 
-ARRAY_ITEM = re.compile(r"""\s*("(?:[^"\\]|\\.)*"|'[^']*'|[^,\s\]]+)\s*(?:,|$)""")
+    def items(close, read):
+        while tokens and tokens[-1] != close:
+            read()
+            if not tokens or tokens[-1] != close:
+                take(",")
+        take(close)
+
+    def value():
+        token = take()
+        if token == "[":
+            array = []
+            items("]", lambda: array.append(value()))
+            return array
+        if token == "{":
+            table = {}
+
+            def entry():
+                key = take()
+                if key[0] in "\"'":
+                    key = parse_string(key)
+                elif not re.fullmatch(r"[A-Za-z0-9_-]+", key):
+                    raise FormatError(f"bad key {key!r}: {text}")
+                take("=")
+                table[key] = value()
+
+            items("}", entry)
+            return table
+        return parse_scalar(token)
+
+    result = value()
+    if tokens:
+        raise FormatError(f"unexpected text after the value: {text}")
+    return result
 
 
 def parse_value(text):
@@ -161,19 +196,8 @@ def parse_value(text):
         return UNSET
     if m := re.fullmatch(r'\{\s*data\s*=\s*"([0-9a-fA-F]*)"\s*\}', text):
         return bytes.fromhex(m.group(1))
-    if text.startswith("{"):
-        return parse_table(text)
-    if text.startswith("["):
-        if not text.endswith("]"):
-            raise FormatError(f"arrays must fit on one line: {text}")
-        inner, items, pos = text[1:-1].strip(), [], 0
-        while pos < len(inner):
-            m = ARRAY_ITEM.match(inner, pos)
-            if not m or m.end() == pos:
-                raise FormatError(f"bad array: {text}")
-            items.append(parse_scalar(m.group(1)))
-            pos = m.end()
-        return items
+    if text[:1] in ("{", "["):
+        return parse_nested(text)
     return parse_scalar(text)
 
 
@@ -191,8 +215,8 @@ def format_value(value):
     if isinstance(value, list):
         return "[" + ", ".join(format_value(v) for v in value) + "]"
     if isinstance(value, dict):
-        # Shown so a dict the app wrote reads as drift, not a crash. Only `{}`
-        # can be written back (write_args).
+        # Shown so a dict the app wrote reads as drift, not a crash. Outside an
+        # array, only `{}` can be written back (write_args).
         if not value:
             return "{}"
         items = ", ".join(f"{json.dumps(k, ensure_ascii=False)} = {format_value(v)}" for k, v in value.items())
@@ -247,6 +271,8 @@ def same(a, b):
         return a is b
     if isinstance(a, list) and isinstance(b, list):
         return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(same(v, b[k]) for k, v in a.items())
     if type(a) is float and type(b) is float:
         # `defaults write -float` stores 32 bits: 0.1 reads back as
         # 0.10000000149011612. Equal at that precision counts as unchanged.
@@ -308,14 +334,22 @@ def to_json(v):
         return None
     if isinstance(v, bytes):
         return {"data": v.hex()}
+    if isinstance(v, list):
+        return [to_json(x) for x in v]
+    if isinstance(v, dict):
+        return {k: to_json(x) for k, x in v.items()}
     return v
 
 
 def from_json(v):
     if v is None:
         return UNSET
-    if isinstance(v, dict) and "data" in v:
-        return bytes.fromhex(v["data"])
+    if isinstance(v, list):
+        return [from_json(x) for x in v]
+    if isinstance(v, dict):
+        if set(v) == {"data"} and isinstance(v["data"], str):
+            return bytes.fromhex(v["data"])
+        return {k: from_json(x) for k, x in v.items()}
     return v
 
 
@@ -404,10 +438,11 @@ def write_args(value):
     if isinstance(value, bytes):
         return ["-data", value.hex()]
     if isinstance(value, list):
+        if any(isinstance(item, (dict, list, bytes)) for item in value):
+            # The typed flags can't nest; `defaults` also takes a value as plist XML.
+            return [plistlib.dumps(value).decode()]
         args = ["-array"]
         for item in value:
-            if isinstance(item, (list, bytes)):
-                raise FormatError("arrays hold strings, numbers and bools only")
             args += write_args(item)
         return args
     if value == {}:

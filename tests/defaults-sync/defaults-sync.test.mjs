@@ -213,6 +213,33 @@ except ds.FormatError as e:
     assert.match(call('ds.write_args({"keyCode": 40})').error, /only an empty dict/);
   });
 
+  // Amphetamine's "Trigger Data": an array of dicts that hold arrays.
+  const TRIGGERS = '[{ "Name" = "On, AC [x] }", "Enabled" = true, "Delay" = 2, "Skip" = [], "TypeIDs" = ["8"] }]';
+
+  it("round-trips an array of dicts", () => {
+    assert.deepEqual(call(`ds.parse_value(${JSON.stringify(TRIGGERS)})`), [
+      { Name: "On, AC [x] }", Enabled: true, Delay: 2, Skip: [], TypeIDs: ["8"] },
+    ]);
+    assert.equal(call(`ds.format_value(ds.parse_value(${JSON.stringify(TRIGGERS)}))`), TRIGGERS);
+  });
+
+  it("writes an array of dicts as a plist, keeping types", () => {
+    const parsed = `ds.parse_value(${JSON.stringify(TRIGGERS)})`;
+    assert.equal(call(`len(ds.write_args(${parsed}))`), 1);
+    assert.equal(call(`ds.same(ds.plistlib.loads(ds.write_args(${parsed})[0].encode()), ${parsed})`), true);
+  });
+
+  it("tells a bool from an int inside a nested dict", () => {
+    assert.equal(call('ds.same([{"a": True}], [{"a": 1}])'), false);
+    assert.equal(call('ds.same([{"a": True}], [{"a": True}])'), true);
+  });
+
+  it("rejects malformed nesting", () => {
+    for (const bad of ['[{ "a" = 1 ]', '[1 2]', '{ "a" 1 }', '[1] x', '[1', '{ "a" = 1', '["a]']) {
+      assert.ok(call(`ds.parse_value(${JSON.stringify(bad)})`).error, bad);
+    }
+  });
+
   it("still reads the reserved data and unset forms", () => {
     assert.equal(call('ds.parse_value("{ unset = true }") is ds.UNSET'), true);
     assert.deepEqual(call('ds.format_value(ds.parse_value(\'{ data = "00ff" }\'))'), '{ data = "00ff" }');
