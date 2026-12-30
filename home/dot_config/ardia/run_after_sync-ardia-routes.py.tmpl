@@ -1,13 +1,28 @@
-{{ if and (eq .chezmoi.os "darwin") (get . "ardia_routes") -}}
+{{- /* Work routes: only where Ardia is the default browser on a moov machine.
+There Finicky hands every web link to Ardia, which picks the profile. */ -}}
+{{- $work := and (has "moov" .extras) (eq .default_browser "Ardia") -}}
+{{- $routes := deepCopy (get . "ardia_routes" | default dict) -}}
+{{- if $work -}}
+{{-   $_ := set $routes "SU" (concat (get $routes "SU" | default list) (list "console.aws.amazon.com" "signin.aws.amazon.com")) -}}
+{{-   $personal := concat (get $routes "Personal" | default list) (list "youtube.com" "youtu.be") -}}
+{{- /* Claude Code's forceLoginOrgUUID puts orgUUID=<uuid> in the sign-in URL. */ -}}
+{{-   with get (get . "claude_org_uuids" | default dict) "personal" -}}
+{{-     $personal = append $personal (dict "contains" (printf "orgUUID=%s" .)) -}}
+{{-   end -}}
+{{-   $_ := set $routes "Personal" $personal -}}
+{{- end -}}
+{{ if and (eq .chezmoi.os "darwin") $routes -}}
 #!/usr/bin/env python3
-# Sync Ardia's Air Traffic Control site rules from [data.ardia_routes] in the
-# machine-local chezmoi config: profile name -> hosts whose links open there.
+# Sync Ardia's Air Traffic Control rules: profile name -> links that open there.
+# Routes come from [data.ardia_routes] in the machine-local chezmoi config, plus
+# the work routes at the top of this template. A route is a host, or
+# {"contains": text} for links containing that text.
 #
 # Ardia keeps these rules in its own data dir, not config.json, so they go in
 # through its control socket. For each listed profile (created if missing) it
-# owns the rules that send any app's links for one site to that profile: adds
-# the missing ones, removes the ones no longer listed, leaves every other rule
-# alone. Runs on every apply (run_after_) so it catches up after Ardia was
+# owns the site and contains rules that send any app's links to that profile:
+# adds the missing ones, removes the ones no longer listed, leaves every other
+# rule alone. Runs on every apply (run_after_) so it catches up after Ardia was
 # closed. Prints counts only: the hosts are private, and kept out of the repo.
 # Rules target profiles, not containers: Ardia can't route to a container yet
 # (ardia-browser/ardia#17578).
@@ -16,12 +31,32 @@ import shutil
 import subprocess
 import sys
 
-ROUTES = json.loads(r'''{{ .ardia_routes | toJson }}''')
+ROUTES = json.loads(r'''{{ $routes | toJson }}''')
+# Profile for links no rule matches; None leaves Ardia's choice (last used).
+FALLBACK = {{ if $work }}"Moov"{{ else }}None{{ end }}
+# Rule kind -> the field of `when` holding its value.
+KINDS = {"site": "host", "contains": "text"}
 # Chrome Web Store id -> name: installed and pinned in every routed profile,
 # since a new profile starts with only Ardia's built-in uBlock Origin. Install
 # opens the store page for the user to click Add (Ardia offers no silent
 # install), so a missing one prompts again on each apply until added.
 EXTENSIONS = {"aeblfdkhhhdcdjpifhhbdiojplfjncoa": "1Password"}
+
+
+def route_key(route):
+    """(kind, value) for a route from ROUTES."""
+    if isinstance(route, dict):
+        return ("contains", route["contains"])
+    return ("site", route.strip().lower())
+
+
+def rule_key(when):
+    """(kind, value) for a rule's `when`, or None for kinds not managed here."""
+    kind = when.get("kind")
+    if kind not in KINDS:
+        return None
+    value = when.get(KINDS[kind], "")
+    return (kind, value.lower() if kind == "site" else value)
 
 
 def call(method, params=None):
@@ -50,24 +85,24 @@ for name, hosts in ROUTES.items():
             profiles[name] = call("profiles.create", {"name": name})["id"]
             print(f"ardia routes: created profile {name}")
         pid = profiles[name]
-        want = {h.strip().lower() for h in hosts if h.strip()}
+        want = {route_key(h) for h in hosts if h}
         owned = {}
         for rule in call("airTraffic.rules")["rules"]:
-            when = rule.get("when") or {}
-            if rule.get("profileId") == pid and rule.get("from") is None and when.get("kind") == "site":
-                owned.setdefault(when.get("host", "").lower(), []).append(rule["id"])
+            key = rule_key(rule.get("when") or {})
+            if key and rule.get("profileId") == pid and rule.get("from") is None:
+                owned.setdefault(key, []).append(rule["id"])
         removed = 0
-        for host, ids in owned.items():
-            # Drop rules for hosts no longer listed, and duplicates of listed ones.
-            for rid in ids if host not in want else ids[1:]:
+        for key, ids in owned.items():
+            # Drop rules for routes no longer listed, and duplicates of listed ones.
+            for rid in ids if key not in want else ids[1:]:
                 call("airTraffic.removeRule", {"id": rid})
                 removed += 1
         added = 0
-        for host in sorted(want - owned.keys()):
-            call("airTraffic.addRule", {"when": {"kind": "site", "host": host}, "profile": pid, "open": "tab"})
+        for kind, value in sorted(want - owned.keys()):
+            call("airTraffic.addRule", {"when": {"kind": kind, KINDS[kind]: value}, "profile": pid, "open": "tab"})
             added += 1
         if added or removed:
-            print(f"ardia routes: {name}: +{added} -{removed} ({len(want)} sites)")
+            print(f"ardia routes: {name}: +{added} -{removed} ({len(want)} routes)")
         have = {e["id"]: e for e in call("extensions.list", {"profile": pid})}
         for ext_id, ext_name in EXTENSIONS.items():
             if ext_id not in have:
@@ -77,6 +112,20 @@ for name, hosts in ROUTES.items():
                 call("extensions.setPinned", {"profile": pid, "id": ext_id, "pinned": True})
     except (RuntimeError, KeyError, ValueError) as e:
         print(f"ardia routes: {name}: {e}", file=sys.stderr)
+        failed = True
+
+if FALLBACK and FALLBACK not in profiles:
+    # Not created here: it's normally the default profile, renamed.
+    print(f"ardia routes: no {FALLBACK} profile; rename the default one in Ardia, then re-apply", file=sys.stderr)
+    failed = True
+elif FALLBACK:
+    try:
+        now = call("airTraffic.rules").get("fallback") or {}
+        if (now.get("profileId"), now.get("open")) != (profiles[FALLBACK], "tab"):
+            call("airTraffic.setFallback", {"profile": profiles[FALLBACK], "open": "tab"})
+            print(f"ardia routes: other links open in {FALLBACK}")
+    except RuntimeError as e:
+        print(f"ardia routes: fallback: {e}", file=sys.stderr)
         failed = True
 
 sys.exit(1 if failed else 0)

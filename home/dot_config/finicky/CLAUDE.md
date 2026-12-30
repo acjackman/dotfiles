@@ -1,6 +1,6 @@
 # Finicky Config
 
-Routing logic lives in `buildConfig.js`; per-machine values (default browser and profile, moov-only routes) come from `extras.json.tmpl`. On moov machines unmatched links default to the Chrome `Moov` profile, elsewhere to `Person 1`.
+Routing logic lives in `buildConfig.js`; per-machine values (default browser and profile, moov-only routes) come from `extras.json.tmpl`. On moov machines unmatched links default to the Chrome `Moov` profile, elsewhere to `Person 1`. With `default_browser` set to `Ardia`, no profile is set and the moov-only Chrome routes are off: Finicky drops `profile` for browsers it doesn't know, so Ardia's own rules pick it (`dot_config/ardia/CLAUDE.md`, Link routing).
 
 ## Debugging a link that went to the wrong place
 

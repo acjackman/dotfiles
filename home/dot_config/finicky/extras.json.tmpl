@@ -1,14 +1,19 @@
 {{- $isChrome := eq .default_browser "Google Chrome" -}}
 {{- $isMoov := has "moov" .extras -}}
+{{- /* Finicky can't pick an Ardia profile (it drops `profile` and runs `open -a
+Ardia URL`). With Ardia as the default browser, work links fall through to it
+and Ardia's own rules choose the profile: see
+dot_config/ardia/run_after_sync-ardia-routes.py.tmpl. */ -}}
+{{- $chromeRoutes := and $isMoov (ne .default_browser "Ardia") -}}
 {{- $personalOrgUUID := get (get . "claude_org_uuids" | default dict) "personal" | default "" -}}
 {
   "extras": {{ .extras | toJson }},
   "default_browser_name": {{ .default_browser | toJson }},
   "default_browser_profile": {{ if $isChrome }}{{ if $isMoov }}"Moov"{{ else }}"Person 1"{{ end }}{{ else }}null{{ end }},
-  "github_browser": {{ if $isMoov }}{ "name": "Google Chrome", "profile": "Moov" }{{ else }}null{{ end }},
-  "spacelift_browser": {{ if $isMoov }}{ "name": "Google Chrome", "profile": "Moov" }{{ else }}null{{ end }},
-  "aws_console_browser": {{ if $isMoov }}{ "name": "Google Chrome", "profile": "SU" }{{ else }}null{{ end }},
-  "youtube_browser": {{ if $isMoov }}{ "name": "Google Chrome", "profile": "Personal" }{{ else }}null{{ end }},
-  "claude_personal_oauth": {{ if and $isMoov $personalOrgUUID }}{ "org_uuid": {{ $personalOrgUUID | toJson }}, "browser": { "name": "Google Chrome", "profile": "Personal" } }{{ else }}null{{ end }},
+  "github_browser": {{ if $chromeRoutes }}{ "name": "Google Chrome", "profile": "Moov" }{{ else }}null{{ end }},
+  "spacelift_browser": {{ if $chromeRoutes }}{ "name": "Google Chrome", "profile": "Moov" }{{ else }}null{{ end }},
+  "aws_console_browser": {{ if $chromeRoutes }}{ "name": "Google Chrome", "profile": "SU" }{{ else }}null{{ end }},
+  "youtube_browser": {{ if $chromeRoutes }}{ "name": "Google Chrome", "profile": "Personal" }{{ else }}null{{ end }},
+  "claude_personal_oauth": {{ if and $chromeRoutes $personalOrgUUID }}{ "org_uuid": {{ $personalOrgUUID | toJson }}, "browser": { "name": "Google Chrome", "profile": "Personal" } }{{ else }}null{{ end }},
   "meet_app_path": {{ printf "%s/Applications/OpenMeetInChrome.app" .chezmoi.homeDir | toJson }}
 }

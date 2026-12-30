@@ -1,0 +1,12 @@
+{
+  "extras": [
+    "moov"
+  ],
+  "default_browser_name": "Ardia",
+  "default_browser_profile": null,
+  "github_browser": null,
+  "spacelift_browser": null,
+  "aws_console_browser": null,
+  "youtube_browser": null,
+  "claude_personal_oauth": null
+}
