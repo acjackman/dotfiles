@@ -248,8 +248,9 @@ sudo pmset -a displaysleep 15
 
 {{- if not (has "moov" .extras) }}
 # Start the screen saver after 10 minutes idle (personal Macs; moov's MDM sets
-# it). The lock 5 minutes after it is `sysadminctl -screenLock`, which needs
-# the login password: run_after_screen-lock-delay.sh checks it. The old
+# it). The password is required immediately after it: iPhone Mirroring's
+# automatic sign-in forces that (Lock Screen greys the delay out, and
+# `sysadminctl -screenLock` fails), and Touch ID makes it cheap. The old
 # askForPassword/askForPasswordDelay keys do nothing on current macOS.
 defaults -currentHost write com.apple.screensaver idleTime -int 600
 {{- end }}

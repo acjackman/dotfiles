@@ -12,7 +12,6 @@ apply.
 |------|---------|
 | `run_onchange_darwin-defaults.sh.tmpl` | Mathiasbynens-style system defaults (Finder, Dock, Safari, etc.) |
 | `run_onchange_after_set-hotkeys.sh.tmpl` | Runs `macos-hotkeys-guard` on apply (re-fires on list edits and OS updates) |
-| `run_after_screen-lock-delay.sh.tmpl` | Personal Macs: checks the password-after-screen-saver delay (`sysadminctl -screenLock`, 5 min), prompts on a TTY when wrong |
 
 ## Symbolic hotkeys — adding/changing entries
 
