@@ -49,7 +49,7 @@ defaults delete com.brnbw.Leader-Key 2>/dev/null || true
 # Alfred's local state (databases, workflow data, licence, caches, prefs).
 # Skipped while Alfred is still installed, so a machine that hasn't run the
 # cask uninstall yet keeps a working app until the next apply.
-if ! mdfind 'kMDItemCFBundleIdentifier == "com.runningwithcrayons.Alfred"' 2>/dev/null | grep -q .; then
+if [ -z "$(mdfind 'kMDItemCFBundleIdentifier == "com.runningwithcrayons.Alfred"' 2>/dev/null)" ]; then
   for path in \
     "${HOME}/Library/Application Support/Alfred" \
     "${HOME}/Library/Caches/com.runningwithcrayons.Alfred"; do
