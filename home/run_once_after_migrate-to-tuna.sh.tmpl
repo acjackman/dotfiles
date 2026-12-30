@@ -3,7 +3,7 @@
 # One-shot migration: Leader Key + Alfred → Tuna.
 #
 # Quits the old launchers (so they release Cmd+Space / Opt+Space) and removes
-# Leader Key's Application Support state. Cask uninstall is handled by
+# Leader Key's and Alfred's local state. Cask uninstall is handled by
 # Brewfile drift via the existing brew-bundle-cleanup machinery. The Alfred
 # preferences tree at ~/.config/alfred is taken down by .chezmoiremove.
 #
@@ -45,6 +45,22 @@ fi
 
 # Defaults domain — tidy up Leader Key's preferences. Harmless if absent.
 defaults delete com.brnbw.Leader-Key 2>/dev/null || true
+
+# Alfred's local state (databases, workflow data, licence, caches, prefs).
+# Skipped while Alfred is still installed, so a machine that hasn't run the
+# cask uninstall yet keeps a working app until the next apply.
+if ! mdfind 'kMDItemCFBundleIdentifier == "com.runningwithcrayons.Alfred"' 2>/dev/null | grep -q .; then
+  for path in \
+    "${HOME}/Library/Application Support/Alfred" \
+    "${HOME}/Library/Caches/com.runningwithcrayons.Alfred"; do
+    if [ -e "$path" ]; then
+      echo "Removing $path"
+      rm -rf "$path"
+    fi
+  done
+  defaults delete com.runningwithcrayons.Alfred 2>/dev/null || true
+  defaults delete com.runningwithcrayons.Alfred-Preferences 2>/dev/null || true
+fi
 
 echo "Tuna migration cleanup complete."
 {{ end -}}
