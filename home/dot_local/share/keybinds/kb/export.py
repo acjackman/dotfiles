@@ -9,6 +9,7 @@ moves code around doesn't make the export stale.
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
@@ -174,7 +175,12 @@ def build(contexts: dict[str, Path], repo: Path | None, intended: list[engine.In
     per_rows: dict[str, list[Row]] = {}
     per_cov: dict[str, list[Coverage]] = {}
     for name, home in contexts.items():
-        rows, cov = collect_all(home, repo, live=False)
+        # Keep the Lua harness inside the rendered home (see harness.lua).
+        os.environ["KEYBINDS_ROOT"] = os.path.abspath(home)
+        try:
+            rows, cov = collect_all(home, repo, live=False)
+        finally:
+            os.environ.pop("KEYBINDS_ROOT", None)
         per_rows[name] = rows
         per_cov[name] = [Coverage(c.source, c.status, re.sub(r"\s*\(line \d+\)| at line \d+", "", c.detail).strip()) for c in cov]
     rows = merge(per_rows)

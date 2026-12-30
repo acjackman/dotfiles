@@ -161,7 +161,8 @@ def parse_sessions(session_dir: Path, limit: int | None = None) -> list[dict]:
 def format_timestamp(ts: str) -> str:
     """Format ISO timestamp to readable local time."""
     try:
-        dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        # Python < 3.11 (macOS /usr/bin/python3) rejects a trailing "Z".
+        dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))  # noqa: FURB162
         local_dt = dt.astimezone()
         return local_dt.strftime("%Y-%m-%d %H:%M:%S")
     except (ValueError, AttributeError):

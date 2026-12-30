@@ -380,7 +380,14 @@ local function sandbox(extra)
   -- binds count; anything missing stays an external the source reports.
   local dir = path:match("^(.*)/[^/]*$") or "."
   local loaded = {}
+  -- KEYBINDS_ROOT confines dofile/require to one tree (the export sets it to
+  -- the rendered home), so files installed on this machine, like a Homebrew
+  -- plugin, can't change the output: CI doesn't have them.
+  local root = os.getenv("KEYBINDS_ROOT")
   local function run_file(kind, name, file, line)
+    if file and root and root ~= "" and file:sub(1, #root + 1) ~= root .. "/" then
+      file = nil
+    end
     local fh = file and io.open(file, "r")
     if not fh then
       externals[#externals + 1] = { kind = kind, name = tostring(name), line = line }

@@ -21,8 +21,8 @@ import shutil
 import subprocess
 import tomllib
 from pathlib import Path
-from xml.parsers.expat import ExpatError
 from typing import Any
+from xml.parsers.expat import ExpatError
 
 from .. import decoders
 from ..model import Coverage, Row, When

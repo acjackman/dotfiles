@@ -538,7 +538,7 @@ Source: `~/.config/rex/init.lua`, `~/Library/Application Support/com.superlogica
 
 | Chord | Action | Where |
 | --- | --- | --- |
-| `alt+cmd+n` | Raptor: Create Worktree | only in com.superlogical.rex |
+| `alt+cmd+n` | raptor_worktree_new | only in com.superlogical.rex |
 | `cmd+[` | client.navigate.back | only in com.superlogical.rex |
 | `cmd+]` | client.navigate.forward | only in com.superlogical.rex |
 | `cmd+b` | client.sidebar.toggle | only in com.superlogical.rex |
@@ -559,8 +559,8 @@ Source: `~/.config/rex/init.lua`, `~/Library/Application Support/com.superlogica
 | `return` | client.mode.exit | only in com.superlogical.rex; resize mode |
 | `right` | pane.resize direction=right | only in com.superlogical.rex; resize mode |
 | `shift+cmd+.` | navi: Cheatsheet | only in com.superlogical.rex |
-| `shift+cmd+c` | Checkout pull request | only in com.superlogical.rex |
-| `shift+cmd+g` | Raptor | only in com.superlogical.rex |
+| `shift+cmd+c` | raptor_pr_open | only in com.superlogical.rex |
+| `shift+cmd+g` | raptor | only in com.superlogical.rex |
 | `shift+cmd+n` | ~~removed: session.new~~ | only in com.superlogical.rex |
 | `shift+cmd+n` | rex-launch: new task | only in com.superlogical.rex |
 | `up` | pane.resize direction=up | only in com.superlogical.rex; resize mode |
@@ -788,7 +788,6 @@ Source: `~/.config/zsh/plugins/k9s.plugin.zsh`, `~/.config/zsh/zshrc.zsh`
 - **VS Code**: scanned. ~/Library/Application Support/Code/User/keybindings.json
 - **Cursor** (moov): scanned. ~/Library/Application Support/Cursor/User/keybindings.json
 - **T3 Code**: scanned. ~/.t3/userdata/keybindings.json
-- **Rex**: scanned. ~/.config/rex/init.lua
 - **Rex settings**: scanned. Shortcuts/shortcuts.json
 - **Ghostty**: scanned. ~/.config/ghostty/config
 - **tmux**: scanned. ~/.config/tmux/tmux.conf
