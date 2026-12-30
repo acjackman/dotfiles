@@ -33,7 +33,7 @@ def warn_if_wt_outdated() -> None:
     if wt is None:
         return
     try:
-        out = subprocess.run([wt, "--version"], capture_output=True, text=True, timeout=5).stdout
+        out = subprocess.run([wt, "--version"], check=False, capture_output=True, text=True, timeout=5).stdout
     except (OSError, subprocess.SubprocessError):
         return
     m = re.search(r"(\d+)\.(\d+)\.(\d+)", out)

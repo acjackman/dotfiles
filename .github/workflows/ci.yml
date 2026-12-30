@@ -50,6 +50,10 @@ jobs:
           atuin_history_filter = []
           atuin_cwd_filter = []
           extras = ${{ matrix.extras }}
+
+          # Placeholder org UUID, matching tests/finicky/fixtures/moov.json
+          [data.claude_org_uuids]
+          personal = "00000000-0000-0000-0000-000000000001"
           TOML
 
       - name: Render chezmoi templates
@@ -62,7 +66,7 @@ jobs:
             --no-tty
 
       - name: Install validator dependencies
-        run: python3 -m pip install --quiet pyyaml ruff
+        run: python3 -m pip install --quiet pyyaml ruff==0.17.8
 
       - name: Validate rendered configs (TOML/YAML/JSON/plist)
         run: python3 .github/scripts/validate-configs.py /tmp/chezmoi-dest --quiet

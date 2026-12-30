@@ -62,7 +62,7 @@ def rule_key(when):
 def call(method, params=None):
     r = subprocess.run(
         ["ardia", "call", method, "--params", json.dumps(params or {}), "--json", "--timeout", "10"],
-        capture_output=True, text=True,
+        check=False, capture_output=True, text=True,
     )
     if r.returncode != 0:
         raise RuntimeError(f"{method} failed (exit {r.returncode})")

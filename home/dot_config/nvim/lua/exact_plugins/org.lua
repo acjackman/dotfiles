@@ -10,7 +10,9 @@
 -- t3-context links stay as written. The follow handlers open all three.
 local function local_env()
   local f = io.open(vim.fn.expand("~/.t3/userdata/environment-id"))
-  if not f then return nil end
+  if not f then
+    return nil
+  end
   local env = vim.trim(f:read("*a"))
   f:close()
   return env ~= "" and env or nil
@@ -25,7 +27,9 @@ end
 local function rewrite_t3_links(line, env)
   line = line:gsub("t3%-thread://v2/([%w-]+)/([%w-]+)", t3code_url)
   if env then
-    line = line:gsub("t3%-context://v1/thread/thread_([%w-]+)", function(id) return t3code_url(env, id) end)
+    line = line:gsub("t3%-context://v1/thread/thread_([%w-]+)", function(id)
+      return t3code_url(env, id)
+    end)
   end
   return line
 end
@@ -34,7 +38,10 @@ local function open_t3(scheme)
   return function(path)
     local url = rewrite_t3_links(scheme .. ":" .. path, local_env())
     if not url:match("^t3code:") then
-      vim.notify(scheme .. ": can't open " .. path .. " (thread links only, needs T3 on this machine)", vim.log.levels.WARN)
+      vim.notify(
+        scheme .. ": can't open " .. path .. " (thread links only, needs T3 on this machine)",
+        vim.log.levels.WARN
+      )
       return
     end
     vim.ui.open(url)
@@ -44,7 +51,9 @@ end
 local link_types = {
   ["t3-context"] = open_t3("t3-context"),
   ["t3-thread"] = open_t3("t3-thread"),
-  t3code = function(path) vim.ui.open("t3code:" .. path) end,
+  t3code = function(path)
+    vim.ui.open("t3code:" .. path)
+  end,
 }
 
 return {
@@ -64,7 +73,9 @@ return {
           for i, line in ipairs(lines) do
             if line:find("t3%-thread:") then
               local new = rewrite_t3_links(line, nil)
-              if new ~= line then vim.api.nvim_buf_set_lines(ev.buf, i - 1, i, false, { new }) end
+              if new ~= line then
+                vim.api.nvim_buf_set_lines(ev.buf, i - 1, i, false, { new })
+              end
             end
           end
         end,
@@ -102,7 +113,9 @@ return {
     "MeanderingProgrammer/render-markdown.nvim",
     optional = true,
     ft = function(_, ft)
-      return vim.tbl_filter(function(f) return f ~= "org" end, ft)
+      return vim.tbl_filter(function(f)
+        return f ~= "org"
+      end, ft)
     end,
   },
   -- clock in the statusline, once a repo has set org.nvim up
@@ -111,7 +124,9 @@ return {
     optional = true,
     opts = function(_, opts)
       table.insert(opts.sections.lualine_x, 1, {
-        function() return package.loaded.org and require("org").statusline() or "" end,
+        function()
+          return package.loaded.org and require("org").statusline() or ""
+        end,
       })
     end,
   },

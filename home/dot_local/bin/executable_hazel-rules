@@ -28,9 +28,10 @@ import sys
 import time
 import tomllib
 import uuid
+from collections.abc import Iterable
 from pathlib import Path
 from plistlib import UID
-from typing import Any, Iterable
+from typing import Any
 
 MAGIC = b"HZLR"
 FORMAT_VERSION = 27
@@ -496,12 +497,10 @@ class Machine:
         extras = spec.get("extras")
         if hosts is not None and self.host not in hosts:
             return False
-        if extras is not None and not set(extras) & set(self.extras):
-            return False
-        return True
+        return extras is None or bool(set(extras) & set(self.extras))
 
     @classmethod
-    def detect(cls, host: str | None, extras: str | None) -> "Machine":
+    def detect(cls, host: str | None, extras: str | None) -> Machine:
         if host is None or extras is None:
             data: dict[str, Any] = {}
             try:
@@ -512,7 +511,7 @@ class Machine:
                 pass
             if host is None:
                 host = data.get("hostname") or subprocess.run(
-                    ["scutil", "--get", "ComputerName"], capture_output=True, text=True
+                    ["scutil", "--get", "ComputerName"], check=False, capture_output=True, text=True
                 ).stdout.strip()
             if extras is None:
                 extras = ",".join(data.get("extras", []))
@@ -638,7 +637,7 @@ def enable_rules(folder: Path, ids: list[str], wait: float = 20) -> bool:
     '''
     deadline = time.monotonic() + wait
     while True:
-        r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+        r = subprocess.run(["osascript", "-e", script], check=False, capture_output=True, text=True)
         out = r.stdout.strip()
         if out == "not running" or r.returncode != 0:
             return False
@@ -687,7 +686,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
             backup = REPLACED / f"{target.stem}-{stamp}{target.suffix}"
             shutil.copy2(target, backup)
             print(f"hazel-rules: {target.name} was edited in Hazel; saved it to {backup}")
-            print(f"  run `hazel-rules decode` on it first next time to keep Hazel's edits")
+            print("  run `hazel-rules decode` on it first next time to keep Hazel's edits")
         target.parent.mkdir(parents=True, exist_ok=True)
         tmp = target.with_name(target.name + ".tmp")
         tmp.write_bytes(new)
@@ -849,7 +848,7 @@ def cmd_show(args: argparse.Namespace) -> int:
 
 def hazel_running() -> bool:
     return subprocess.run(["pgrep", "-f", "com.noodlesoft.HazelHelper"],
-                          capture_output=True).returncode == 0
+                          check=False, capture_output=True).returncode == 0
 
 
 def local_db(folder: Path) -> dict[str, Any] | None:
@@ -879,7 +878,7 @@ def paused_folders() -> set[str] | None:
     end if
     return "not running"
     '''
-    r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+    r = subprocess.run(["osascript", "-e", script], check=False, capture_output=True, text=True)
     if r.returncode != 0 or r.stdout.strip() == "not running":
         return None
     return {line for line in r.stdout.splitlines() if line}

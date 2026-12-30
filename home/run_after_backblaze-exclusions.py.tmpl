@@ -37,7 +37,7 @@ if not wanted:
     sys.exit(0)
 
 # First in the <do_backup> block, where the UI puts them.
-anchor = re.search(r"^[ \t]*<do_backup\b[^>]*>[ \t]*\n", text, re.M)
+anchor = re.search(r"^[ \t]*<do_backup\b[^>]*>[ \t]*\n", text, re.MULTILINE)
 if not anchor:
     print(f"backblaze: no <do_backup> block in {BZINFO}; exclusions not added", file=sys.stderr)
     sys.exit(0)

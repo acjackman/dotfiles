@@ -3,9 +3,7 @@
 -- set TERM_PROGRAM; REX_BLOCK survives a tmux nested inside Rex, where
 -- TERM_PROGRAM becomes the multiplexer's. (Not REX_SESSION: Rex stopped setting
 -- it in 0.1.0-preview.23.)
-local own_bg = vim.env.TERM_PROGRAM == "t3code"
-  or vim.env.TERM_PROGRAM == "rex"
-  or vim.env.REX_BLOCK ~= nil
+local own_bg = vim.env.TERM_PROGRAM == "t3code" or vim.env.TERM_PROGRAM == "rex" or vim.env.REX_BLOCK ~= nil
 
 return {
   {
