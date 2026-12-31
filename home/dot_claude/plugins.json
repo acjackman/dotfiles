@@ -3,7 +3,8 @@
     "anthropics/claude-plugins-official",
     "max-sixty/worktrunk",
     "acjackman/claude-productivity",
-    "honeycombio/agent-skill"
+    "honeycombio/agent-skill",
+    "greptileai/claude-plugin"
   ],
   "plugins": [
     "pyright-lsp@claude-plugins-official",
@@ -24,7 +25,10 @@
     "personal": [
       "skill-creator@claude-plugins-official"
     ],
-    "odin": []
+    "odin": [],
+    "personal-machine": [
+      "greptile@greptile-claude-plugin"
+    ]
   },
   "remove": [
     "swift-lsp@claude-plugins-official",
@@ -55,6 +59,12 @@
       "source": {
         "source": "github",
         "repo": "honeycombio/agent-skill"
+      }
+    },
+    "greptile-claude-plugin": {
+      "source": {
+        "source": "github",
+        "repo": "greptileai/claude-plugin"
       }
     }
   }
