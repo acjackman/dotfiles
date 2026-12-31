@@ -1,0 +1,50 @@
+{{ if ne .chezmoi.os "windows" -}}
+#!/usr/bin/env bash
+#
+# Install Claude Code with Anthropic's native installer, the command in its
+# setup docs, and check that it is the only `claude` on PATH. A second copy
+# (the Homebrew cask, a mise or npm install) can shadow it: T3 Code once ran a
+# stale mise shim that failed in every untrusted worktree.
+#
+# Runs on every apply and exits after a few file tests when healthy. The
+# install updates itself (`claude update`, alias claude-up); this never
+# upgrades. `claude doctor` runs only when something looks wrong.
+set -euo pipefail
+
+bin="$HOME/.local/bin"
+native="$bin/claude"
+
+if [[ ! -x "$native" ]]; then
+  echo "claude: installing Claude Code (native installer)"
+  if ! curl -fsSL https://claude.ai/install.sh | bash; then
+    echo "warning: claude install failed; retrying on the next apply" >&2
+    exit 0
+  fi
+fi
+
+# Every other `claude` on PATH, with how to remove it.
+problems=()
+IFS=: read -ra dirs <<<"$PATH"
+for dir in "${dirs[@]}"; do
+  candidate="$dir/claude"
+  [[ -x "$candidate" && "$dir" != "$bin" ]] || continue
+  case "$candidate" in
+  */mise/shims/*) fix="drop the mise claude-code tool, then mise reshim --force" ;;
+  /opt/homebrew/* | /usr/local/*) fix="brew uninstall --cask claude-code" ;;
+  *node_modules* | */npm/*) fix="npm uninstall -g @anthropic-ai/claude-code" ;;
+  *) fix="remove it" ;;
+  esac
+  problems+=("$candidate ($fix)")
+done
+
+if [[ "$(command -v claude || true)" != "$native" ]]; then
+  problems+=("claude on PATH is not $native; put $bin earlier on PATH")
+fi
+
+if ((${#problems[@]})); then
+  echo "warning: Claude Code should only be the native install at $native:" >&2
+  printf '  - %s\n' "${problems[@]}" >&2
+  "$native" doctor </dev/null 2>&1 | sed -n '1,12p' >&2 || true
+fi
+exit 0
+{{ end -}}
