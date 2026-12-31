@@ -1,0 +1,8 @@
+# Apple Mail. Sandboxed: reading and writing its container needs Full Disk
+# Access (run apply from Rex). Other Mail settings live in
+# home/dot_config/macos/run_onchange_darwin-defaults.sh.tmpl.
+domain = "com.apple.mail"
+
+[values]
+# Settings > General > Move discarded messages into: 1 = Archive, 0 = Trash
+"SwipeAction" = 1
