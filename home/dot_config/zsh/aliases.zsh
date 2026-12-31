@@ -95,7 +95,7 @@ alias ,ghprn="gh pr view --json number --jq number"
 
 # claude
 alias claude-tmp="claude -p --no-session-persistence"
-alias claude-up="brew update && brew upgrade claude-code"
+alias claude-up="claude update"
 
 # fancier ping
 alias ping='prettyping --nolegend'

@@ -50,6 +50,10 @@ if brew list --cask maestral >/dev/null 2>&1; then
 fi
 uninstall_cask "maestral"
 
+# Claude Code uses Anthropic's native installer (~/.local/bin/claude, updates
+# itself). The cask was a second copy behind it on PATH, 2026-12.
+uninstall_cask "claude-code"
+
 {{ if not (has "moov" .extras) -}}
 # The Cursor editor (cask grok-build-app, renamed from cursor) is moov-only
 # (Brewfile-moov). Elsewhere T3 Code drives the Grok Build CLI instead
