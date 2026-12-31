@@ -98,6 +98,8 @@ reconcile() {
     # suffix, resolve it to a repo slug, and add if missing. `marketplace list`
     # prints the Source repo, so a basename match works even when the registered
     # name differs from the repo (honeycombio/agent-skill → "honeycomb-plugins").
+    # Match the full "(owner/repo)" or the "❯ name" line, never a bare basename:
+    # greptileai/claude-plugin's basename is a substring of claude-plugins-official.
     mkt_list="$(claude plugin marketplace list 2>/dev/null)"
     # "@inline" plugins are mods loaded from CLAUDE_CODE_PLUGIN_DIRS
     # (home/dot_claude/mods/); declaring them keeps them enabled, but they have
@@ -109,7 +111,7 @@ reconcile() {
         if [ -z "$slug" ]; then
             echo "  Warning: no source known for marketplace '$name'"; FAILURES=$((FAILURES+1)); continue
         fi
-        if ! grep -qiF "${slug##*/}" <<<"$mkt_list"; then
+        if ! grep -qiF "($slug)" <<<"$mkt_list" && ! grep -qE "❯ ${name}\$" <<<"$mkt_list"; then
             echo "  Adding marketplace: $slug"
             claude plugin marketplace add "$slug" \
                 || { echo "  Warning: failed to add marketplace $slug"; FAILURES=$((FAILURES+1)); }
@@ -171,7 +173,11 @@ reconcile() {
 # --- Default config (~/.claude): machine-environment extras -----------------
 # base always; moov / odin gated by machine identity. `personal` is a Claude
 # profile, not part of the default/work config, so it is not applied here.
-default_extras=("base")
+# `personal-machine` is a machine gate (personal extras, not moov): it goes to
+# every config dir on personal Macs and to none on moov machines.
+machine_extras=()
+{{ if and (has "personal" .extras) (not (has "moov" .extras)) }}machine_extras+=("personal-machine"){{ end }}
+default_extras=("base" "${machine_extras[@]}")
 {{ if has "moov" .extras }}default_extras+=("moov"){{ end }}
 {{ if eq .hostname "Odin" }}default_extras+=("odin"){{ end }}
 reconcile "$HOME/.claude" "${default_extras[@]}"
@@ -183,7 +189,7 @@ if [ -d "$HOME/.config/claude/profiles" ]; then
     for profile_dir in "$HOME/.config/claude/profiles"/*/; do
         [ -d "$profile_dir" ] || continue
         name="$(basename "$profile_dir")"
-        extras=("base")
+        extras=("base" "${machine_extras[@]}")
         candidates=("$name")
         [ "${name%%-*}" != "$name" ] && candidates=("${name%%-*}" "$name")
         for n in "${candidates[@]}"; do
