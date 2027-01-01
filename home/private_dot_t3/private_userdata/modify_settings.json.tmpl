@@ -7,14 +7,16 @@
 # (run_after_install-grok-build.sh.tmpl). Snooze presets are work hours, so
 # moov only too. Provider instances beyond codex (Claude profiles, Antigravity)
 # and the default/fallback models that point at them are left to T3: they
-# carry per-machine paths and GCP projects.
+# carry per-machine paths and GCP projects. Keep T3 defaults out (e.g.
+# agentFeedback on-request): T3 strips them on save, so they show as drift.
 set -eu
 managed='{
   "idleCompaction": "onReturn",
-  "agentFeedback": { "mode": "on-request" },
   "defaultThreadEnvMode": "worktree",
   "fastWorktreeCheckout": true,
   "pullRequestMergeMethod": "squash",
+  "reviewGuidesEnabled": true,
+  "reviewGuideModelSelection": { "instanceId": "codex", "model": "gpt-6.2-sol" },
   "removeAgentCreditsOnMerge": true,
   "sidebarAutoSettleOnMerge": false,
   "threadGroupsEnabled": true,
