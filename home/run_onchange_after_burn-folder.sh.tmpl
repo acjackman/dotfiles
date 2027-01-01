@@ -1,0 +1,16 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+# ~/burn holds short-lived sensitive files (backup codes, emergency kits).
+# Hazel deletes them (data/hazel/burn.toml); this keeps them out of Time
+# Machine. The exclusion is a sticky xattr on the folder, so one run holds
+# until the folder is recreated. Backblaze: .chezmoidata/backblaze.yaml.
+# Claude: permissions.json and sandbox.json deny reads.
+set -euo pipefail
+burn="$HOME/burn"
+[ -d "$burn" ] || exit 0
+chmod 700 "$burn"
+if command -v tmutil >/dev/null && ! tmutil isexcluded "$burn" | grep -q '\[Excluded\]'; then
+  tmutil addexclusion "$burn"
+  echo "burn: excluded $burn from Time Machine" >&2
+fi
+{{ end -}}

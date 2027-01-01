@@ -15,6 +15,9 @@
     "denyWrite": [
       "~/Library/Caches/go-build",
       "~/.cache/go-build"
+    ],
+    "denyRead": [
+      "~/burn"
     ]
   },
   "network": {

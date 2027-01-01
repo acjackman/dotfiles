@@ -55,5 +55,8 @@
     "Skill(create-pr)",
     "mcp__incident_io__*",
     "Skill(incident)"
+  ],
+  "deny": [
+    "Read(~/burn/**)"
   ]
 }

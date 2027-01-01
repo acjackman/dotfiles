@@ -9,3 +9,8 @@ backblaze_exclusions:
   - dir: "~/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data"
     requires:
       - /Applications/OrbStack.app
+  # Short-lived sensitive files (backup codes, emergency kits) that Hazel
+  # deletes within a day; a backup would outlive them.
+  - dir: "~/burn"
+    requires:
+      - ~/burn
