@@ -17,7 +17,7 @@ brew "dnscontrol"
 cask "cirrus"  # Debug icloud
 # cask "keybase"
 
-cask "tailscale-app"
+cask "tailscale-app", greedy: true  # app's self-update (Sparkle) stalls; let brew upgrade it
 
 # Container runtime: VM sleeps when idle. Work (moov) machines keep OrbStack (licensed).
 tap "libracoder/kiri"
