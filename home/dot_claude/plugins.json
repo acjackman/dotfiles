@@ -2,7 +2,6 @@
   "marketplaces": [
     "anthropics/claude-plugins-official",
     "max-sixty/worktrunk",
-    "acjackman/claude-productivity",
     "honeycombio/agent-skill",
     "greptileai/claude-plugin"
   ],
@@ -14,11 +13,8 @@
     "bye@inline"
   ],
   "extras": {
-    "base": [
-      "productivity@claude-productivity"
-    ],
+    "base": [],
     "moov": [
-      "moov@claude-productivity",
       "honeycomb@honeycomb-plugins",
       "slack@claude-plugins-official"
     ],
@@ -31,12 +27,15 @@
     ]
   },
   "remove": [
+    "productivity@claude-productivity",
+    "moov@claude-productivity",
     "swift-lsp@claude-plugins-official",
     "revdiff@revdiff",
     "plannotator@plannotator",
     "plannotator-run@plannotator"
   ],
   "removeMarketplaces": [
+    "acjackman/claude-productivity",
     "umputun/revdiff",
     "backnotprop/plannotator"
   ],
@@ -47,13 +46,6 @@
         "source": "github",
         "repo": "max-sixty/worktrunk"
       }
-    },
-    "claude-productivity": {
-      "source": {
-        "source": "github",
-        "repo": "acjackman/claude-productivity"
-      },
-      "autoUpdate": true
     },
     "honeycomb-plugins": {
       "source": {
