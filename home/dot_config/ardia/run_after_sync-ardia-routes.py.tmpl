@@ -30,6 +30,7 @@ import json
 import shutil
 import subprocess
 import sys
+import time
 
 ROUTES = json.loads(r'''{{ $routes | toJson }}''')
 # Profile for links no rule matches; None leaves Ardia's choice (last used).
@@ -59,14 +60,22 @@ def rule_key(when):
     return (kind, value.lower() if kind == "site" else value)
 
 
-def call(method, params=None):
-    r = subprocess.run(
-        ["ardia", "call", method, "--params", json.dumps(params or {}), "--json", "--timeout", "10"],
-        check=False, capture_output=True, text=True,
-    )
-    if r.returncode != 0:
-        raise RuntimeError(f"{method} failed (exit {r.returncode})")
-    return json.loads(r.stdout)
+def call(method, params=None, retry=False):
+    """Run an Ardia method. retry=True tries once more after a failure: only for
+    reads, since a profile Ardia has unloaded can refuse the first call while it
+    loads again, and retrying a change could apply it twice."""
+    for attempt in range(2 if retry else 1):
+        if attempt:
+            time.sleep(2)
+        r = subprocess.run(
+            ["ardia", "call", method, "--params", json.dumps(params or {}), "--json", "--timeout", "10"],
+            check=False, capture_output=True, text=True,
+        )
+        if r.returncode == 0:
+            return json.loads(r.stdout)
+    # Ardia's message only for reads: a refused addRule could echo a private host.
+    detail = f": {r.stderr.strip()}" if retry and r.stderr.strip() else ""
+    raise RuntimeError(f"{method} failed (exit {r.returncode}){detail}")
 
 
 if not shutil.which("ardia"):
@@ -103,7 +112,7 @@ for name, hosts in ROUTES.items():
             added += 1
         if added or removed:
             print(f"ardia routes: {name}: +{added} -{removed} ({len(want)} routes)")
-        have = {e["id"]: e for e in call("extensions.list", {"profile": pid})}
+        have = {e["id"]: e for e in call("extensions.list", {"profile": pid}, retry=True)}
         for ext_id, ext_name in EXTENSIONS.items():
             if ext_id not in have:
                 call("extensions.install", {"profile": pid, "webStore": ext_id})
