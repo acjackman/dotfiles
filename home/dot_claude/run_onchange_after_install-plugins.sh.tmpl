@@ -2,14 +2,16 @@
 # plugins hash: {{ include "dot_claude/plugins.json" | sha256sum }}
 # Profile: extras={{ .extras }} hostname={{ .hostname }}
 #
-# Authoritative, per-config-dir plugin management. Plugin / marketplace / enable
+# Per-config-dir plugin management. Plugin / marketplace / enable
 # state is stored PER CLAUDE_CONFIG_DIR — each config dir has its own plugins/
 # tree and its own settings.json enabledPlugins. So we reconcile every config
 # dir we know about: the default ~/.claude plus each ~/.config/claude/profiles/*/.
 #
-# Enablement here is the SOLE authority. run_onchange_after_zz-generate_settings.sh
-# deliberately no longer writes enabledPlugins / extraKnownMarketplaces (that
-# additive hand-editing was the source of stale-plugin drift).
+# Declared plugins (.plugins/.extras) are installed and enabled, .remove ones
+# uninstalled; anything else is left to the user unless .prune=true.
+# run_onchange_after_zz-generate_settings.sh deliberately doesn't write
+# enabledPlugins / extraKnownMarketplaces (that additive hand-editing was the
+# source of stale-plugin drift).
 
 # Allow `claude plugin` CLI commands when chezmoi apply runs inside a session.
 unset CLAUDECODE
@@ -148,24 +150,25 @@ reconcile() {
         fi
     done
 
-    # --- Authoritative pass -------------------------------------------------
-    # Enable is always authoritative: anything installed here but not desired is
-    # DISABLED. It's only UNINSTALLED when prune=true; otherwise we warn, so an
-    # un-inventoried plugin surfaces as drift instead of vanishing silently.
-    installed="$(installed_ids)"
-    while IFS= read -r plugin; do
-        [ -z "$plugin" ] && continue
-        in_set "$plugin" "$desired" && continue
-        in_set "$plugin" "$remove_plugins" && continue
-        claude plugin disable "$plugin" --scope user &>/dev/null || true
-        if [ "$prune" = "true" ]; then
+    # --- Undeclared plugins -------------------------------------------------
+    # Left alone by default: several are hand-managed per machine (apps like
+    # Cloudflare or incident.io install and enable their own), so plugins.json
+    # only lists what we manage. With prune=true, anything installed but not
+    # declared is disabled and uninstalled. Claude Code's own @builtin plugins
+    # and claude.ai's @synced ones are never ours to touch.
+    if [ "$prune" = "true" ]; then
+        installed="$(installed_ids)"
+        while IFS= read -r plugin; do
+            [ -z "$plugin" ] && continue
+            case "$plugin" in *@builtin|*@synced|*@inline) continue ;; esac
+            in_set "$plugin" "$desired" && continue
+            in_set "$plugin" "$remove_plugins" && continue
             echo "  Pruning undeclared: $plugin"
+            claude plugin disable "$plugin" --scope user &>/dev/null || true
             uninstall_any_scope "$plugin" \
                 || { echo "  Warning: failed to prune $plugin"; FAILURES=$((FAILURES+1)); }
-        else
-            echo "  WARN: undeclared plugin in $label: $plugin (disabled; add to .plugins/.extras to keep, .remove to drop, or set .prune=true)"
-        fi
-    done <<<"$installed"
+        done <<<"$installed"
+    fi
 
     unset CLAUDE_CONFIG_DIR
 }
