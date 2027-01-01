@@ -16,6 +16,14 @@ url = "https://mcp.linear.app/mcp"
 command = "{{ .chezmoi.homeDir }}/.local/share/nvim/lazy/org.nvim/bin/org"
 args = ["mcp", "--read-only"]
 {{- end }}
+{{- if stat "/Applications/Ardia.app" }}
+
+# Ardia: drives the signed-in browser (browser_repl, browser_act). Runs outside
+# the shell sandbox, whose nesting ardia's script runner can't survive
+[mcp_servers.ardia]
+command = "{{ .chezmoi.homeDir }}/.local/bin/ardia"
+args = ["mcp"]
+{{- end }}
 {{- if stat "/Applications/DEVONthink.app" }}
 
 # DEVONthink: only when the app is installed

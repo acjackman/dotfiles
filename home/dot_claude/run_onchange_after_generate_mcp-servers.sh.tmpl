@@ -4,11 +4,17 @@
 # profiles hash: {{ output "sh" "-c" (print "ls -d " (joinPath .chezmoi.homeDir ".config/claude/profiles/*/") " 2>/dev/null | sort | sha256sum || echo none") | trim | splitList " " | first }}
 {{- $rex := stat "/Applications/Rex.app" }}
 # rex installed: {{ if $rex }}yes{{ else }}no{{ end }}
+{{- $ardia := stat "/Applications/Ardia.app" }}
+# ardia installed: {{ if $ardia }}yes{{ else }}no{{ end }}
 
 # Writes the MCP servers in mcp-servers.json (plus conditional ones below) into
 # user-scope Claude config. Default ~/.claude owns its whole .mcpServers map
 # (replaced). Profiles under ~/.config/claude/profiles/*/ keep their own
 # servers: ours are merged in, overwriting only same-named entries.
+# ~/.claude.json is what Claude reads when CLAUDE_CONFIG_DIR is unset (it
+# ignores ~/.claude/.claude.json then), so ours merge in there too; it also
+# holds servers added by hand, which stay. Its hash isn't tracked: Claude
+# rewrites it constantly, so the next change here is what re-merges.
 
 if ! command -v jq &> /dev/null; then
     echo "Warning: jq not found. Cannot update Claude MCP servers automatically."
@@ -21,6 +27,13 @@ MCP_SERVERS=$(cat "{{ .chezmoi.sourceDir }}/dot_claude/mcp-servers.json")
 # Rex (Superlogical, private beta): only when the app is installed
 MCP_SERVERS=$(jq '. + {superlogical: {type: "http", url: "https://www.superlogical.com/rex/community-mcp"}}' <<<"$MCP_SERVERS")
 {{- end }}
+{{- if $ardia }}
+
+# Ardia: only when the app is installed. The MCP server runs outside the Bash
+# sandbox, so browser_repl works where `ardia browse script` can't (its runner
+# sandboxes itself, which macOS refuses inside another sandbox)
+MCP_SERVERS=$(jq --arg cmd "$HOME/.local/bin/ardia" '. + {ardia: {type: "stdio", command: $cmd, args: ["mcp"]}}' <<<"$MCP_SERVERS")
+{{- end }}
 
 update() { # update <claude.json> <jq filter>
     local f="$1"
@@ -31,6 +44,7 @@ update() { # update <claude.json> <jq filter>
 }
 
 update "$HOME/.claude/.claude.json" '.mcpServers = $servers'
+[ -f "$HOME/.claude.json" ] && update "$HOME/.claude.json" '.mcpServers = ((.mcpServers // {}) + $servers)'
 
 for profile_dir in "$HOME/.config/claude/profiles"/*/; do
     [ -f "${profile_dir}.claude.json" ] || continue
