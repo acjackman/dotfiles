@@ -1,7 +1,7 @@
 # Hazel rules for one folder. `hazel-rules decode` rewrites this file,
 # so put explanations in a rule's `note`, not in comments.
 folder = "~/Downloads"
-hosts = ["Ingvar"]
+hosts = ["Ingvar", "Odin"]
 
 [[rule]]
 id = "17E0F52D-F7E9-4D9C-A515-E516FB99A5DC"
