@@ -10,7 +10,9 @@
       "~/Library/Application Support/rtk",
       "~/.local/state/nvim",
       "~/.local/state/nvim-roam",
-      "~/.cache/go-claude"
+      "~/.cache/go-claude",
+      "~/Library/Application Support/com.ardia.browser/Browse",
+      "~/Library/Application Support/com.ardia.browser/ArdiaControl.sock.lock"
     ],
     "denyWrite": [
       "~/Library/Caches/go-build",
@@ -25,6 +27,11 @@
       "proxy.golang.org",
       "sum.golang.org",
       "storage.googleapis.com"
-    ]
+    ],
+    "allowUnixSockets": [
+      "~/Library/Application Support/com.ardia.browser/Browse",
+      "~/Library/Application Support/com.ardia.browser/ArdiaControl.sock"
+    ],
+    "allowLocalBinding": true
   }
 }

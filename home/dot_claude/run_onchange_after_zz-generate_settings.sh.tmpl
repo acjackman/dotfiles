@@ -125,9 +125,11 @@ apply_settings() {
        --arg mods "$MOD_DIRS" \
        --arg gopath "$CLAUDE_GO_DIR" \
        --arg gobin "$GOBIN_DIR" \
+       --arg home "${HOME%/}" \
        '$defaults + . |
         .permissions = $perms |
         .sandbox = $sandbox |
+        ((.sandbox.network.allowUnixSockets // empty) |= map(if startswith("~/") then $home + .[1:] else . end)) |
         .statusLine = $statusline |
         .autoUpdaterStatus = "disabled" |
         .env = ((.env // {}) + {

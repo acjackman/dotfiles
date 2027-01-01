@@ -14,7 +14,7 @@ When reporting information to me, be extremely concise and sacrifice grammar for
 - Standard tools are fine in scripts and CI
 - Don't prefix commands with `cd <dir> &&` — use absolute paths or `-C`-style flags
 - To wait on something use `run_in_background`/Monitor, never `sleep`
-- Claude Code Bash sandbox: set `dangerouslyDisableSandbox` only after a sandboxed run fails on the sandbox (`<sandbox_violations>`, `Operation not permitted`), never pre-emptively. In `moov-*` profiles the sandbox config already lets the usual work tools (gh, git, gcloud, aws, spacectl, mvctl, tofu, rex) reach what they need. Write scratch files to `$TMPDIR`, not `/tmp`
+- Claude Code Bash sandbox: set `dangerouslyDisableSandbox` only after a sandboxed run fails on the sandbox (`<sandbox_violations>`, `Operation not permitted`), never pre-emptively. In `moov-*` profiles the sandbox config already lets the usual work tools (gh, git, gcloud, aws, spacectl, mvctl, tofu, rex) reach what they need. Every profile lets `ardia` run sandboxed, except `ardia browse script` and `ardia repl`: their runner sandboxes itself, which macOS refuses inside another sandbox (`runner couldn't sandbox itself`), so run those with `dangerouslyDisableSandbox` from the first try. Write scratch files to `$TMPDIR`, not `/tmp`
 - See `topics/tools.md` for the full catalog
 
 ## Git
